@@ -149,3 +149,24 @@ def test_cancelling_the_editor_puts_the_chosen_theme_back(admin_page: Page):
     assert theme_of(page) == ("ocean", "light")
     expect(page.locator(".palette-card")).to_have_count(0)
     expect(page.get_by_role("button", name="Create palette")).to_be_focused()
+
+
+def test_error_text_is_readable_on_the_built_in_dark_themes(admin_page: Page, tmp_path):
+    """Error text and filled delete buttons share one colour (--destructive); on the dark themes it's a light red that
+    reads on dark cards, and delete buttons write their text in the page colour"""
+    from PIL import Image
+
+    page = admin_page
+    small = tmp_path / "small.png"
+    Image.new("RGB", (120, 120), (20, 20, 20)).save(small)
+    for theme in ["dark", "black-gold", "twilight"]:
+        page.goto("/home")
+        page.evaluate("theme => localStorage.setItem('pea.settings.v1', JSON.stringify({ theme }))", theme)
+        page.goto("/profile")
+        assert theme_of(page) == (theme, "dark")
+        header = page.get_by_role("region", name="Your details")
+        with page.expect_file_chooser() as chooser:
+            header.get_by_role("button", name=re.compile("^(Add a photo|Change your photo)$")).click()
+        chooser.value.set_files(small)
+        expect(header.locator(".field-error")).to_contain_text("400×400")  # an error, in the error colour
+        readable(page, ".profile-photo .field-error")
