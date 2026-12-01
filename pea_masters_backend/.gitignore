@@ -16,6 +16,7 @@ htmlcov/
 tests/e2e/screenshots/
 tests/e2e/logs/
 tests/e2e/failures/
+tests/e2e/site-walk/
 test-results/
 
 # uploaded files (development)

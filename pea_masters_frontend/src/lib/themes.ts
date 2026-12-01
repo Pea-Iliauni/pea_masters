@@ -5,7 +5,12 @@
  * (:root[data-theme]), so every page, card, border and button follows. "light" is the original PEA palette and
  * sets nothing. Base colours were checked against WCAG AA (4.5:1) for body text, accent text, text on accent
  * buttons and muted text, on both cards and the page background.
+ *
+ * People can also make their own palettes from two or three colours (src/lib/palette.ts works out the base colours
+ * and keeps them readable); those are saved in the browser and chosen as "custom:<id>".
  */
+import { derivePalette, type CustomPalette, type PaletteInput, type PaletteTokens } from "./palette"
+
 export type ThemeId = "light" | "dark" | "black-gold" | "autumn" | "twilight" | "monochrome-beach" | "earth" | "ocean" | "berry"
 
 type ThemeTokens = {
@@ -137,22 +142,48 @@ export const themes: Theme[] = [
 
 export const isThemeId = (value: unknown): value is ThemeId => themes.some(theme => theme.id === value)
 
-const tokenVars: Record<keyof ThemeTokens, string> = {
+/** A palette someone made (src/lib/palette.ts) is chosen as "custom:<its id>" */
+export const CUSTOM_PREFIX = "custom:"
+export const customThemeId = (palette: Pick<CustomPalette, "id">) => `${CUSTOM_PREFIX}${palette.id}`
+export const findCustom = (id: string, palettes: CustomPalette[]) =>
+  id.startsWith(CUSTOM_PREFIX) ? palettes.find(palette => customThemeId(palette) === id) : undefined
+
+/** The theme ids that exist: the built-in themes and this browser's own palettes */
+export const isKnownTheme = (value: unknown, palettes: CustomPalette[]): value is string =>
+  isThemeId(value) || (typeof value === "string" && findCustom(value, palettes) !== undefined)
+
+const tokenVars: Record<keyof PaletteTokens, string> = {
   canvas: "--t-canvas", surface: "--t-surface", text: "--t-text", accent: "--t-accent",
   accentText: "--t-accent-text", onAccent: "--t-on-accent", ring: "--t-ring",
+  // Custom palettes only: status colours worked out for their background (index.css, [data-theme="custom"])
+  success: "--t-success", successSoft: "--t-success-soft", warning: "--t-warning", warningSoft: "--t-warning-soft",
+  danger: "--t-danger", dangerSoft: "--t-danger-soft", info: "--t-info", infoSoft: "--t-info-soft",
+  onDanger: "--t-on-danger",
 }
 
-/** Puts a theme's base colours on <html>; index.css builds the colour scales from them */
-export function applyTheme(id: ThemeId) {
+/** Puts base colours on <html>; index.css builds the colour scales from them */
+function setTokens(tokens: Partial<PaletteTokens> | undefined, id: string, mode: "light" | "dark") {
   const root = document.documentElement
-  const theme = themes.find(item => item.id === id) ?? themes[0]
   for (const name of Object.values(tokenVars)) root.style.removeProperty(name)
-  if (!theme.tokens) {
+  if (!tokens) {
     root.removeAttribute("data-theme")
     root.removeAttribute("data-theme-mode")
     return
   }
-  for (const [key, name] of Object.entries(tokenVars) as [keyof ThemeTokens, string][]) root.style.setProperty(name, theme.tokens[key])
-  root.setAttribute("data-theme", theme.id)
-  root.setAttribute("data-theme-mode", theme.mode)
+  for (const [key, value] of Object.entries(tokens) as [keyof PaletteTokens, string][]) root.style.setProperty(tokenVars[key], value)
+  root.setAttribute("data-theme", id)
+  root.setAttribute("data-theme-mode", mode)
+}
+
+/** Shows a palette that isn't saved yet (the palette editor's live preview) */
+export function applyPalette(input: PaletteInput) {
+  setTokens(derivePalette(input).tokens, "custom", input.mode)
+}
+
+/** A built-in theme, or one of this browser's palettes; anything unknown falls back to PEA Light */
+export function applyTheme(id: string, palettes: CustomPalette[] = []) {
+  const custom = findCustom(id, palettes)
+  if (custom) return applyPalette(custom)
+  const theme = themes.find(item => item.id === id) ?? themes[0]
+  setTokens(theme.tokens, theme.id, theme.mode)
 }

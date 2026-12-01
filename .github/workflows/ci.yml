@@ -61,6 +61,9 @@ jobs:
       - name: Lint
         # ESLint, including the React Compiler's rules (eslint.config.js)
         run: bun run lint
+      - name: Unit tests
+        # Bun's built-in runner (pea_masters_frontend/tests): the palette contrast maths
+        run: bun test
       - name: Type check and build
         run: bun run build
 

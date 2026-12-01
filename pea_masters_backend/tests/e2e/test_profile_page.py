@@ -253,7 +253,7 @@ def test_video_lectures_play_on_the_profile(admin_page: Page, shot):
     expect(card.locator("iframe")).to_have_count(0)  # nothing from YouTube until play
     card.scroll_into_view_if_needed()
     shot(page, "profile-02-video-before-play")
-    card.get_by_role("button", name="Play “Drought genes in wheat: an introduction”").click()
+    card.get_by_role("button", name=re.compile("^Play .*“Drought genes in wheat: an introduction”$")).click()
     player = card.locator("iframe")
     expect(player).to_have_attribute(
         "src", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&start=90&autoplay=1")

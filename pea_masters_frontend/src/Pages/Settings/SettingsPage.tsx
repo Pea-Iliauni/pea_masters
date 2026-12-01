@@ -9,8 +9,10 @@ import { useLanguage } from "@/lib/language-context"
 import { signOut, useSession } from "@/lib/auth"
 import { saveVisibility, useIdentity, useMyProfile, useProfile } from "@/lib/profile"
 import { ApiError } from "@/lib/api"
-import { applyDisplaySettings, loadSettings, saveSettings, type Settings } from "@/lib/settings"
-import { themes, type ThemeId } from "@/lib/themes"
+import { applyDisplaySettings, loadPalettes, loadSettings, savePalettes, saveSettings, type Settings } from "@/lib/settings"
+import { applyPalette, customThemeId, themes } from "@/lib/themes"
+import type { CustomPalette, PaletteInput } from "@/lib/palette"
+import { PalettesSection } from "./PalettesSection"
 import { timeZones } from "./settingsMock"
 import "./SettingsPage.css"
 
@@ -105,8 +107,16 @@ export function SettingsPage() {
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
+  // This browser's own palettes, and the one being edited (shown across the app while the editor is open)
+  const [palettes, setPalettes] = useState<CustomPalette[]>(loadPalettes)
+  const [editedPalette, setEditedPalette] = useState<PaletteInput | null>(null)
+  const [storageFailed, setStorageFailed] = useState(false)
+
   // Preview the chosen colour theme across the app while it is still a draft...
-  useEffect(() => { applyDisplaySettings({ ...saved, theme: draft.theme }) }, [draft.theme, saved])
+  useEffect(() => {
+    if (editedPalette) applyPalette(editedPalette)
+    else applyDisplaySettings({ ...saved, theme: draft.theme }, palettes)
+  }, [draft.theme, saved, palettes, editedPalette])
   // ...and fall back to the saved one when leaving Settings without saving
   useEffect(() => () => applyDisplaySettings(loadSettings()), [])
 
@@ -128,6 +138,32 @@ export function SettingsPage() {
   }
 
   const cancel = () => { setDraft(saved); setNotice(false) }
+
+  /** Keeps the theme choice right away (the other unsaved changes stay drafts) */
+  const keepTheme = (theme: Settings["theme"]) => {
+    setSaved(current => ({ ...current, theme }))
+    setDraft(current => ({ ...current, theme }))
+    saveSettings({ ...loadSettings(), theme })
+  }
+
+  const savePalette = (palette: CustomPalette) => {
+    const next = palettes.some(item => item.id === palette.id)
+      ? palettes.map(item => (item.id === palette.id ? palette : item))
+      : [...palettes, palette]
+    setPalettes(next)
+    setStorageFailed(!savePalettes(next))
+    setEditedPalette(null)
+    keepTheme(customThemeId(palette) as Settings["theme"])
+  }
+
+  const deletePalette = (palette: CustomPalette) => {
+    const next = palettes.filter(item => item.id !== palette.id)
+    setPalettes(next)
+    setStorageFailed(!savePalettes(next))
+    const id = customThemeId(palette)
+    if (saved.theme === id) keepTheme("light")
+    else if (draft.theme === id) setDraft(current => ({ ...current, theme: saved.theme }))
+  }
 
   const save = () => {
     setSaving(true)
@@ -190,7 +226,14 @@ export function SettingsPage() {
                 <NotificationsSection />
               )}
               {section.id === "language" && <LanguageSection settings={draft} onChange={update} />}
-              {section.id === "customization" && <CustomizationSection theme={draft.theme} onChange={theme => update("theme", theme)} />}
+              {section.id === "customization" && (
+                <>
+                  <CustomizationSection theme={draft.theme} onChange={theme => update("theme", theme)} />
+                  <PalettesSection theme={draft.theme} palettes={palettes} storageFailed={storageFailed}
+                    onChoose={theme => update("theme", theme as Settings["theme"])} onSave={savePalette}
+                    onDelete={deletePalette} onPreview={setEditedPalette} />
+                </>
+              )}
               {section.id === "privacy" && <PrivacySection settings={draft} onChange={update} />}
               {section.id === "data" && <DataSection settings={saved} onSignOut={() => { void signOut(); navigate("/login", { replace: true }) }} />}
             </div>
@@ -318,7 +361,7 @@ function LanguageSection({ settings, onChange }: { settings: Settings; onChange:
 
 /* ---------- Customization ---------- */
 
-function CustomizationSection({ theme, onChange }: { theme: ThemeId; onChange: (theme: ThemeId) => void }) {
+function CustomizationSection({ theme, onChange }: { theme: Settings["theme"]; onChange: (theme: Settings["theme"]) => void }) {
   return (
     <section className="dashboard-card settings-card" aria-labelledby="theme-heading">
       <div className="card-heading"><h2 id="theme-heading">Colour theme</h2></div>

@@ -130,7 +130,7 @@ export function PersonPage() {
           )}
 
           {page?.visible && data && (
-            <PublicProfile data={data} />
+            <PublicProfile data={data} nameLevel={1} />
           )}
 
           {page?.visible && cv && (
