@@ -203,6 +203,18 @@
   --color-info-600:    #8AB8F2;
   --destructive: #C93A3A; /* filled delete buttons keep white text readable */
 }
+/* Palettes people make (src/lib/palette.ts): the status colours are worked out for each palette's background, so
+   badges and banners stay readable on any tint. After the dark-theme rule, so these win. */
+:root[data-theme="custom"]:has(.dashboard-main) {
+  --color-success-600: var(--t-success); --color-success-50: var(--t-success-soft);
+  --color-warning-600: var(--t-warning); --color-warning-50: var(--t-warning-soft);
+  --color-danger-600:  var(--t-danger);  --color-danger-50:  var(--t-danger-soft);
+  --color-info-600:    var(--t-info);    --color-info-50:    var(--t-info-soft);
+  /* --destructive is both error text and the fill of delete buttons: the danger colour reads as text, and the
+     button text is whatever contrasts with it (white on light palettes, the page colour on dark ones) */
+  --destructive: var(--t-danger);
+  --destructive-foreground: var(--t-on-danger);
+}
 /* The page icons are SVG files with dark colours baked in: invert them on dark themes (hue-rotate keeps red red),
    except on accent-filled buttons, where they already contrast */
 :root[data-theme-mode="dark"]:has(.dashboard-main) :is(.evaluation-icon, .dashboard-icon):not(.bg-primary *) { filter: invert(1) hue-rotate(180deg); }
