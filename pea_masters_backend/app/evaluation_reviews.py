@@ -29,6 +29,7 @@ from app.notifications import notify
 from app.people import PersonOut, one_person
 from app.profile_entries import DocumentOut
 from app.sent_evaluations import (
+    PartScore,
     ReviewState,
     active_evaluations,
     content,
@@ -84,6 +85,8 @@ class ReviewOut(BaseModel):
     reviewed_by: str | None
     final_score: float | None
     score: float  # from the entries approved so far, with the form's limits applied
+    parts: list[PartScore]  # the same, part by part
+    total_minimum: float | None
     can_review: bool  # entries can be decided until the form is approved
     can_finish: bool  # the form can be approved or returned: submitted, not being changed, not yet approved
     entries: list[ReviewEntry]  # as submitted; hidden ones weren't sent and aren't here
@@ -137,6 +140,10 @@ def review_out(db: Session, evaluation: Evaluation) -> ReviewOut:
         reviewed_at=evaluation.reviewed_at, reviewed_by=reviewer.display_name if reviewer else None,
         final_score=number(evaluation.final_score),
         score=float(score_of(evaluation.form_structure, entries)),
+        parts=[PartScore(id=part["id"], numeral=part.get("numeral", ""), name=part["name"]["en"], score=float(points),
+                         min=part.get("min"), cap=part.get("cap"))
+               for part, points in scores_of(evaluation.form_structure, entries, {"approved"})[1]],
+        total_minimum=evaluation.form_structure.get("total_minimum"),
         can_review=not approved, can_finish=not approved and evaluation.state == "submitted",
         entries=[ReviewEntry(
             id=uuid.UUID(e["id"]), item_id=e["item_id"], description=e["description"], detail=e["detail"],
