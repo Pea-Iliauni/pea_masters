@@ -96,6 +96,20 @@ export type DatasetOut = {
   generated_at: string
 }
 
+/** One thing in a board (and its report), in order: an overview section, or an analysis worked out again when opened */
+export type BoardItem =
+  | { type: "section"; section: string; note: string }
+  | { type: "analysis"; kind: "univariate" | "bivariate"; x: string; y: string | null; plot: string; note: string }
+
+/** What a board keeps: the setup, never figures (app/statistics_boards.py) */
+export type BoardDefinition = {
+  period_id: string | null; form_ref: string | null; include: Include; level: Level
+  unit_id: string | null; person_id: string | null; items: BoardItem[]
+}
+
+export type Board = { id: string; name: string; shared: boolean; definition: BoardDefinition; owner_name: string; mine: boolean; updated_at: string }
+export type BoardIn = { name: string; shared: boolean; definition: BoardDefinition }
+
 const base = (orgId: string) => `/orgs/${orgId}/statistics`
 
 export const statisticsApi = {
@@ -109,6 +123,12 @@ export const statisticsApi = {
     api<null>(`${base(orgId)}/report`, { method: "POST", body: { ...set, level, format, sections, analyses } }),
   /** The rows behind the statistics; kept in the audit log */
   dataset: (orgId: string, set: EvaluationSet) => api<DatasetOut>(`${base(orgId)}/dataset`, { method: "POST", body: set }),
+  boards: {
+    list: (orgId: string) => api<Board[]>(`${base(orgId)}/boards`),
+    create: (orgId: string, board: BoardIn) => api<Board>(`${base(orgId)}/boards`, { method: "POST", body: board }),
+    update: (orgId: string, id: string, board: BoardIn) => api<Board>(`${base(orgId)}/boards/${id}`, { method: "PUT", body: board }),
+    remove: (orgId: string, id: string) => api<null>(`${base(orgId)}/boards/${id}`, { method: "DELETE" }),
+  },
 }
 
 /** 12.345 → "12.3"; whole numbers stay whole */
