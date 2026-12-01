@@ -42,6 +42,7 @@ const navigation: NavItem[] = [
 const administration: NavItem[] = [
   { label: "Evaluations", icon: "imgIconCheck", to: "/admin/evaluations" },
   { label: "Evaluation forms", icon: "imgIconFile2", to: "/admin/evaluation-forms" },
+  { label: "Statistics", icon: "imgIconChart", to: "/admin/statistics" },
 ]
 
 // Every page mounts its own sidebar, so whether "My profile" is open is remembered here between pages

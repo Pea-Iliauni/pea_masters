@@ -1,0 +1,118 @@
+/** Administration → Statistics (app/statistics.py): the server builds the dataset and works out every statistic. */
+import { api } from "./api"
+import type { EvaluationPeriod, Localized } from "./evaluations"
+
+export type Include = "approved" | "submitted" | "sent"
+export type Level = "university" | "faculty" | "department" | "person"
+
+export type EvaluationSet = { period_id: string; form_ref: string; include: Include; unit_ids: string[] }
+
+export type SetChoice = {
+  period: EvaluationPeriod
+  forms: { form_ref: string; name: Localized; sent: number; submitted: number; approved: number }[]
+}
+
+export type Variable = { key: string; label: string; kind: "number" | "category"; group: string; note: string }
+
+export type Row = { person_id: string; name: string; email: string } & Record<string, string | number | null | undefined>
+
+export type Box = { min: number; q1: number; median: number; q3: number; max: number; outliers: number[] }
+export type Bin = { from: number; to: number; count: number }
+export type Point = { x: number; y: number; label?: string }
+
+export type Test = { name: string; statistic: number | null; p: number | null; dof?: number; used: boolean }
+export type Effect = { name: string; value: number | null; size: string }
+
+export type Univariate = {
+  kind: "univariate-number"
+  n: number; missing: number; warnings: string[]
+  mean?: number; median?: number; mode?: number[]; sd?: number; variance?: number; min?: number; max?: number
+  range?: number; q1?: number; q3?: number; iqr?: number; cv?: number | null; skewness?: number | null
+  kurtosis?: number | null; shape?: string
+  normality?: { test: string; statistic: number; p: number; normal: boolean; verdict: string }
+  box?: Box; histogram?: Bin[]; qq?: Point[]; density?: Point[]
+  outliers?: { name: string; value: number; rule: string }[]
+}
+
+export type Frequencies = {
+  kind: "univariate-category"
+  n: number; missing: number; categories: number; mode: string | null; warnings: string[]
+  bars: { label: string; count: number; percent: number }[]; rare: string[]
+}
+
+export type Correlation = {
+  kind: "number-number"; n: number; warnings: string[]; points: Point[]
+  pearson?: { r: number; p: number }; spearman?: { rho: number; p: number }; kendall?: { tau: number; p: number }
+  line?: { slope: number; intercept: number; r2: number }; verdict?: string
+}
+
+export type GroupStats = { label: string; n: number; mean: number; median: number; sd: number | null; box: Box; values: number[] }
+export type Comparison = {
+  kind: "category-number"; n: number; groups: GroupStats[]; warnings: string[]
+  tests?: Test[]; effect?: Effect; verdict?: string
+}
+
+export type Crosstab = {
+  kind: "category-category"; n: number; rows: string[]; columns: string[]; counts: number[][]; warnings: string[]
+  row_percent?: number[][]; tests?: Test[]; effect?: Effect; verdict?: string
+}
+
+export type Analysis = (Univariate | Frequencies | Correlation | Comparison | Crosstab) & {
+  x: string; y: string | null; x_label: string; y_label: string | null
+}
+
+export type Dashboard = {
+  period: EvaluationPeriod
+  form_name: Localized | null
+  variables: Variable[]
+  kpis: { people: number; submitted: number; approved: number; median_score: number | null; meets_minimum: number | null }
+  score_key: string
+  total_minimum: number | null
+  distribution: Univariate
+  statuses: Frequencies
+  parts: { id: string; label: string; n: number; mean: number | null; median: number | null; min: number | null; cap: number | null; meets: number | null }[]
+  items: { id: string; label: string; entries: number; approved: number; rejected: number; rejection_rate: number | null }[]
+  groups?: Comparison & { by: string }
+  /** Everyone in the set, for the Person level */
+  people: { id: string; name: string; department: string }[]
+  person?: {
+    name: string; department: string; status: string; department_size: number
+    entries: { entries: number | null; approved: number | null; rejected: number | null }
+    compare: { key: string; label: string; value: number | null; department_median: number | null; median: number | null; department_percentile: number | null; percentile: number | null; minimum: number | null }[]
+  }
+}
+
+export type DatasetOut = {
+  period: EvaluationPeriod
+  form_name: Localized | null
+  total_minimum: number | null
+  variables: Variable[]
+  rows: Row[]
+  overview: {
+    rows: number; variables: number; numbers: number; categories: number
+    missing: { key: string; label: string; kind: string; missing: number; percent: number | null }[]
+    groups: { department: string; people: number; not_submitted: number; small: boolean }[]
+  }
+  generated_at: string
+}
+
+const base = (orgId: string) => `/orgs/${orgId}/statistics`
+
+export const statisticsApi = {
+  sets: (orgId: string) => api<SetChoice[]>(`${base(orgId)}/sets`),
+  dashboard: (orgId: string, set: EvaluationSet, level: Level, personId?: string) =>
+    api<Dashboard>(`${base(orgId)}/dashboard`, { method: "POST", body: { ...set, level, person_id: personId ?? null } }),
+  analyze: (orgId: string, set: EvaluationSet, kind: "univariate" | "bivariate", x: string, y?: string) =>
+    api<Analysis>(`${base(orgId)}/analyze`, { method: "POST", body: { ...set, kind, x, y: y ?? null } }),
+  /** Tells the server a report was downloaded (the browser makes the file), for the audit log */
+  reportDownloaded: (orgId: string, set: EvaluationSet, level: Level, format: "pdf" | "excel", sections: string[], analyses: number) =>
+    api<null>(`${base(orgId)}/report`, { method: "POST", body: { ...set, level, format, sections, analyses } }),
+  /** The rows behind the statistics; kept in the audit log */
+  dataset: (orgId: string, set: EvaluationSet) => api<DatasetOut>(`${base(orgId)}/dataset`, { method: "POST", body: set }),
+}
+
+/** 12.345 → "12.3"; whole numbers stay whole */
+export const fmt = (value: number | null | undefined, digits = 1) =>
+  value === null || value === undefined ? "—" : Number.isInteger(value) ? String(value) : value.toFixed(digits)
+
+export const pText = (p: number | null | undefined) => (p === null || p === undefined ? "—" : p < 0.001 ? "< 0.001" : p.toFixed(3))

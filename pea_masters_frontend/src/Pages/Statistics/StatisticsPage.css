@@ -1,0 +1,99 @@
+/* Administration → Statistics (StatisticsPage.tsx). Cards, tables and buttons come from app-shell.css. */
+.statistics-page { display: flex; flex-direction: column; gap: 24px; }
+.stats-card-title { font-size: 16px; line-height: 24px; font-weight: 600; }
+.stats-muted { font-size: 13px; line-height: 20px; color: var(--muted-foreground); }
+.stats-empty { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+
+.stats-set { display: flex; flex-direction: column; gap: 16px; }
+.stats-set-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: start; }
+.stats-unit, .stats-person { max-width: 420px; }
+
+.stats-levels, .stats-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: var(--radius-md); background: var(--muted); width: fit-content; }
+.stats-level, .stats-tab { padding: 6px 16px; border-radius: var(--radius-sm); font-size: 13px; line-height: 22px; font-weight: 500; color: var(--color-neutral-700); cursor: pointer; }
+.stats-level[aria-selected="true"], .stats-tab[aria-selected="true"] { background: var(--card); color: var(--foreground); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+.stats-level:focus-visible, .stats-tab:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.stats-body { display: flex; flex-direction: column; gap: 16px; }
+.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.stats-grid > .dashboard-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.stats-wide { grid-column: 1 / -1; }
+.stats-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+.stats-kpi { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.stats-kpi-label { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted-foreground); }
+.stats-kpi-value { font-size: 26px; line-height: 34px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stats-kpi small { font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+
+.stats-split { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr); gap: 24px; align-items: start; }
+.stats-summary { display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 20px; }
+.stats-dl { display: grid; grid-template-columns: 1fr; gap: 2px; }
+.stats-dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+.stats-dl dt { color: var(--color-neutral-700); }
+.stats-dl dd { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+.stats-verdict { padding: 10px 14px; border-radius: var(--radius-lg); background: var(--accent); color: var(--accent-foreground); font-size: 14px; line-height: 22px; font-weight: 500; }
+.stats-warnings { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: var(--radius-md); background: var(--warning-soft); color: var(--warning); font-size: 13px; line-height: 20px; }
+.stats-table { font-variant-numeric: tabular-nums; }
+/* Row headers are names (a department, an item), not column titles: no capitals */
+.stats-table th[scope="row"] { font-weight: 500; text-transform: none; letter-spacing: normal; font-size: 13px; color: var(--foreground); background: none; }
+.stats-tests { margin-top: 4px; }
+.stats-caption { caption-side: top; text-align: left; padding: 0 0 6px; font-size: 12px; color: var(--muted-foreground); }
+.stats-kind { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+
+@media (max-width: 991.98px) {
+  .stats-grid, .stats-split { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* "One variable / Two variables": radio cards */
+.stats-kind-option { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); cursor: pointer; transition: border-color .15s, background-color .15s; }
+.stats-kind-option:hover { background: var(--color-neutral-25); }
+.stats-kind-option:has(input:checked) { border-color: var(--primary); background: var(--accent); }
+.stats-kind-option:has(input:focus-visible) { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 25%, transparent); }
+.stats-kind-option input { width: 16px; height: 16px; margin-top: 3px; flex-shrink: 0; accent-color: var(--primary); cursor: pointer; }
+.stats-kind-title { display: block; font-size: 14px; line-height: 22px; font-weight: 500; }
+.stats-kind-option small { display: block; font-size: 13px; line-height: 20px; color: var(--muted-foreground); }
+
+/* Sections: a heading, and the "Include in report" box */
+.stats-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.stats-include { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; color: var(--color-neutral-700); cursor: pointer; }
+.stats-include input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+
+/* The report bar: what the report holds, and its downloads */
+.stats-report-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.stats-report-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.stats-added { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 13px; line-height: 20px; }
+.stats-added li { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 10px; border-radius: 99px; background: var(--muted); }
+.stats-added .text-action { padding: 0 6px; font-size: 12px; }
+
+/* The printed report (StatisticsReport): laid out off screen at A4 width until it's printed */
+.stats-report { position: fixed; top: 0; left: -10000px; width: 182mm; padding: 0; background: #fff; color: #1E1A1B;
+  /* The light colours, whatever the theme or palette: a report is printed on white paper */
+  --background: #F7F5F5; --foreground: #1E1A1B; --card: #FFFFFF; --muted: #EFECEC; --muted-foreground: #6F6769;
+  --border: #E3DFDF; --input: #CFC9CA; --primary: #8C2433; --primary-foreground: #FFFFFF; --accent: #FBF2F3;
+  --accent-foreground: #6F1B28; --ring: #A63446; --destructive: #B42B2B; --warning: #955C0A; --warning-soft: #FDF2DC;
+  --success: #1E7A4C; --info: #2A62A8;
+  --color-brand-100: #F5E1E4; --color-brand-200: #E9BFC5; --color-brand-700: #6F1B28;
+  --color-neutral-25: #FCFBFB; --color-neutral-400: #A79FA1; --color-neutral-500: #6F6769; --color-neutral-600: #5E5658;
+  --color-neutral-700: #443D3F; }
+.stats-report .stats-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.stats-report .stats-split { grid-template-columns: minmax(0, 1fr); }
+.stats-report .dashboard-card { box-shadow: none; border: 1px solid #E3DFDF; break-inside: avoid; }
+.stats-report .chart-numbers, .stats-report .stats-include { display: none; }
+/* On paper, tables show in full: no sideways scrolling, and long names wrap */
+.stats-report .data-table-wrap { overflow: visible; }
+.stats-report .data-table { width: 100%; table-layout: auto; }
+.stats-report .data-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; padding: 6px 10px; }
+.stats-report .data-table thead th { overflow-wrap: normal; } /* column titles break between words only */
+.stats-report-cover { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 3px solid #8C2433; }
+.stats-report-cover h1 { font-size: 24px; line-height: 32px; font-weight: 700; }
+.stats-report-org { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8C2433; }
+.stats-report-cover dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; font-size: 13px; }
+.stats-report-cover dl > div { display: contents; }
+.stats-report-cover dt { color: #6F6769; }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  /* Only the report is printed: it sits directly in <body> while printing */
+  body:has(> .stats-report) > :not(.stats-report) { display: none !important; }
+  body:has(> .stats-report) { background: #fff !important; }
+  /* Kept at the paper's width, so the charts (which size themselves to it) are drawn for the page, not shrunk */
+  .stats-report { position: static; width: 182mm; }
+}

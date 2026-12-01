@@ -22,6 +22,7 @@ from app import (
     research_outputs,
     security,
     sent_evaluations,
+    statistics,
     units,
     wos,
 )
@@ -71,6 +72,7 @@ app.include_router(evaluations.router)
 app.include_router(sent_evaluations.router)
 app.include_router(evaluation_reviews.router)
 app.include_router(evaluation_results.router)
+app.include_router(statistics.router)
 app.include_router(notifications.router)
 app.include_router(research_outputs.router)
 app.include_router(wos.router)
