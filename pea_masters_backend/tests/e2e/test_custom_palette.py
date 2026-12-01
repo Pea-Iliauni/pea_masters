@@ -45,7 +45,8 @@ def readable(page: Page, selector: str, needed: float = 4.5) -> None:
 
 
 def theme_of(page: Page) -> tuple[str | None, str | None]:
-    return tuple(page.evaluate("() => [document.documentElement.dataset.theme ?? null, document.documentElement.dataset.themeMode ?? null]"))
+    root = "document.documentElement.dataset"
+    return tuple(page.evaluate(f"() => [{root}.theme ?? null, {root}.themeMode ?? null]"))
 
 
 def start_palette(page: Page, name: str) -> None:
