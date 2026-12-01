@@ -49,6 +49,7 @@ class Action(StrEnum):
     SEND_EVALUATIONS = "evaluations.send"  # send forms to researchers for a period (coordinators: their own)
     REVIEW_EVALUATIONS = "evaluations.review"  # approve or reject entries and forms (coordinators: their own)
     MAKE_EVALUATION_EXCEPTIONS = "evaluations.exceptions"  # one person: a later deadline, or reopen an approval
+    VIEW_STATISTICS = "statistics.view"  # Administration → Statistics (coordinators: the people they coordinate)
 
 
 # Which organization roles may perform each action. Root (the developers) may do everything, everywhere.
@@ -71,6 +72,7 @@ POLICY: dict[Action, frozenset[str]] = {
     Action.SEND_EVALUATIONS: frozenset({"admin", "coordinator"}),
     Action.REVIEW_EVALUATIONS: frozenset({"admin", "coordinator"}),
     Action.MAKE_EVALUATION_EXCEPTIONS: frozenset({"admin"}),
+    Action.VIEW_STATISTICS: frozenset({"admin", "coordinator"}),
 }
 
 # Strongest first; the strongest role that allows an action is the one acted under

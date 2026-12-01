@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ComponentType } from "react"
 import { Navigate, Route, Routes, useLocation } from "react-router"
 import { RequireAuth } from "./components/RequireAuth"
 import { RequireStaff } from "./components/RequireStaff"
+import { StatisticsPage } from "./Pages/Statistics/StatisticsPage"
 import { LoginPage } from "./Pages/Login/LoginPage"
 import { QualificationsProvider } from "./Pages/Profile/qualifications/QualificationsProvider"
 
@@ -83,6 +84,7 @@ function App() {
         <Route path="/admin/evaluations" element={<SendEvaluationsPage />} />
         <Route path="/admin/evaluations/:evaluationId" element={<ReviewEvaluationPage />} />
         <Route path="/admin/evaluation-forms" element={<EvaluationFormsPage />} />
+        <Route path="/admin/statistics" element={<StatisticsPage />} />
         {/* "new" for a new form; ?copy=<id> starts it as a copy of another */}
         <Route path="/admin/evaluation-forms/:formId" element={<FormEditorPage />} />
         </Route>

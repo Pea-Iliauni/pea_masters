@@ -1,0 +1,27 @@
+/* Charts (Charts.tsx): every colour is a theme variable, so charts follow the theme and custom palettes */
+.chart { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
+.chart svg { display: block; max-width: 100%; overflow: visible; font-family: inherit; } /* drawn at its real width */
+.chart figcaption { font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+
+.chart-axis line { stroke: var(--color-neutral-400); stroke-width: 1; }
+.chart-axis text, .chart-label, .chart-value { fill: var(--color-neutral-700); font-size: 11px; }
+.chart-axis-title { fill: var(--muted-foreground) !important; font-size: 11px; font-weight: 500; }
+.chart-grid { stroke: var(--border) !important; }
+
+.chart-bar { fill: var(--primary); opacity: .85; }
+.chart-bar:hover { opacity: 1; }
+.chart-line { fill: none; stroke: var(--color-brand-700); stroke-width: 2; }
+.chart-dot { fill: var(--primary); fill-opacity: .7; stroke: var(--card); stroke-width: 1; }
+.chart-box { fill: var(--color-brand-100); stroke: var(--primary); stroke-width: 1.5; }
+.chart-whisker { stroke: var(--color-neutral-500); stroke-width: 1.5; }
+.chart-median { stroke: var(--color-brand-700); stroke-width: 3; }
+.chart-marker line, .chart-marker-line { stroke: var(--destructive); stroke-width: 2; stroke-dasharray: 4 3; }
+.chart-marker text { fill: var(--destructive); font-size: 11px; font-weight: 500; }
+.chart-cell { fill: var(--primary); }
+.chart-cell-text { fill: var(--foreground); font-size: 12px; font-weight: 500; }
+.chart-cell-text.strong { fill: var(--primary-foreground); }
+
+.chart-numbers summary { width: fit-content; font-size: 12px; color: var(--primary); cursor: pointer; }
+.chart-numbers table { margin-top: 8px; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart-numbers th, .chart-numbers td { padding: 3px 10px 3px 0; text-align: left; border-bottom: 1px solid var(--border); }
+.chart-numbers th { font-weight: 600; color: var(--color-neutral-700); }

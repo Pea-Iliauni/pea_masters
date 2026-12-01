@@ -66,6 +66,7 @@ def test_results_reach_only_the_people_one_sends_forms_to(as_admin, base, team):
 def test_every_request_is_audited(as_admin, base, team, db):  # noqa: F811
     p = period(as_admin, base)
     results(team["head"], base, p["id"])
-    row = db.scalars(select(AuditLog).where(AuditLog.action == "evaluation_results.read")).all()[-1]
+    rows = select(AuditLog).where(AuditLog.action == "evaluation_results.read").order_by(AuditLog.id)
+    row = db.scalars(rows).all()[-1]
     assert str(row.entity_id) == p["id"] and str(row.actor_user_id) == team["ids"]["head"]
     assert row.acting_role == "coordinator"
