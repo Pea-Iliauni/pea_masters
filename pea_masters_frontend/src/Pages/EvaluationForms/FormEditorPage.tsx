@@ -416,8 +416,8 @@ export function FormEditorPage() {
           ) : (
             <>
               <div className="segmented" role="tablist" aria-label="Form editor">
-                <button type="button" role="tab" aria-selected={tab === "edit"} aria-checked={tab === "edit"} onClick={() => setTab("edit")}>Edit</button>
-                <button type="button" role="tab" aria-selected={tab === "preview"} aria-checked={tab === "preview"} onClick={() => setTab("preview")}>Preview</button>
+                <button type="button" role="tab" aria-selected={tab === "edit"} onClick={() => setTab("edit")}>Edit</button>
+                <button type="button" role="tab" aria-selected={tab === "preview"} onClick={() => setTab("preview")}>Preview</button>
               </div>
 
               {saveError && <p className="form-error-summary" role="alert">{saveError}</p>}
