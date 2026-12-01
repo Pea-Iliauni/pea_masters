@@ -17,9 +17,14 @@ export type ReportMeta = {
   include: string
   level: string
   downloadedBy: string
+  /** The board's name, when the report comes from one */
+  board?: string
 }
 
-export type ReportAnalysis = { id: string; analysis: Analysis; plot: string }
+/** What the report holds, in the board's order: sections of the overview and analyses, each with its note */
+export type ReportPart =
+  | { type: "section"; id: string; note: string }
+  | { type: "analysis"; number: number; analysis: Analysis; plot: string; note: string }
 
 export const SECTION_TITLES: Record<string, string> = {
   figures: "Key figures", distribution: "Score distribution", groups: "Groups compared", parts: "Parts of the form",
@@ -135,19 +140,25 @@ function analysisSheet(analysis: Analysis): Row[] {
   }
 }
 
-export async function downloadStatisticsReport(meta: ReportMeta, board: Dashboard, sections: string[], analyses: ReportAnalysis[]) {
+const noted = (note: string, rows: Row[]): Row[] => (note ? [[bold("Note"), note], [null], ...rows] : rows)
+const COLUMNS = [{ width: 44 }, ...Array.from({ length: 8 }, () => ({ width: 16 }))]
+
+export async function downloadStatisticsReport(meta: ReportMeta, board: Dashboard, parts: ReportPart[]) {
   const { default: writeExcelFile } = await import("write-excel-file/browser")
   const about: Row[] = [
-    [bold(meta.title)], ["Period", meta.period], ["Form", meta.form], ["Which forms count", meta.include],
-    ["People", meta.level], ["Downloaded by", meta.downloadedBy], ["Downloaded", { value: new Date(), format: "yyyy-mm-dd hh:mm" }],
+    [bold(meta.title)], ...(meta.board ? [["Board", meta.board]] : []), ["Period", meta.period], ["Form", meta.form],
+    ["Which forms count", meta.include], ["People", meta.level], ["Downloaded by", meta.downloadedBy],
+    ["Downloaded", { value: new Date(), format: "yyyy-mm-dd hh:mm" }],
     [null], [bold("Reading the figures")], ...NOTES.map((note): Row => [note]),
   ]
   const sheets = [
     { sheet: "About", data: about, columns: [{ width: 26 }, { width: 110 }] },
-    ...sections.map(id => ({ sheet: SECTION_TITLES[id] ?? id, data: sectionSheet(id, board), columns: [{ width: 44 }, ...Array.from({ length: 8 }, () => ({ width: 16 }))] }))
-      .filter(sheet => sheet.data.length > 0),
-    ...analyses.map((item, i) => ({ sheet: `Analysis ${i + 1}`, data: analysisSheet(item.analysis), columns: [{ width: 44 }, ...Array.from({ length: 8 }, () => ({ width: 16 }))] })),
+    ...parts.map(part => part.type === "section"
+      ? { sheet: SECTION_TITLES[part.id] ?? part.id, data: sectionSheet(part.id, board), note: part.note }
+      : { sheet: `Analysis ${part.number}`, data: analysisSheet(part.analysis), note: part.note })
+      .filter(sheet => sheet.data.length > 0)
+      .map(sheet => ({ sheet: sheet.sheet, data: noted(sheet.note, sheet.data), columns: COLUMNS })),
   ]
-  const name = `${meta.title} - ${meta.period} - ${meta.level}`.replace(/[\\/:*?"<>|]+/g, "_").slice(0, 150)
+  const name = `${meta.board || meta.title} - ${meta.period} - ${meta.level}`.replace(/[\\/:*?"<>|]+/g, "_").slice(0, 150)
   await writeExcelFile(sheets).toFile(`${name}.xlsx`)
 }

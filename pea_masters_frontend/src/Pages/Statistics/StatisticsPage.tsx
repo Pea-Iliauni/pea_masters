@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { Download, FileText, Play, Plus } from "lucide-react"
+import { ArrowDown, ArrowUp, Download, FileText, Play, Plus, Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { WorkspaceLayout } from "@/components/layout/WorkspaceLayout"
 import { BoxPlots, Bars, Heatmap, Histogram, QQPlot, Scatter } from "@/components/charts/Charts"
@@ -9,10 +9,12 @@ import { peopleOrganizations, useSession } from "@/lib/auth"
 import { useLanguage } from "@/lib/language-context"
 import { localName, structureApi, type Unit } from "@/lib/people"
 import {
-  fmt, pText, statisticsApi, type Analysis, type Comparison, type Crosstab, type Dashboard, type DatasetOut,
-  type EvaluationSet, type Frequencies, type Include, type Level, type SetChoice, type Univariate, type Variable,
+  fmt, pText, statisticsApi, type Analysis, type Board, type BoardDefinition, type BoardItem, type Comparison,
+  type Crosstab, type Dashboard, type DatasetOut, type EvaluationSet, type Frequencies, type Include, type Level,
+  type SetChoice, type Univariate, type Variable,
 } from "@/lib/statistics"
-import { analysisTitle, downloadStatisticsReport, SECTION_TITLES, type ReportAnalysis, type ReportMeta } from "@/lib/statistics-report"
+import { analysisTitle, downloadStatisticsReport, SECTION_TITLES, type ReportMeta, type ReportPart } from "@/lib/statistics-report"
+import { ConfirmDialog } from "@/Pages/CvBuilder/cv-ui"
 import "@/components/forms/forms.css"
 import "./StatisticsPage.css"
 
@@ -23,6 +25,29 @@ const INCLUDE: { value: Include; label: string; hint: string }[] = [
 ]
 
 const message = (cause: unknown, fallback: string) => (cause instanceof ApiError ? cause.message : fallback)
+
+/** A board item on this page: with an id of its own, for React and for moving it (never saved) */
+type Item = BoardItem & { uid: string }
+const withUid = (item: BoardItem): Item => ({ ...item, uid: crypto.randomUUID() })
+
+/** The standard sections of a level, in order: what the report holds until it's changed */
+const STANDARD: Record<"person" | "other", string[]> = {
+  person: ["person", "person-chart"],
+  other: ["figures", "distribution", "groups", "parts", "statuses", "items"],
+}
+const standardItems = (level: Level): Item[] =>
+  STANDARD[level === "person" ? "person" : "other"].map(section => withUid({ type: "section", section, note: "" }))
+
+/** Just what a board keeps of an item, in a fixed order (so two definitions compare as text) */
+function plainItem(item: BoardItem): BoardItem {
+  return item.type === "section"
+    ? { type: "section", section: item.section, note: item.note ?? "" }
+    : { type: "analysis", kind: item.kind, x: item.x, y: item.y ?? null, plot: item.plot, note: item.note ?? "" }
+}
+const plainDefinition = (d: BoardDefinition): BoardDefinition => ({
+  period_id: d.period_id, form_ref: d.form_ref, include: d.include, level: d.level, unit_id: d.unit_id ?? null,
+  person_id: d.person_id ?? null, items: d.items.map(plainItem),
+})
 
 /** Administration → Statistics: Admins see the whole organization, Coordinators the Researchers they coordinate */
 export function StatisticsPage() {
@@ -43,14 +68,19 @@ export function StatisticsPage() {
   const [facultyId, setFacultyId] = useState("")
   const [departmentId, setDepartmentId] = useState("")
   const [personId, setPersonId] = useState("")
+  // The report's contents, in order (null: the level's standard sections), and the board they came from
+  const [items, setItems] = useState<Item[] | null>(null)
+  const [boards, setBoards] = useState<Board[]>([])
+  const [openId, setOpenId] = useState("")
 
   useEffect(() => {
     if (!org) return
     let cancelled = false
-    Promise.all([statisticsApi.sets(org.id), structureApi.list(org.id)]).then(([found, structure]) => {
+    Promise.all([statisticsApi.sets(org.id), structureApi.list(org.id), statisticsApi.boards.list(org.id)]).then(([found, structure, saved]) => {
       if (cancelled) return
       setSets(found)
       setUnits(structure)
+      setBoards(saved)
       setLoadError("")
     }).catch(cause => { if (!cancelled) setLoadError(message(cause, "Statistics couldn't be loaded.")) })
     return () => { cancelled = true }
@@ -72,6 +102,29 @@ export function StatisticsPage() {
   const levelName = shownLevel === "university" ? "Everyone" : shownLevel === "faculty" ? (faculty ? localName(faculty.name, language) : "")
     : shownLevel === "department" ? (isAdmin ? (department ? localName(department.name, language) : "") : "Your researchers") : ""
 
+  const open = boards.find(b => b.id === openId)
+  const shownItems = items ?? standardItems(shownLevel)
+  const definition: BoardDefinition = {
+    period_id: choice?.period.id ?? null, form_ref: form?.form_ref ?? null, include, level: shownLevel,
+    unit_id: unitIds[0] ?? null, person_id: shownLevel === "person" ? personId || null : null,
+    items: shownItems.map(plainItem),
+  }
+
+  /** Opening a board sets everything it keeps; the figures are worked out again, for what this person may see */
+  const openBoard = (board: Board | undefined) => {
+    setOpenId(board?.id ?? "")
+    if (!board) { setItems(null); return }
+    const d = board.definition
+    setPeriodId(d.period_id ?? "")
+    setFormRef(d.form_ref ?? "")
+    setInclude(d.include)
+    setLevel(d.level)
+    if (d.level === "faculty") setFacultyId(d.unit_id ?? "")
+    if (d.level === "department") setDepartmentId(d.unit_id ?? "")
+    setPersonId(d.person_id ?? "")
+    setItems(d.items.map(withUid))
+  }
+
   return (
     <WorkspaceLayout breadcrumb={[{ label: "Statistics" }]}>
       {() => (
@@ -83,7 +136,7 @@ export function StatisticsPage() {
             </div>
             {organizations.length > 1 && (
               <div className="page-actions">
-                <select className="form-control org-select" aria-label="Organization" value={org?.id} onChange={event => { setSets(null); setOrgId(event.target.value) }}>
+                <select className="form-control org-select" aria-label="Organization" value={org?.id} onChange={event => { setSets(null); setBoards([]); setOpenId(""); setItems(null); setOrgId(event.target.value) }}>
                   {organizations.map(item => <option key={item.id} value={item.id}>{localName(item.name, language)}</option>)}
                 </select>
               </div>
@@ -98,8 +151,18 @@ export function StatisticsPage() {
 
           {choice && form && evaluationSet && (
             <>
+              <BoardsBar key={`${org!.id}-${openId}`} orgId={org!.id} boards={boards} open={open} definition={definition}
+                onOpen={openBoard} onSaved={(board, created) => {
+                  setBoards(current => created ? [board, ...current] : current.map(b => (b.id === board.id ? board : b)))
+                  setOpenId(board.id)
+                  setItems(board.definition.items.map(withUid))
+                }} onDeleted={id => { setBoards(current => current.filter(b => b.id !== id)); setOpenId("") }} />
+
               <section className="dashboard-card stats-set" aria-labelledby="set-heading">
                 <h2 id="set-heading" className="stats-card-title">Evaluation set</h2>
+                {open && open.definition.period_id && open.definition.period_id !== choice.period.id && (
+                  <p className="stats-muted" role="status">This board's period isn't available, so the latest is shown.</p>
+                )}
                 <div className="stats-set-fields">
                   <div className="form-field">
                     <label htmlFor="stats-period">Period</label>
@@ -124,7 +187,8 @@ export function StatisticsPage() {
 
                 <div className="stats-levels" role="tablist" aria-label="Level">
                   {levels.map(value => (
-                    <button key={value} type="button" role="tab" aria-selected={shownLevel === value} className="stats-level" onClick={() => setLevel(value)}>
+                    <button key={value} type="button" role="tab" aria-selected={shownLevel === value} className="stats-level"
+                      onClick={() => { setLevel(value); if (!open && (value === "person") !== (shownLevel === "person")) setItems(null) }}>
                       {value === "university" ? "University" : value === "faculty" ? "Faculty" : value === "department" ? (isAdmin ? "Department" : "My researchers") : "Person"}
                     </button>
                   ))}
@@ -149,12 +213,126 @@ export function StatisticsPage() {
 
               <StatisticsBody key={JSON.stringify([org!.id, evaluationSet, shownLevel, personId])} orgId={org!.id} set={evaluationSet}
                 level={shownLevel} levelName={levelName} personId={personId} onPerson={setPersonId}
-                periodName={choice.period.name} formName={form.name.en} />
+                periodName={choice.period.name} formName={form.name.en} boardName={open?.name ?? ""}
+                items={shownItems} onItems={setItems} />
             </>
           )}
         </div>
       )}
     </WorkspaceLayout>
+  )
+}
+
+/* ---------- Boards: saved setups ---------- */
+
+/** Choosing, saving and sharing boards. Remounted when another board is opened, so its form starts afresh. */
+function BoardsBar({ orgId, boards, open, definition, onOpen, onSaved, onDeleted }: {
+  orgId: string; boards: Board[]; open: Board | undefined; definition: BoardDefinition
+  onOpen: (board: Board | undefined) => void; onSaved: (board: Board, created: boolean) => void; onDeleted: (id: string) => void
+}) {
+  const mine = boards.filter(b => b.mine)
+  const shared = boards.filter(b => !b.mine)
+  const [name, setName] = useState(open?.mine ? open.name : "")
+  const [share, setShare] = useState(open?.mine ? open.shared : false)
+  const [copying, setCopying] = useState(false)
+  const [copyName, setCopyName] = useState(open ? `Copy of ${open.name}` : "")
+  const [copyShare, setCopyShare] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const [deleting, setDeleting] = useState(false)
+
+  const changed = open !== undefined && (
+    JSON.stringify(plainDefinition(open.definition)) !== JSON.stringify(plainDefinition(definition))
+    || (open.mine && (name.trim() !== open.name || share !== open.shared)))
+
+  const save = async (create: boolean) => {
+    const boardName = (create ? copyName : name).trim()
+    if (!boardName) { setError("Give the board a name."); return }
+    setBusy(true)
+    setError("")
+    try {
+      const body = { name: boardName, shared: create ? copyShare : share, definition: plainDefinition(definition) }
+      const board = create || !open ? await statisticsApi.boards.create(orgId, body) : await statisticsApi.boards.update(orgId, open.id, body)
+      onSaved(board, create || !open)
+      setCopying(false)
+    } catch (cause) {
+      setError(message(cause, "The board couldn't be saved."))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async () => {
+    if (!open) return
+    setBusy(true)
+    try {
+      await statisticsApi.boards.remove(orgId, open.id)
+      setDeleting(false)
+      onDeleted(open.id)
+    } catch (cause) {
+      setError(message(cause, "The board couldn't be deleted."))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="dashboard-card stats-boards" aria-labelledby="boards-heading">
+      <div className="stats-boards-row">
+        <h2 id="boards-heading" className="stats-card-title">Board</h2>
+        <select className="form-control stats-board-select" aria-label="Board" value={open?.id ?? ""}
+          onChange={event => onOpen(boards.find(b => b.id === event.target.value))}>
+          <option value="">{open ? "New board" : "New board (not saved)"}</option>
+          {mine.length > 0 && <optgroup label="Your boards">{mine.map(b => <option key={b.id} value={b.id}>{b.name}{b.shared ? " (shared)" : ""}</option>)}</optgroup>}
+          {shared.length > 0 && <optgroup label="Shared with you">{shared.map(b => <option key={b.id} value={b.id}>{b.name} · {b.owner_name}</option>)}</optgroup>}
+        </select>
+        <p className="stats-muted" role="status">
+          {!open ? "A board keeps this setup: the set, the level, and the report's sections, analyses and notes, in order."
+            : !open.mine ? `Shared by ${open.owner_name}. You see only the people you may see; save a copy to change it.`
+              : changed ? "Unsaved changes." : "Saved."}
+        </p>
+      </div>
+
+      {open?.mine && (
+        <div className="stats-boards-row">
+          <div className="form-field">
+            <label htmlFor="board-name">Name</label>
+            <input id="board-name" className="form-control" maxLength={120} value={name} onChange={event => setName(event.target.value)} />
+          </div>
+          <label className="stats-include">
+            <input type="checkbox" checked={share} onChange={event => setShare(event.target.checked)} />
+            <span>Share with the organization's Admins and Coordinators (they can open it, not change it)</span>
+          </label>
+          <div className="stats-report-actions">
+            <Button className="dashboard-button" disabled={busy || !changed} onClick={() => void save(false)}><Save />Save changes</Button>
+            <Button variant="outline" className="dashboard-button stats-delete" disabled={busy} onClick={() => setDeleting(true)}>Delete</Button>
+          </div>
+        </div>
+      )}
+
+      {copying ? (
+        <div className="stats-boards-row">
+          <div className="form-field">
+            <label htmlFor="board-copy-name">{open ? "Name of the new board" : "Board name"}</label>
+            <input id="board-copy-name" className="form-control" maxLength={120} value={copyName} onChange={event => setCopyName(event.target.value)} />
+          </div>
+          <label className="stats-include">
+            <input type="checkbox" checked={copyShare} onChange={event => setCopyShare(event.target.checked)} />
+            <span>Share with the organization's Admins and Coordinators</span>
+          </label>
+          <div className="stats-report-actions">
+            <Button className="dashboard-button" disabled={busy} onClick={() => void save(true)}><Save />Save board</Button>
+            <Button variant="outline" className="dashboard-button" disabled={busy} onClick={() => { setCopying(false); setError("") }}>Cancel</Button>
+          </div>
+        </div>
+      ) : (
+        <div><Button variant="outline" className="dashboard-button" onClick={() => setCopying(true)}><Plus />{open ? "Save as a new board" : "Save as a board"}</Button></div>
+      )}
+      {error && <p className="form-error-summary" role="alert">{error}</p>}
+
+      <ConfirmDialog open={deleting} title={`Delete “${open?.name ?? ""}”?`} confirmLabel="Delete board" danger
+        description={open?.shared ? "It's gone for everyone it's shared with too. The figures themselves aren't touched." : "The figures themselves aren't touched."}
+        onCancel={() => setDeleting(false)} onConfirm={() => void remove()} />
+    </section>
   )
 }
 
@@ -167,18 +345,24 @@ type Tab = "overview" | "analyse" | "data"
 
 const INCLUDE_LABEL: Record<Include, string> = { submitted: "Submitted forms", approved: "Approved forms only", sent: "Every form sent" }
 
+/** What an analysis is worked out from (the plot only changes how it's drawn) */
+const analysisKey = (item: { kind: string; x: string; y: string | null }) => `${item.kind}|${item.x}|${item.y ?? ""}`
+
+type Outcome = { analysis: Analysis } | { error: string }
+
 /** The figures for one evaluation set and level; remounted (fresh state) whenever either changes */
-function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, periodName, formName }: {
+function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, periodName, formName, boardName, items, onItems }: {
   orgId: string; set: EvaluationSet; level: Level; levelName: string; personId: string; onPerson: (id: string) => void
-  periodName: string; formName: string
+  periodName: string; formName: string; boardName: string; items: Item[]; onItems: (items: Item[]) => void
 }) {
   const session = useSession()
   const [board, setBoard] = useState<Dashboard | null>(null)
   const [error, setError] = useState("")
   const [tab, setTab] = useState<Tab>("overview")
-  // The report: every section is in it unless untick, plus the analyses added from Analyse
-  const [left, setLeft] = useState<Set<string>>(new Set())
-  const [added, setAdded] = useState<ReportAnalysis[]>([])
+  // The analyses in the report, worked out for this set: kept by what they're worked out from
+  const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
+  const asked = useRef(new Set<string>())
+  const [editingNote, setEditingNote] = useState("")
   const [printing, setPrinting] = useState(false)
   const [reportError, setReportError] = useState("")
   const [preparing, setPreparing] = useState<"" | "pdf" | "excel">("")
@@ -190,6 +374,19 @@ function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, peri
       .catch(cause => { if (!cancelled) setError(message(cause, "The statistics couldn't be worked out.")) })
     return () => { cancelled = true }
   }, [orgId, set, level, personId])
+
+  // The report's analyses (from a board, or added from Analyse): each worked out once for this set
+  const wanted = [...new Set(items.flatMap(item => (item.type === "analysis" ? [analysisKey(item)] : [])))].join("\n")
+  useEffect(() => {
+    for (const key of wanted ? wanted.split("\n") : []) {
+      if (asked.current.has(key)) continue
+      asked.current.add(key)
+      const [kind, x, y] = key.split("|")
+      statisticsApi.analyze(orgId, set, kind as "univariate" | "bivariate", x, y || undefined)
+        .then(analysis => setOutcomes(current => ({ ...current, [key]: { analysis } })))
+        .catch(cause => setOutcomes(current => ({ ...current, [key]: { error: message(cause, "This analysis couldn't be worked out.") } })))
+    }
+  }, [wanted, orgId, set])
 
   // Printing: once the report is laid out (off screen, at paper width, so the charts fit the page), print it
   useEffect(() => {
@@ -204,25 +401,55 @@ function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, peri
   if (!board) return <p role="status">Working out the statistics…</p>
 
   const available = sectionsOf(board, level)
-  const chosen = available.filter(id => !left.has(id))
+  const labels = new Map(board.variables.map(v => [v.key, v.label]))
+  // What's shown of the board here: sections this level has, and every analysis
+  const listed = items.filter(item => item.type === "analysis" || available.includes(item.section))
+  const chosen = listed.flatMap(item => (item.type === "section" ? [item.section] : []))
+  const analysisItems = listed.filter(item => item.type === "analysis")
+  const pending = analysisItems.some(item => !outcomes[analysisKey(item)])
+  let number = 0
+  const parts: ReportPart[] = listed.flatMap((item): ReportPart[] => {
+    if (item.type === "section") return [{ type: "section", id: item.section, note: item.note }]
+    const outcome = outcomes[analysisKey(item)]
+    return outcome && "analysis" in outcome ? [{ type: "analysis", number: ++number, analysis: outcome.analysis, plot: item.plot, note: item.note }] : []
+  })
   const meta: ReportMeta = {
     title: "PEA statistics report", period: periodName, form: formName, include: INCLUDE_LABEL[set.include],
     level: level === "person" ? (board.person?.name ?? "Person") : levelName || "Everyone",
-    downloadedBy: session?.name ?? "",
+    downloadedBy: session?.name ?? "", board: boardName || undefined,
   }
-  const include = (id: string) => ({ checked: !left.has(id), onChange: (on: boolean) => setLeft(current => {
-    const next = new Set(current)
-    if (on) next.delete(id)
-    else next.add(id)
-    return next
-  }) })
+  const titleOf = (item: Item) => item.type === "section" ? SECTION_TITLES[item.section]
+    : item.y ? `${labels.get(item.x) ?? item.x} and ${labels.get(item.y) ?? item.y}` : (labels.get(item.x) ?? item.x)
+
+  const include = (id: string) => ({
+    checked: items.some(item => item.type === "section" && item.section === id),
+    onChange: (on: boolean) => {
+      if (!on) { onItems(items.filter(item => !(item.type === "section" && item.section === id))); return }
+      // Back where it belongs: before the first section that comes after it in the standard order
+      const order = STANDARD[level === "person" ? "person" : "other"]
+      const at = items.findIndex(item => item.type === "section" && order.indexOf(item.section) > order.indexOf(id))
+      const next = [...items]
+      next.splice(at === -1 ? next.length : at, 0, withUid({ type: "section", section: id, note: "" }))
+      onItems(next)
+    },
+  })
+  const move = (uid: string, step: -1 | 1) => {
+    const shown = listed.map(item => item.uid)
+    const other = shown[shown.indexOf(uid) + step]
+    if (!other) return
+    const a = items.findIndex(item => item.uid === uid), b = items.findIndex(item => item.uid === other)
+    const next = [...items];
+    [next[a], next[b]] = [next[b], next[a]]
+    onItems(next)
+  }
+  const setNote = (uid: string, note: string) => onItems(items.map(item => (item.uid === uid ? { ...item, note } : item)))
 
   const download = async (format: "pdf" | "excel") => {
     setPreparing(format)
     setReportError("")
     try {
-      await statisticsApi.reportDownloaded(orgId, set, level, format, chosen, added.length)
-      if (format === "excel") await downloadStatisticsReport(meta, board, chosen, added)
+      await statisticsApi.reportDownloaded(orgId, set, level, format, chosen, parts.length - chosen.length)
+      if (format === "excel") await downloadStatisticsReport(meta, board, parts)
       else setPrinting(true)
     } catch (cause) {
       setReportError(message(cause, "The report couldn't be made. Try again."))
@@ -243,26 +470,47 @@ function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, peri
         </div>
       )}
       <section className="dashboard-card stats-report-bar" aria-labelledby="report-heading">
-        <div>
-          <h2 id="report-heading" className="stats-card-title">Report</h2>
-          <p className="stats-muted">
-            {chosen.length} of {available.length} overview {available.length === 1 ? "section" : "sections"}
-            {added.length ? ` and ${added.length} ${added.length === 1 ? "analysis" : "analyses"}` : ""}. Untick a section to leave it out; add analyses from Analyse.
-          </p>
-          {added.length > 0 && (
-            <ul className="stats-added">
-              {added.map(item => (
-                <li key={item.id}>{analysisTitle(item.analysis)}
-                  <button type="button" className="text-action" aria-label={`Remove ${analysisTitle(item.analysis)} from the report`} onClick={() => setAdded(current => current.filter(a => a.id !== item.id))}>Remove</button>
+        <div className="stats-report-head">
+          <div>
+            <h2 id="report-heading" className="stats-card-title">Report</h2>
+            <p className="stats-muted">
+              {chosen.length} of {available.length} overview {available.length === 1 ? "section" : "sections"}
+              {analysisItems.length ? ` and ${analysisItems.length} ${analysisItems.length === 1 ? "analysis" : "analyses"}` : ""}, in this order. Untick a section to leave it out; add analyses from Analyse.
+            </p>
+          </div>
+          <div className="stats-report-actions">
+            <Button variant="outline" className="dashboard-button" disabled={preparing !== "" || pending || parts.length === 0} onClick={() => void download("excel")}><Download />{preparing === "excel" ? "Preparing…" : "Report (Excel)"}</Button>
+            <Button className="dashboard-button" disabled={preparing !== "" || pending || parts.length === 0} onClick={() => void download("pdf")}><FileText />{preparing === "pdf" ? "Preparing…" : "Report (PDF)"}</Button>
+          </div>
+        </div>
+        {listed.length > 0 && (
+          <ol className="stats-items">
+            {listed.map((item, index) => {
+              const title = titleOf(item)
+              const outcome = item.type === "analysis" ? outcomes[analysisKey(item)] : undefined
+              return (
+                <li key={item.uid} className="stats-item">
+                  <div className="stats-item-row">
+                    <span className="stats-item-title">
+                      {title}
+                      {item.type === "analysis" && <small> · {PLOT_LABELS[item.plot as Plot] ?? item.plot}{!outcome ? " · working it out…" : "error" in outcome ? ` · ${outcome.error}` : ""}</small>}
+                    </span>
+                    <span className="stats-item-actions">
+                      <Button variant="ghost" size="icon-sm" aria-label={`Move ${title} up`} disabled={index === 0} onClick={() => move(item.uid, -1)}><ArrowUp /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={`Move ${title} down`} disabled={index === listed.length - 1} onClick={() => move(item.uid, 1)}><ArrowDown /></Button>
+                      <button type="button" className="text-action" aria-expanded={editingNote === item.uid} aria-label={`${item.note ? "Edit note" : "Add note"} on ${title}`} onClick={() => setEditingNote(editingNote === item.uid ? "" : item.uid)}>{item.note ? "Edit note" : "Add note"}</button>
+                      <button type="button" className="text-action" aria-label={`Remove ${title} from the report`} onClick={() => onItems(items.filter(i => i.uid !== item.uid))}>Remove</button>
+                    </span>
+                  </div>
+                  {editingNote === item.uid
+                    ? <textarea className="form-control stats-note-input" aria-label={`Note on ${title}`} maxLength={2000} rows={3} value={item.note}
+                        placeholder="What this shows, for whoever reads the report" onChange={event => setNote(item.uid, event.target.value)} />
+                    : item.note && <p className="stats-note">{item.note}</p>}
                 </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="stats-report-actions">
-          <Button variant="outline" className="dashboard-button" disabled={preparing !== "" || chosen.length + added.length === 0} onClick={() => void download("excel")}><Download />{preparing === "excel" ? "Preparing…" : "Report (Excel)"}</Button>
-          <Button className="dashboard-button" disabled={preparing !== "" || chosen.length + added.length === 0} onClick={() => void download("pdf")}><FileText />{preparing === "pdf" ? "Preparing…" : "Report (PDF)"}</Button>
-        </div>
+              )
+            })}
+          </ol>
+        )}
         {reportError && <p className="form-error-summary" role="alert">{reportError}</p>}
       </section>
       <div className="stats-tabs" role="tablist" aria-label="View">
@@ -272,11 +520,17 @@ function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, peri
           </button>
         ))}
       </div>
-      {tab === "overview" && <Overview board={board} level={level} levelName={levelName} personChosen={Boolean(personId)} include={include} />}
+      {tab === "overview" && <Overview board={board} level={level} levelName={levelName} personChosen={Boolean(personId)} include={include}
+        notes={new Map(items.flatMap(item => (item.type === "section" && item.note ? [[item.section, item.note] as const] : [])))} />}
       {tab === "analyse" && <Analyse orgId={orgId} set={set} variables={board.variables}
-        onAdd={item => setAdded(current => [...current, item])} added={added.map(a => a.id)} />}
+        inReport={spec => items.some(item => item.type === "analysis" && analysisKey(item) === analysisKey(spec) && item.plot === spec.plot)}
+        onAdd={(spec, analysis) => {
+          setOutcomes(current => ({ ...current, [analysisKey(spec)]: { analysis } }))
+          asked.current.add(analysisKey(spec))
+          onItems([...items, withUid({ type: "analysis", ...spec, note: "" })])
+        }} />}
       {tab === "data" && <DataView orgId={orgId} set={set} levelName={levelName} />}
-      {printing && createPortal(<StatisticsReport meta={meta} board={board} level={level} levelName={levelName} sections={chosen} analyses={added} />, document.body)}
+      {printing && createPortal(<StatisticsReport meta={meta} board={board} level={level} levelName={levelName} parts={parts} />, document.body)}
     </div>
   )
 }
@@ -292,9 +546,9 @@ function sectionsOf(board: Dashboard, level: Level): string[] {
 const WIDE = new Set(["figures", "distribution", "groups", "items", "person", "person-chart"])
 
 /** One section of the overview: the same on screen (with its "Include in report" box) and in the printed report */
-export function Section({ id, board, levelName, prefix = "", include }: {
+export function Section({ id, board, levelName, prefix = "", include, note }: {
   id: string; board: Dashboard; levelName: string; prefix?: string
-  include?: { checked: boolean; onChange: (on: boolean) => void }
+  include?: { checked: boolean; onChange: (on: boolean) => void }; note?: string
 }) {
   const scoreLabel = board.score_key === "final_score" ? "Final score" : "Score (approved entries)"
   const heading = `${prefix}${id}-heading`
@@ -314,6 +568,7 @@ export function Section({ id, board, levelName, prefix = "", include }: {
           </label>
         )}
       </div>
+      {note && <p className="stats-note">{note}</p>}
       {id === "figures" && (
         <div className="stats-kpis">
           <Kpi label="People" value={String(k.people)} note={levelName} />
@@ -373,16 +628,16 @@ function Warnings({ items }: { items?: string[] }) {
   return items?.length ? <ul className="stats-warnings">{items.map(w => <li key={w}>{w}</li>)}</ul> : null
 }
 
-function Overview({ board, level, levelName, personChosen, include }: {
+function Overview({ board, level, levelName, personChosen, include, notes }: {
   board: Dashboard; level: Level; levelName: string; personChosen: boolean
-  include: (id: string) => { checked: boolean; onChange: (on: boolean) => void }
+  include: (id: string) => { checked: boolean; onChange: (on: boolean) => void }; notes: Map<string, string>
 }) {
   if (level === "person" && (!personChosen || !board.person)) {
     return <p className="stats-muted">Choose a person to compare them with their department and everyone you can see.</p>
   }
   return (
     <div className="stats-grid">
-      {sectionsOf(board, level).map(id => <Section key={id} id={id} board={board} levelName={levelName} include={include(id)} />)}
+      {sectionsOf(board, level).map(id => <Section key={id} id={id} board={board} levelName={levelName} include={include(id)} note={notes.get(id)} />)}
     </div>
   )
 }
@@ -466,14 +721,17 @@ function VariableSelect({ id, label, variables, value, onChange, empty }: { id: 
   )
 }
 
-function Analyse({ orgId, set, variables, onAdd, added }: {
-  orgId: string; set: EvaluationSet; variables: Variable[]; onAdd: (item: ReportAnalysis) => void; added: string[]
+type Spec = { kind: "univariate" | "bivariate"; x: string; y: string | null; plot: Plot }
+
+function Analyse({ orgId, set, variables, onAdd, inReport }: {
+  orgId: string; set: EvaluationSet; variables: Variable[]
+  onAdd: (spec: Spec, analysis: Analysis) => void; inReport: (spec: Spec) => boolean
 }) {
   const [kind, setKind] = useState<"univariate" | "bivariate">("univariate")
   const [x, setX] = useState("score")
   const [y, setY] = useState("department")
   const [plot, setPlot] = useState<Plot | "">("")
-  const [result, setResult] = useState<{ id: string; analysis: Analysis; plot: Plot } | null>(null)
+  const [result, setResult] = useState<{ spec: Spec; analysis: Analysis } | null>(null)
   const [running, setRunning] = useState(false)
   const [error, setError] = useState("")
   const byKey = useMemo(() => new Map(variables.map(v => [v.key, v])), [variables])
@@ -485,7 +743,7 @@ function Analyse({ orgId, set, variables, onAdd, added }: {
     setError("")
     try {
       const analysis = await statisticsApi.analyze(orgId, set, kind, x, kind === "bivariate" ? y : undefined)
-      setResult({ id: crypto.randomUUID(), analysis, plot: chosenPlot })
+      setResult({ spec: { kind, x, y: kind === "bivariate" ? y : null, plot: chosenPlot }, analysis })
     } catch (cause) {
       setError(message(cause, "The analysis couldn't be run."))
     } finally {
@@ -526,11 +784,11 @@ function Analyse({ orgId, set, variables, onAdd, added }: {
         <section className="dashboard-card stats-wide" aria-labelledby="result-heading" aria-live="polite">
           <div className="stats-section-head">
             <h2 id="result-heading" className="stats-card-title">{analysisTitle(result.analysis)}</h2>
-            <Button variant="outline" className="dashboard-button" disabled={added.includes(result.id)} onClick={() => onAdd(result)}>
-              <Plus />{added.includes(result.id) ? "In the report" : "Add to report"}
+            <Button variant="outline" className="dashboard-button" disabled={inReport(result.spec)} onClick={() => onAdd(result.spec, result.analysis)}>
+              <Plus />{inReport(result.spec) ? "In the report" : "Add to report"}
             </Button>
           </div>
-          <AnalysisResult analysis={result.analysis} plot={result.plot} />
+          <AnalysisResult analysis={result.analysis} plot={result.spec.plot} />
         </section>
       )}
     </div>
@@ -696,8 +954,8 @@ function DataView({ orgId, set, levelName }: { orgId: string; set: EvaluationSet
  * The report as it's printed to PDF: a cover, then the chosen sections and analyses, in the light colours whatever
  * the theme. Laid out off screen at paper width (so the charts are drawn for the page), and the only thing printed.
  */
-function StatisticsReport({ meta, board, level, levelName, sections, analyses }: {
-  meta: ReportMeta; board: Dashboard; level: Level; levelName: string; sections: string[]; analyses: ReportAnalysis[]
+function StatisticsReport({ meta, board, level, levelName, parts }: {
+  meta: ReportMeta; board: Dashboard; level: Level; levelName: string; parts: ReportPart[]
 }) {
   return (
     <div className="stats-report" aria-hidden="true">
@@ -705,6 +963,7 @@ function StatisticsReport({ meta, board, level, levelName, sections, analyses }:
         <p className="stats-report-org">Personnel Evaluation · PEA</p>
         <h1>Statistics report</h1>
         <dl>
+          {meta.board && <div><dt>Board</dt><dd>{meta.board}</dd></div>}
           <div><dt>Period</dt><dd>{meta.period}</dd></div>
           <div><dt>Form</dt><dd>{meta.form}</dd></div>
           <div><dt>Which forms count</dt><dd>{meta.include}</dd></div>
@@ -714,13 +973,15 @@ function StatisticsReport({ meta, board, level, levelName, sections, analyses }:
         <p className="stats-muted">Only submitted forms have scores; drafts stay private. Tests are chosen by whether the values look normal; p &lt; 0.05 is read as unlikely to be chance, and a relationship isn't a cause. Contains personal data: keep it safe and delete it when it's no longer needed.</p>
       </header>
       <div className="stats-grid">
-        {level !== "person" || board.person ? sections.map(id => <Section key={id} id={id} board={board} levelName={levelName} prefix="report-" />) : null}
-        {analyses.map((item, i) => (
-          <section key={item.id} className="dashboard-card stats-section stats-wide" aria-labelledby={`report-analysis-${i}`}>
-            <h2 id={`report-analysis-${i}`} className="stats-card-title">Analysis {i + 1}: {analysisTitle(item.analysis)}</h2>
-            <AnalysisResult analysis={item.analysis} plot={item.plot as Plot} />
-          </section>
-        ))}
+        {parts.map(part => part.type === "section"
+          ? (level !== "person" || board.person) && <Section key={part.id} id={part.id} board={board} levelName={levelName} prefix="report-" note={part.note} />
+          : (
+            <section key={`analysis-${part.number}`} className="dashboard-card stats-section stats-wide" aria-labelledby={`report-analysis-${part.number}`}>
+              <h2 id={`report-analysis-${part.number}`} className="stats-card-title">Analysis {part.number}: {analysisTitle(part.analysis)}</h2>
+              {part.note && <p className="stats-note">{part.note}</p>}
+              <AnalysisResult analysis={part.analysis} plot={part.plot as Plot} />
+            </section>
+          ))}
       </div>
     </div>
   )

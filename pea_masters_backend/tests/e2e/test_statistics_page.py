@@ -1,6 +1,7 @@
 """Administration → Statistics end to end. Six researchers in two departments submit forms with different numbers of
-articles, their coordinators approve them; the Admin looks at the university and a faculty, runs an analysis and
-downloads the data; a coordinator sees only their own researchers; a researcher can't open the page.
+articles, their coordinators approve them; the Admin looks at the university and a faculty, runs an analysis, makes
+a report, saves it all as a shared board and downloads the data; a coordinator sees only their own researchers, also
+on the shared board; a researcher can't open the page.
 
 Browser tests share one database and units can't be deleted, so this file must sort after test_people_page.py
 (which expects a single faculty)."""
@@ -169,6 +170,36 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
             select(AuditLog).where(AuditLog.action == "statistics.report_downloaded").order_by(AuditLog.id)).all()]
     assert formats[-2:] == ["excel", "pdf"]
 
+    # A board: the analysis moved first, with a note, saved and shared
+    entries = report_bar.locator(".stats-item-title")
+    report_bar.get_by_role("button", name="Move Score (approved entries) up").click()
+    expect(entries.nth(4)).to_contain_text("Score (approved entries)")
+    for _ in range(4):
+        report_bar.get_by_role("button", name="Move Score (approved entries) up").click()
+    expect(entries.first).to_contain_text("Score (approved entries)")
+    report_bar.get_by_role("button", name="Add note on Score (approved entries)").click()
+    report_bar.get_by_role("textbox", name="Note on Score (approved entries)").fill("Most score between 100 and 200.")
+    boards = page.get_by_role("region", name="Board", exact=True)
+    boards.get_by_role("button", name="Save as a board").click()
+    boards.get_by_label("Board name").fill("Faculty review")
+    boards.get_by_label("Share with the organization's Admins and Coordinators").check()
+    boards.get_by_role("button", name="Save board").click()
+    expect(boards.get_by_role("status")).to_have_text("Saved.")
+    expect(boards.get_by_label("Name", exact=True)).to_have_value("Faculty review")
+    page.get_by_role("tab", name="University").click()
+    expect(boards.get_by_role("status")).to_have_text("Unsaved changes.")
+
+    # A new board starts from the standard sections; opening the saved one puts everything back
+    boards.get_by_label("Board", exact=True).select_option(label="New board")
+    expect(entries).to_have_count(6)
+    boards.get_by_label("Board", exact=True).select_option(label="Faculty review (shared)")
+    expect(page.get_by_role("tab", name="Faculty")).to_have_attribute("aria-selected", "true")
+    expect(entries).to_have_count(6)
+    expect(entries.first).to_contain_text("Score (approved entries)")
+    expect(report_bar.get_by_text("working it out")).to_have_count(0)  # the analysis is worked out again
+    expect(report_bar.locator(".stats-note")).to_have_text("Most score between 100 and 200.")
+    expect(boards.get_by_role("status")).to_have_text("Saved.")
+
     # The data, and its download
     page.get_by_role("tab", name="Data").click()
     expect(page.get_by_role("heading", name="The rows")).to_be_visible()
@@ -192,6 +223,18 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
     score = coordinator.get_by_role("row", name=re.compile("^Score \\(approved entries\\)"))
     expect(score).to_contain_text("150")  # three approved articles
     expect(score).to_contain_text("100%")  # the highest in Algebra
+
+    # The shared board: the coordinator opens it on their own researchers, and can't change it
+    choose_period(coordinator)
+    shared = coordinator.get_by_role("region", name="Board", exact=True)
+    picker = shared.get_by_label("Board", exact=True)
+    picker.select_option(label=picker.locator("option", has_text="Faculty review · ").text_content())
+    expect(shared.get_by_role("status")).to_contain_text("Shared by")
+    expect(shared.get_by_role("button", name="Save changes")).to_have_count(0)
+    expect(coordinator.get_by_role("tab", name="My researchers")).to_have_attribute("aria-selected", "true")
+    expect(kpi(coordinator, "People")).to_have_text("3")
+    expect(coordinator.get_by_role("region", name="Report").locator(".stats-note")).to_have_text(
+        "Most score between 100 and 200.")
 
     # A researcher can't open it
     researcher = google_sign_in(RESEARCHERS[0][0], RESEARCHERS[0][1])
