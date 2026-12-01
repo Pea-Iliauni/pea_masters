@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { useBlocker, useNavigate, useParams, useSearchParams } from "react-router"
-import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, Lock, Plus, Save, Trash2, TriangleAlert } from "lucide-react"
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, Copy, Lock, Plus, Save, Trash2, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { WorkspaceLayout } from "@/components/layout/WorkspaceLayout"
 import { ApiError } from "@/lib/api"
@@ -381,6 +381,10 @@ export function FormEditorPage() {
               <p>{draft ? `${countLabel(draft.parts.length, itemCount)}${draft.total_minimum.trim() ? ` · at least ${pts(Number(draft.total_minimum) || 0)} in total` : ""}` : " "}</p>
             </div>
             <div className="page-actions">
+              {/* Back to the list. A form with unsaved changes asks first (useBlocker). */}
+              <Button variant="outline" className="dashboard-button" disabled={saving} onClick={() => navigate("/admin/evaluation-forms")}>
+                <ArrowLeft />Back to forms
+              </Button>
               {readOnly ? (
                 <>
                   <span className="form-readonly-badge"><Lock aria-hidden="true" />{detail?.built_in ? "Built-in form" : "Read only"}</span>
@@ -391,8 +395,6 @@ export function FormEditorPage() {
                   <span className={`form-save-status ${dirty ? "unsaved" : ""}`} role="status">
                     {status === "Saved" && <Check aria-hidden="true" />}{status}
                   </span>
-                  {/* A form that was never saved (new, or a copy): back to the list. Unsaved changes ask first (useBlocker). */}
-                  {formId === "new" && <Button variant="outline" className="dashboard-button" disabled={saving} onClick={() => navigate("/admin/evaluation-forms")}>Cancel</Button>}
                   <Button className="dashboard-button" disabled={saving || (!dirty && saved !== null)} onClick={() => void save()} title="Save (Ctrl+S)">
                     <Save />{saving ? "Saving…" : "Save"}
                   </Button>

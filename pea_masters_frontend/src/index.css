@@ -201,7 +201,10 @@
   --color-warning-600: #F2B95A;
   --color-danger-600:  #F08080;
   --color-info-600:    #8AB8F2;
-  --destructive: #C93A3A; /* filled delete buttons keep white text readable */
+  /* --destructive is error text as well as the fill of delete buttons: the light red reads on dark cards (6:1 or
+     more), and the buttons' text is the page colour, which reads on it */
+  --destructive: var(--color-danger-600);
+  --destructive-foreground: var(--t-canvas);
 }
 /* Palettes people make (src/lib/palette.ts): the status colours are worked out for each palette's background, so
    badges and banners stay readable on any tint. After the dark-theme rule, so these win. */

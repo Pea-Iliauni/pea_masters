@@ -74,7 +74,7 @@ def test_a_head_of_department_makes_forms(admin_page: Page, google_sign_in, shot
     page.get_by_role("button", name="Save").click()
     expect(page.locator(".form-save-status")).to_have_text("Saved")
     expect(page).to_have_url(re.compile(r"/admin/evaluation-forms/[0-9a-f-]{36}\?org="))
-    expect(page.get_by_role("button", name="Cancel")).to_have_count(0)  # only before the first save
+    expect(page.get_by_role("button", name="Back to forms")).to_be_visible()  # on every form, saved or not
     shot(page, "forms-02-copy-saved")
 
     # Leaving with unsaved changes asks first
@@ -89,24 +89,24 @@ def test_a_head_of_department_makes_forms(admin_page: Page, google_sign_in, shot
     page.keyboard.press("Control+s")
     expect(page.locator(".form-save-status")).to_have_text("Saved")
 
-    # Cancel on a copy that isn't saved yet asks first; leaving discards it
+    # Going back from a copy that isn't saved yet asks first; leaving discards it
     page.goto("/admin/evaluation-forms")
     table.get_by_role("button", name="Make a copy of ISU academic staff self-assessment", exact=True).click()
     expect(page.locator(".form-save-status")).to_have_text("Not saved yet")
-    page.get_by_role("button", name="Cancel").click()
+    page.get_by_role("button", name="Back to forms").click()
     dialog = page.get_by_role("alertdialog")
     expect(dialog).to_contain_text("Leave without saving?")
     dialog.get_by_role("button", name="Stay on this page").click()
     expect(page.get_by_role("button", name="Save")).to_be_visible()
-    page.get_by_role("button", name="Cancel").click()
+    page.get_by_role("button", name="Back to forms").click()
     page.get_by_role("alertdialog").get_by_role("button", name="Leave without saving").click()
     expect(page).to_have_url(re.compile(r"/admin/evaluation-forms$"))
     expect(table.locator("tr", has_text="(copy 2)")).to_have_count(0)
 
-    # Cancel on a new form nobody has typed in yet just goes back
+    # Going back from a new form nobody has typed in yet doesn't ask
     page.get_by_role("button", name="New form").click()
     expect(page.get_by_role("heading", name="New form", level=1)).to_be_visible()
-    page.get_by_role("button", name="Cancel").click()
+    page.get_by_role("button", name="Back to forms").click()
     expect(page).to_have_url(re.compile(r"/admin/evaluation-forms$"))
 
     # A new form: saving an empty one points out what's missing

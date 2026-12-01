@@ -3,9 +3,8 @@ import { Check, Info, Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/lib/api"
 import { useLanguage, type Language } from "@/lib/language-context"
-import { BIOGRAPHY_MAX_LENGTH, removePhoto, saveBiography, uploadPhoto, useIdentity, type MyProfile } from "@/lib/profile"
+import { BIOGRAPHY_MAX_LENGTH, saveBiography, type MyProfile } from "@/lib/profile"
 import { htmlTextLength } from "../html-text"
-import { PhotoUpload } from "../PhotoUpload"
 import { RichTextEditor } from "../RichTextEditor"
 import { IdentifiersCard } from "./IdentifiersCard"
 import "../GeneralInformationPage.css"
@@ -15,23 +14,21 @@ const languageCopy = {
   KA: { name: "Georgian", other: "English", otherPurpose: "English", htmlLang: "ka" },
 } as const
 
-/** What this section edits: biography per interface language, and the photo (URL of the saved one, a new image as a
- *  data URL until it's uploaded, or null for none) */
-type Draft = { biography: Record<Language, string>; photo: string | null }
+/** What this section edits: the biography in each interface language. (The photo is changed in the header above.) */
+type Draft = { biography: Record<Language, string> }
 
 function draftOf(profile: MyProfile): Draft {
-  return { biography: { EN: profile.biography.en ?? "", KA: profile.biography.ka ?? "" }, photo: profile.photo_url }
+  return { biography: { EN: profile.biography.en ?? "", KA: profile.biography.ka ?? "" } }
 }
 
 function formatSaved(value: string | null) {
   return value ? new Date(value).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null
 }
 
-/** General information: biography (English and Georgian) and photo, saved on the server. */
+/** General information: biography (English and Georgian) and research identifiers, saved on the server. */
 export function AboutSection({ profile }: { profile: MyProfile }) {
   const { language } = useLanguage()
   const copy = languageCopy[language]
-  const identity = useIdentity()
   const saved = useMemo(() => draftOf(profile), [profile])
   const [draft, setDraft] = useState<Draft>(saved)
   const [editorVersion, setEditorVersion] = useState(0)
@@ -42,7 +39,7 @@ export function AboutSection({ profile }: { profile: MyProfile }) {
   const characterCount = useMemo(() => htmlTextLength(draft.biography[language]), [draft.biography, language])
   const overLimit = characterCount > BIOGRAPHY_MAX_LENGTH
   const biographyChanged = (["EN", "KA"] as const).some(lang => draft.biography[lang] !== saved.biography[lang])
-  const dirty = draft.photo !== saved.photo || biographyChanged
+  const dirty = biographyChanged
 
   // Warn before closing the tab with unsaved changes
   useEffect(() => {
@@ -63,12 +60,7 @@ export function AboutSection({ profile }: { profile: MyProfile }) {
     setSaving(true)
     setSaveError(null)
     try {
-      let latest = profile
-      if (draft.photo !== saved.photo) {
-        if (draft.photo === null) latest = await removePhoto()
-        else if (draft.photo.startsWith("data:")) latest = await uploadPhoto(await (await fetch(draft.photo)).blob())
-      }
-      if (biographyChanged) latest = await saveBiography({ en: draft.biography.EN, ka: draft.biography.KA })
+      const latest = await saveBiography({ en: draft.biography.EN, ka: draft.biography.KA })
       // The server cleans the HTML, so show exactly what it kept
       setDraft(draftOf(latest))
       setEditorVersion(version => version + 1)
@@ -87,7 +79,7 @@ export function AboutSection({ profile }: { profile: MyProfile }) {
       <div className="section-heading">
         <div>
           <h2 id="general-heading">General information</h2>
-          <p>Your biography and photo appear on your profile and CV.</p>
+          <p>Your biography appears on your profile and CV.</p>
         </div>
         <div className="page-actions">
           <span className="save-status" role="status">{savedNotice && !dirty && <><Check aria-hidden="true" />Changes saved</>}</span>
@@ -122,11 +114,6 @@ export function AboutSection({ profile }: { profile: MyProfile }) {
           <span>{dirty ? "Unsaved changes" : lastSaved ? `Saved · ${lastSaved}` : "Not saved yet"}</span>
           <span className={overLimit ? "over-limit" : undefined}>{characterCount} / {BIOGRAPHY_MAX_LENGTH} characters</span>
         </div>
-      </div>
-
-      <div className="dashboard-card profile-card">
-        <div className="card-heading"><h3>Photograph</h3></div>
-        <PhotoUpload photo={draft.photo} initials={identity.initials} onChange={photo => { setDraft(current => ({ ...current, photo })); setSavedNotice(false) }} />
       </div>
 
       <IdentifiersCard profile={profile} />
