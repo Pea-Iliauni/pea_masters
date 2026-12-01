@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { useNavigate } from "react-router"
-import { CalendarPlus, Check, CheckCheck, ClipboardCheck, LockOpen, Send, Undo2, Users, X } from "lucide-react"
+import { CalendarPlus, Check, CheckCheck, ClipboardCheck, Download, LockOpen, Send, Undo2, Users, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { FilterMenu } from "@/components/forms/FilterMenu"
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { WorkspaceLayout } from "@/components/layout/WorkspaceLayout"
 import { ApiError } from "@/lib/api"
 import { peopleOrganizations, useSession } from "@/lib/auth"
-import { exceptionsApi, formsApi, periodsApi, sendingApi, type EvaluationBrief, type EvaluationPeriod, type FormSummary, type RosterRow, type SendResult } from "@/lib/evaluations"
+import { exceptionsApi, formsApi, periodsApi, resultsApi, sendingApi, type EvaluationBrief, type EvaluationPeriod, type FormSummary, type RosterRow, type SendResult } from "@/lib/evaluations"
 import { useLanguage } from "@/lib/language-context"
+import { downloadResults } from "@/lib/evaluation-export"
 import { inUnits, localName, structureApi, unitFilterOptions, type Unit } from "@/lib/people"
 import { ConfirmSheet } from "@/Pages/People/ConfirmSheet"
 import { DeadlineSheet } from "./DeadlineSheet"
@@ -58,6 +59,8 @@ export function SendEvaluationsPage() {
   const [roster, setRoster] = useState<RosterRow[] | null>(null)
   const [forms, setForms] = useState<FormSummary[]>([])
   const [error, setError] = useState("")
+  const [downloading, setDownloading] = useState(false) // the results as Excel (downloadShown)
+  const [downloadError, setDownloadError] = useState("")
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [sending, setSending] = useState(false)
   const [withdrawing, setWithdrawing] = useState<RosterRow | null>(null)
@@ -110,6 +113,7 @@ export function SendEvaluationsPage() {
 
   const period = periods?.find(p => p.id === periodId)
   const closed = period?.status === "closed"
+
   const isAdmin = session?.isRoot || org.roles.includes("admin")
   const everyone = roster ?? []
   const rows = everyone.filter(row => inUnits(row.person, unitFilter))
@@ -122,6 +126,25 @@ export function SendEvaluationsPage() {
     notSent: rows.filter(row => !row.evaluation).length,
     submitted: rows.filter(row => row.evaluation?.submitted_at).length,
     toReview: rows.filter(row => row.evaluation?.state === "submitted" && !row.evaluation.review_state).length,
+  }
+
+  // Excel: the period's results for the people shown (the department filter applies), worked out on the server
+  const downloadShown = async () => {
+    if (!period) return
+    setDownloading(true)
+    setDownloadError("")
+    try {
+      const results = await resultsApi.get(org.id, period.id)
+      const shown = results.rows.filter(row => inUnits(row.person, unitFilter))
+      const scope = unitFilter.size
+        ? unitOptions.filter(option => unitFilter.has(option.value)).map(option => option.label).join(", ")
+        : isAdmin ? "Everyone" : "Your researchers"
+      await downloadResults(results, shown, language, scope)
+    } catch (cause) {
+      setDownloadError(cause instanceof ApiError ? cause.message : "The Excel file couldn't be made. Try again.")
+    } finally {
+      setDownloading(false)
+    }
   }
 
   const toggle = (id: string) => setSelected(current => {
@@ -188,8 +211,12 @@ export function SendEvaluationsPage() {
                   </Button>
                   {selected.size > 0 && <Button variant="link" className="send-clear" onClick={() => setSelected(new Set())}>Clear selection</Button>}
                   {hiddenChosen > 0 && <span className="send-muted">{hiddenChosen} selected in other departments</span>}
+                  <Button variant="outline" className="dashboard-button send-download" disabled={downloading || rows.length === 0} onClick={() => void downloadShown()}>
+                    <Download />{downloading ? "Preparing…" : unitFilter.size ? `Download results for ${rows.length} (Excel)` : "Download results (Excel)"}
+                  </Button>
                 </div>
               )}
+              {downloadError && <p className="form-error-summary" role="alert">{downloadError}</p>}
 
               {roster === null ? <p role="status">Loading the researchers…</p> : (
                 <div className="data-table-wrap">

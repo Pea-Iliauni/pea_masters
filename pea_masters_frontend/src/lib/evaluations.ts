@@ -299,6 +299,9 @@ export type EvaluationReview = {
   final_score: number | null
   /** From the entries approved so far, with the form's limits applied */
   score: number
+  /** The same, part by part */
+  parts: PartScore[]
+  total_minimum: number | null
   /** Entries can be decided until the form is approved */
   can_review: boolean
   /** The form can be approved or returned: submitted, not being changed, not yet approved */
@@ -318,6 +321,43 @@ export const reviewApi = {
     api<EvaluationReview>(`${review(orgId, id)}/review`, { method: "POST", body: { decision, comment: comment || null } }),
   /** Looks the entry's DOI up in Web of Science on the server; includes_you is about the researcher */
   checkDoi: (orgId: string, id: string, entryId: string) => api<WosArticle>(`${review(orgId, id)}/entries/${entryId}/wos`),
+}
+
+/* ---------- results of a period, one row per person (downloaded as Excel) ---------- */
+
+export type ResultPart = PartScore & {
+  /** Every entry sent, within the same limits (score counts approved ones) */
+  claimed: number
+}
+
+export type ResultRow = {
+  person: Person
+  /** null: no form sent for this period */
+  evaluation_id: string | null
+  form_ref: string | null
+  form_name: Localized | null
+  state: EvaluationState | null
+  review_state: ReviewState | null
+  sent_at: string | null
+  submitted_at: string | null
+  reviewed_at: string | null
+  final_score: number | null
+  /** Approved entries so far; null until submitted (drafts are private) */
+  score: number | null
+  claimed: number | null
+  total_minimum: number | null
+  parts: ResultPart[]
+  entries: number
+  approved: number
+  rejected: number
+  waiting: number
+}
+
+export type EvaluationResults = { period: EvaluationPeriod; generated_at: string; rows: ResultRow[] }
+
+/** Everyone the caller sends forms to; each request is kept in the audit log (app/evaluation_results.py) */
+export const resultsApi = {
+  get: (orgId: string, periodId: string) => api<EvaluationResults>(`/orgs/${orgId}/evaluation-periods/${periodId}/results`),
 }
 
 /* ---------- Admins: exceptions for one person ---------- */
