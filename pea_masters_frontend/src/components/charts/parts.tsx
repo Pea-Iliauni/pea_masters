@@ -17,11 +17,11 @@ function useWidth(): [React.RefObject<HTMLElement | null>, number] {
   return [ref, width]
 }
 
-export function Figure({ label, caption, numbers, children, height }: { label: string; caption?: string; numbers?: ReactNode; children: (width: number) => ReactNode; height: number }) {
+export function Figure({ label, caption, numbers, children, height, choosing }: { choosing?: boolean; label: string; caption?: string; numbers?: ReactNode; children: (width: number) => ReactNode; height: number }) {
   const [ref, W] = useWidth()
   return (
     <figure className="chart" ref={ref as React.RefObject<HTMLElement>}>
-      <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height} role="img" aria-label={label}>{children(W)}</svg>
+      <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height} role={choosing ? "group" : "img"} aria-label={label}>{children(W)}</svg>
       {caption && <figcaption>{caption}</figcaption>}
       {numbers && <details className="chart-numbers"><summary>Show the numbers</summary>{numbers}</details>}
     </figure>

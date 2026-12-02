@@ -189,7 +189,8 @@ def compare_endpoint(org_id: uuid.UUID, body: CompareIn, actor: Actor = Depends(
     role = allowed(db, actor, org_id)
     if body.period_id == body.other_period_id:
         raise problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "same_period", "Choose two different periods.")
-    chosen = SetIn(period_id=body.period_id, form_ref=body.form_ref, include=body.include, unit_ids=body.unit_ids)
+    chosen = SetIn(period_id=body.period_id, form_ref=body.form_ref, include=body.include, unit_ids=body.unit_ids,
+                   person_ids=body.person_ids)
     other = chosen.model_copy(update={"period_id": body.other_period_id, "form_ref": body.other_form_ref})
     sets = [(build_dataset(db, org_id, actor, role, s), s.form_ref) for s in (chosen, other)]
     (before, before_form), (now, now_form) = sorted(

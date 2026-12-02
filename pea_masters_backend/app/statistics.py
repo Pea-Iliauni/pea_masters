@@ -57,6 +57,8 @@ class SetIn(BaseModel):
     form_ref: str = Field(min_length=1, max_length=64)
     include: Include = "submitted"
     unit_ids: list[uuid.UUID] = Field(default_factory=list, max_length=200)  # faculties or departments; empty: all
+    # Only these of the people one may see (a report's filters); none given: all of them
+    person_ids: list[uuid.UUID] | None = Field(None, max_length=5000)
 
 
 class Variable(BaseModel):
@@ -192,6 +194,8 @@ def build_dataset(db: Session, org_id: uuid.UUID, actor: Actor, role: str, body:
     for person in people:
         evaluation = sent.get(person.id)
         if evaluation is None or not counts_for(body.include, evaluation):
+            continue
+        if body.person_ids is not None and person.id not in body.person_ids:
             continue
         unit_id, position_id = places.get(person.id, (None, None))
         unit = units.get(unit_id) if unit_id else None

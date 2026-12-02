@@ -6,6 +6,7 @@
 import type { Bin, Box, Point } from "@/lib/statistics"
 import { fmt } from "@/lib/statistics"
 import { Figure, Marker, XAxis, YAxis } from "./parts"
+import { pickProps, type Pickable } from "./pick"
 import { fit, M, scale, ticks } from "./scales"
 import "./Charts.css"
 
@@ -35,13 +36,13 @@ export function Histogram({ bins, density, minimum, xLabel, label }: { bins: Bin
 }
 
 /** One box per group: median, middle half, whiskers to the last value within 1.5 IQR, outliers as dots */
-export function BoxPlots({ groups, xLabel, minimum, label }: { groups: { label: string; n: number; box: Box }[]; xLabel: string; minimum?: number | null; label: string }) {
+export function BoxPlots({ groups, xLabel, minimum, label, ...pick }: Pickable & { groups: { label: string; n: number; box: Box }[]; xLabel: string; minimum?: number | null; label: string }) {
   const row = 34
   const H = M.top + groups.length * row + M.bottom
   const all = groups.flatMap(g => [g.box.min, g.box.max, ...g.box.outliers]).concat(minimum ?? [])
   const lo = Math.min(...all), hi = Math.max(...all)
   return (
-    <Figure height={H} label={label} numbers={<table><thead><tr><th>Group</th><th>n</th><th>Lowest</th><th>Q1</th><th>Median</th><th>Q3</th><th>Highest</th><th>Outliers</th></tr></thead><tbody>{groups.map(g => <tr key={g.label}><td>{g.label}</td><td>{g.n}</td><td>{fmt(g.box.min)}</td><td>{fmt(g.box.q1)}</td><td>{fmt(g.box.median)}</td><td>{fmt(g.box.q3)}</td><td>{fmt(g.box.max)}</td><td>{g.box.outliers.map(o => fmt(o)).join(", ") || "—"}</td></tr>)}</tbody></table>}>
+    <Figure choosing={Boolean(pick.onPick)} height={H} label={label} numbers={<table><thead><tr><th>Group</th><th>n</th><th>Lowest</th><th>Q1</th><th>Median</th><th>Q3</th><th>Highest</th><th>Outliers</th></tr></thead><tbody>{groups.map(g => <tr key={g.label}><td>{g.label}</td><td>{g.n}</td><td>{fmt(g.box.min)}</td><td>{fmt(g.box.q1)}</td><td>{fmt(g.box.median)}</td><td>{fmt(g.box.q3)}</td><td>{fmt(g.box.max)}</td><td>{g.box.outliers.map(o => fmt(o)).join(", ") || "—"}</td></tr>)}</tbody></table>}>
       {W => {
         const left = Math.min(190, Math.round(W * 0.32))
         const x = scale(lo, hi, left, W - M.right)
@@ -49,7 +50,7 @@ export function BoxPlots({ groups, xLabel, minimum, label }: { groups: { label: 
           {groups.map((g, i) => {
             const cy = M.top + i * row + row / 2
             return (
-              <g key={g.label}>
+              <g key={g.label} {...pickProps(g.label, pick)}>
                 <text className="chart-label" x={left - 8} y={cy + 4} textAnchor="end">{fit(`${g.label} (${g.n})`, left - 12)}</text>
                 <line className="chart-whisker" x1={x(g.box.min)} x2={x(g.box.max)} y1={cy} y2={cy} />
                 <rect className="chart-box" x={x(g.box.q1)} width={Math.max(1, x(g.box.q3) - x(g.box.q1))} y={cy - 10} height={20} />
@@ -89,13 +90,13 @@ export function Scatter({ points, line, xLabel, yLabel, label }: { points: Point
 }
 
 /** Horizontal bars, with an optional marker per bar (e.g. a part's minimum) */
-export function Bars({ bars, valueLabel, label, percent }: { bars: { label: string; value: number | null; marker?: number | null; note?: string }[]; valueLabel: string; label: string; percent?: boolean }) {
+export function Bars({ bars, valueLabel, label, percent, ...pick }: Pickable & { bars: { label: string; value: number | null; marker?: number | null; note?: string }[]; valueLabel: string; label: string; percent?: boolean }) {
   const row = 30
   const H = M.top + bars.length * row + M.bottom
   const hi = percent ? 100 : Math.max(1, ...bars.flatMap(b => [b.value ?? 0, b.marker ?? 0]))
   const markers = bars.some(b => b.marker != null)
   return (
-    <Figure height={H} label={label} numbers={<table><thead><tr><th></th><th>{valueLabel}</th>{markers && <th>Minimum</th>}</tr></thead><tbody>{bars.map(b => <tr key={b.label}><td>{b.label}</td><td>{fmt(b.value)}{percent ? "%" : ""}</td>{markers && <td>{fmt(b.marker)}</td>}</tr>)}</tbody></table>}>
+    <Figure choosing={Boolean(pick.onPick)} height={H} label={label} numbers={<table><thead><tr><th></th><th>{valueLabel}</th>{markers && <th>Minimum</th>}</tr></thead><tbody>{bars.map(b => <tr key={b.label}><td>{b.label}</td><td>{fmt(b.value)}{percent ? "%" : ""}</td>{markers && <td>{fmt(b.marker)}</td>}</tr>)}</tbody></table>}>
       {W => {
         const left = Math.min(230, Math.round(W * 0.36))
         const end = W - M.right - 90 // room for the value written after each bar
@@ -104,7 +105,7 @@ export function Bars({ bars, valueLabel, label, percent }: { bars: { label: stri
           {bars.map((b, i) => {
             const cy = M.top + i * row + row / 2
             return (
-              <g key={b.label}>
+              <g key={b.label} {...pickProps(b.label, pick)}>
                 <text className="chart-label" x={left - 8} y={cy + 4} textAnchor="end">{fit(b.label, left - 12)}</text>
                 <rect className="chart-bar" x={left} y={cy - 9} height={18} width={Math.max(0, x(b.value ?? 0) - left)} />
                 <text className="chart-value" x={x(b.value ?? 0) + 5} y={cy + 4}>{fmt(b.value)}{percent ? "%" : ""}{b.note ? ` ${b.note}` : ""}</text>
@@ -146,19 +147,19 @@ export function QQPlot({ points, label }: { points: Point[]; label: string }) {
 }
 
 /** Counts of each combination of two categories, darker for more */
-export function Heatmap({ rows, columns, counts, label }: { rows: string[]; columns: string[]; counts: number[][]; label: string }) {
+export function Heatmap({ rows, columns, counts, label, ...pick }: Pickable & { rows: string[]; columns: string[]; counts: number[][]; label: string }) {
   const cellH = 32, top = 34
   const H = top + rows.length * cellH + 10
   const most = Math.max(1, ...counts.flat())
   return (
-    <Figure height={H} label={label} numbers={<table><thead><tr><th></th>{columns.map(c => <th key={c}>{c}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={r}><td>{r}</td>{counts[i].map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table>}>
+    <Figure choosing={Boolean(pick.onPick)} height={H} label={label} numbers={<table><thead><tr><th></th>{columns.map(c => <th key={c}>{c}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={r}><td>{r}</td>{counts[i].map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table>}>
       {W => {
         const left = Math.min(190, Math.round(W * 0.3))
         const cellW = Math.max(36, (W - left - M.right) / Math.max(1, columns.length))
         return <>
           {columns.map((c, j) => <text key={c} className="chart-label" x={left + j * cellW + cellW / 2} y={top - 10} textAnchor="middle">{fit(c, cellW - 4)}</text>)}
           {rows.map((r, i) => (
-            <g key={r}>
+            <g key={r} {...pickProps(r, pick)}>
               <text className="chart-label" x={left - 8} y={top + i * cellH + cellH / 2 + 4} textAnchor="end">{fit(r, left - 12)}</text>
               {counts[i].map((c, j) => (
                 <g key={j}>

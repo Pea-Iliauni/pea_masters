@@ -1,7 +1,6 @@
 /**
- * The statistics report as Excel: the sections and analyses chosen on Administration → Statistics, one sheet each,
- * with an About sheet saying what the figures are. Numbers stay numbers, so they can be checked and reused.
- * (The PDF is the same report printed: Pages/Statistics/StatisticsReport.tsx.)
+ * What statistics say in Excel: the rows of each section of the overview and of each analysis. Numbers stay numbers, so
+ * they can be checked and reused. (lib/report-excel.ts makes the file.)
  */
 import type { Cell } from "write-excel-file/browser"
 import type { Analysis, Comparison, Crosstab, Dashboard, Frequencies, PeriodComparison, SeveralResult, Univariate } from "./statistics"
@@ -10,28 +9,12 @@ type Row = Cell[]
 const bold = (value: string): Cell => ({ value, fontWeight: "bold" })
 const num = (value: number | null | undefined): Cell => (value === null || value === undefined ? null : value)
 
-export type ReportMeta = {
-  title: string
-  period: string
-  form: string
-  include: string
-  level: string
-  downloadedBy: string
-  /** The board's name, when the report comes from one */
-  board?: string
-}
-
-/** What the report holds, in the board's order: sections of the overview and analyses, each with its note */
-export type ReportPart =
-  | { type: "section"; id: string; note: string }
-  | { type: "analysis"; number: number; analysis: Analysis; plot: string; note: string }
-
 export const SECTION_TITLES: Record<string, string> = {
   figures: "Key figures", distribution: "Score distribution", groups: "Groups compared", parts: "Parts of the form",
   statuses: "Where the forms are", items: "Items", person: "Person compared", "person-chart": "Person against the department",
 }
 
-const NOTES = [
+export const NOTES = [
   "Only submitted forms have scores: drafts stay private. Score: approved entries within the form's limits; final score: set when a form is approved.",
   "Median: the middle value. IQR: the middle half of the values (Q1 to Q3). SD: standard deviation. Skewness above 0: a long tail of high values.",
   "Outliers are flagged by Tukey's rule (beyond 1.5 IQR) or |z| > 3, and never removed.",
@@ -68,7 +51,7 @@ function groupRows(c: Comparison): Row[] {
     ...c.groups.map((g): Row => [g.label, g.n, num(g.mean), num(g.median), num(g.sd), num(g.box.q1), num(g.box.q3), num(g.box.min), num(g.box.max)])]
 }
 
-function sectionSheet(id: string, board: Dashboard): Row[] {
+export function sectionSheet(id: string, board: Dashboard): Row[] {
   const k = board.kpis
   switch (id) {
     case "figures":
@@ -149,7 +132,7 @@ function severalRows(r: SeveralResult): Row[] {
   }
 }
 
-function analysisSheet(analysis: Analysis): Row[] {
+export function analysisSheet(analysis: Analysis): Row[] {
   const head: Row[] = [[bold(analysisTitle(analysis))]]
   switch (analysis.kind) {
     case "univariate-number": {
@@ -186,27 +169,4 @@ function analysisSheet(analysis: Analysis): Row[] {
         [null], ...testRows(t)]
     }
   }
-}
-
-const noted = (note: string, rows: Row[]): Row[] => (note ? [[bold("Note"), note], [null], ...rows] : rows)
-const COLUMNS = [{ width: 44 }, ...Array.from({ length: 8 }, () => ({ width: 16 }))]
-
-export async function downloadStatisticsReport(meta: ReportMeta, board: Dashboard, parts: ReportPart[]) {
-  const { default: writeExcelFile } = await import("write-excel-file/browser")
-  const about: Row[] = [
-    [bold(meta.title)], ...(meta.board ? [["Board", meta.board]] : []), ["Period", meta.period], ["Form", meta.form],
-    ["Which forms count", meta.include], ["People", meta.level], ["Downloaded by", meta.downloadedBy],
-    ["Downloaded", { value: new Date(), format: "yyyy-mm-dd hh:mm" }],
-    [null], [bold("Reading the figures")], ...NOTES.map((note): Row => [note]),
-  ]
-  const sheets = [
-    { sheet: "About", data: about, columns: [{ width: 26 }, { width: 110 }] },
-    ...parts.map(part => part.type === "section"
-      ? { sheet: SECTION_TITLES[part.id] ?? part.id, data: sectionSheet(part.id, board), note: part.note }
-      : { sheet: `Analysis ${part.number}`, data: analysisSheet(part.analysis), note: part.note })
-      .filter(sheet => sheet.data.length > 0)
-      .map(sheet => ({ sheet: sheet.sheet, data: noted(sheet.note, sheet.data), columns: COLUMNS })),
-  ]
-  const name = `${meta.board || meta.title} - ${meta.period} - ${meta.level}`.replace(/[\\/:*?"<>|]+/g, "_").slice(0, 150)
-  await writeExcelFile(sheets).toFile(`${name}.xlsx`)
 }
