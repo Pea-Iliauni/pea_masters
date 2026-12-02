@@ -2,7 +2,8 @@
 dataset the statistics will be built on.
 
 Same people as the period's roster (app/sent_evaluations.py roster): a Coordinator's Researchers, or everyone for
-Admins. Only what was submitted counts (the snapshot the reviewer sees), never a draft: a form that was sent but not
+Admins; and, when they took part, those who have left since and the person asking.
+Only what was submitted counts (the snapshot the reviewer sees), never a draft: a form that was sent but not
 submitted yet has its state and no scores. Every request is kept in the audit log, since the file leaves PEA."""
 
 import uuid
@@ -21,7 +22,16 @@ from app.evaluation_reviews import sent_entries
 from app.evaluations import Localized, PeriodOut, find_period, to_out
 from app.models import Evaluation
 from app.people import PersonOut
-from app.sent_evaluations import ReviewState, State, active_evaluations, name_of, number, roster, scores_of
+from app.sent_evaluations import (
+    ReviewState,
+    State,
+    active_evaluations,
+    counted_people,
+    name_of,
+    number,
+    scores_of,
+    still_counts,
+)
 
 router = APIRouter(tags=["evaluation results"])
 
@@ -96,12 +106,15 @@ def result_row(person: PersonOut, evaluation: Evaluation | None) -> ResultRow:
 @router.get("/api/v1/orgs/{org_id}/evaluation-periods/{period_id}/results", response_model=ResultsOut)
 def results(org_id: uuid.UUID, period_id: uuid.UUID, request: Request, actor: Actor = Depends(get_actor),
             db: Session = Depends(get_db)):
-    """Everyone this person sends forms to, with their form's state and scores for the period."""
+    """Everyone this person sends forms to (and who left since, if they took part), with their
+    form's state and scores for the period."""
     get_organization(db, org_id)
     role = authorize(db, actor, Action.SEND_EVALUATIONS, org_id)
     period = find_period(db, org_id, period_id)
-    people = roster(db, org_id, actor, role)
-    sent = active_evaluations(db, period.id, [p.id for p in people])
+    people, left = counted_people(db, org_id, actor, role)
+    sent = {user_id: e for user_id, e in active_evaluations(db, period.id, [p.id for p in people]).items()
+            if still_counts(e, period, left)}
+    people = [p for p in people if p.id in sent or (p.id not in left and p.id != actor.user.id)]
     rows = [result_row(person, sent.get(person.id)) for person in people]
     audit.record(db, "evaluation_results.read", entity_type="evaluation_period", entity_id=period.id,
                  actor_user_id=actor.user.id, organization_id=org_id, acting_role=role,

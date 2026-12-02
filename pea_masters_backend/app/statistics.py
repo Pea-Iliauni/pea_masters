@@ -5,7 +5,8 @@ every form sent). One row per person: their scores (total, per part, claimed), e
 and research outputs, and their faculty, department and position on the period's deadline.
 
 Who sees what: Admins everyone in the organization, Coordinators the Researchers they coordinate (the same people as
-Administration → Evaluations). Drafts stay private: a form that wasn't submitted has no scores.
+Administration → Evaluations, those who have left since a period they took part in, and themselves).
+Drafts stay private: a form that wasn't submitted has no scores.
 
 The statistics are computed here with NumPy and SciPy; the page only draws them. Every result carries its n, and
 tests say in plain words what they found, with an effect size, and warn when a group is too small to rely on."""
@@ -41,7 +42,7 @@ from app.models import (
     Position,
     ResearchOutput,
 )
-from app.sent_evaluations import active_evaluations, name_of, roster, scores_of
+from app.sent_evaluations import active_evaluations, counted_people, name_of, scores_of, still_counts
 
 router = APIRouter(prefix="/api/v1/orgs/{org_id}/statistics", tags=["statistics"])
 
@@ -131,9 +132,9 @@ def places_on(db: Session, org_id: uuid.UUID, user_ids: list[uuid.UUID], day: da
 
 def build_dataset(db: Session, org_id: uuid.UUID, actor: Actor, role: str, body: SetIn) -> Dataset:
     period = find_period(db, org_id, body.period_id)
-    people = roster(db, org_id, actor, role)
+    people, left = counted_people(db, org_id, actor, role)
     sent = {user_id: e for user_id, e in active_evaluations(db, period.id, [p.id for p in people]).items()
-            if e.form_ref == body.form_ref}
+            if e.form_ref == body.form_ref and still_counts(e, period, left)}
     units = {u.id: u for u in db.scalars(select(OrganizationUnit).where(OrganizationUnit.organization_id == org_id))}
     positions = {p.id: p for p in db.scalars(select(Position).where(Position.organization_id == org_id))}
     places = places_on(db, org_id, list(sent), period.ends_on)
@@ -679,13 +680,16 @@ class SetChoice(BaseModel):
 def sets(org_id: uuid.UUID, actor: Actor = Depends(get_actor), db: Session = Depends(get_db)):
     """The periods and forms that have evaluations among the people one may see, newest period first"""
     role = allowed(db, actor, org_id)
-    ids = [p.id for p in roster(db, org_id, actor, role)]
+    people, left = counted_people(db, org_id, actor, role)
+    ids = [p.id for p in people]
     found: dict[uuid.UUID, dict[str, list[Evaluation]]] = defaultdict(lambda: defaultdict(list))
     if ids:
-        for evaluation in db.scalars(select(Evaluation).where(
+        for evaluation, period in db.execute(select(Evaluation, EvaluationPeriod).join(
+                EvaluationPeriod, EvaluationPeriod.id == Evaluation.period_id).where(
                 Evaluation.organization_id == org_id, Evaluation.user_id.in_(ids),
                 Evaluation.withdrawn_at.is_(None))):
-            found[evaluation.period_id][evaluation.form_ref].append(evaluation)
+            if still_counts(evaluation, period, left):
+                found[evaluation.period_id][evaluation.form_ref].append(evaluation)
     periods = db.scalars(select(EvaluationPeriod).where(EvaluationPeriod.id.in_(list(found)))
                          .order_by(EvaluationPeriod.starts_on.desc())).all() if found else []
     return [SetChoice(period=to_out(period), forms=[
