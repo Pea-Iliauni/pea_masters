@@ -136,6 +136,38 @@ def test_a_dark_palette_with_a_highlight_and_deleting_it(admin_page: Page):
     assert json.loads(page.evaluate("() => localStorage.getItem('pea.settings.v1')"))["theme"] == "light"
 
 
+def test_reset_puts_the_default_colours_back_but_keeps_the_name(admin_page: Page):
+    page = admin_page
+    start_palette(page, "Experiment")
+    page.get_by_role("radio", name="Dark", exact=True).check()
+    accent, background = (page.get_by_label(f"{name} colour", exact=True) for name in ("Accent", "Background"))
+    accent.fill("#ff00ff")
+    background.fill("#00ff00")
+    highlight = page.get_by_label("Use a second colour for focus rings and highlights")
+    highlight.check()
+    page.get_by_label("Highlight colour", exact=True).fill("#800080")
+    accent.fill("not a colour")  # half-typed text goes too
+
+    page.get_by_role("button", name="Reset colours").click()
+    expect(accent).to_have_value("#16697a")
+    expect(background).to_have_value("#ede7e3")
+    expect(highlight).not_to_be_checked()
+    expect(page.get_by_label("Name", exact=True)).to_have_value("Experiment")
+    assert theme_of(page) == ("custom", "dark")  # the preview follows; brightness isn't a colour
+
+    # Also when editing a saved palette; nothing is stored until it's saved
+    accent.fill("#ff00ff")
+    page.get_by_role("button", name="Save and use palette").click()
+    page.get_by_role("button", name="Edit Experiment").click()
+    expect(accent).to_have_value("#ff00ff")
+    page.get_by_role("button", name="Reset colours").click()
+    expect(accent).to_have_value("#16697a")
+    stored = "() => JSON.parse(localStorage.getItem('pea.palettes.v1'))[0].accent"
+    assert page.evaluate(stored) == "#ff00ff"
+    page.get_by_role("button", name="Save palette").click()
+    assert page.evaluate(stored) == "#16697a"
+
+
 def test_cancelling_the_editor_puts_the_chosen_theme_back(admin_page: Page):
     page = admin_page
     page.goto("/settings/customization")

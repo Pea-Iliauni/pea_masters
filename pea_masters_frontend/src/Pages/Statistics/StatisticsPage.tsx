@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { ArrowDown, ArrowUp, Download, FileText, Play, Plus, Save } from "lucide-react"
+import { ArrowDown, ArrowUp, Download, FileText, Minus, Play, Plus, Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { WorkspaceLayout } from "@/components/layout/WorkspaceLayout"
 import { BoxPlots, Bars, Heatmap, Histogram, QQPlot, Scatter } from "@/components/charts/Charts"
@@ -348,6 +348,10 @@ const INCLUDE_LABEL: Record<Include, string> = { submitted: "Submitted forms", a
 /** What an analysis is worked out from (the plot only changes how it's drawn) */
 const analysisKey = (item: { kind: string; x: string; y: string | null }) => `${item.kind}|${item.x}|${item.y ?? ""}`
 
+/** Whether a report item is this analysis, drawn with this plot */
+const isSpec = (item: BoardItem, spec: Spec) =>
+  item.type === "analysis" && analysisKey(item) === analysisKey(spec) && item.plot === spec.plot
+
 type Outcome = { analysis: Analysis } | { error: string }
 
 /** The figures for one evaluation set and level; remounted (fresh state) whenever either changes */
@@ -523,7 +527,8 @@ function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, peri
       {tab === "overview" && <Overview board={board} level={level} levelName={levelName} personChosen={Boolean(personId)} include={include}
         notes={new Map(items.flatMap(item => (item.type === "section" && item.note ? [[item.section, item.note] as const] : [])))} />}
       {tab === "analyse" && <Analyse orgId={orgId} set={set} variables={board.variables}
-        inReport={spec => items.some(item => item.type === "analysis" && analysisKey(item) === analysisKey(spec) && item.plot === spec.plot)}
+        inReport={spec => items.some(item => isSpec(item, spec))}
+        onRemove={spec => onItems(items.filter(item => !isSpec(item, spec)))}
         onAdd={(spec, analysis) => {
           setOutcomes(current => ({ ...current, [analysisKey(spec)]: { analysis } }))
           asked.current.add(analysisKey(spec))
@@ -723,9 +728,9 @@ function VariableSelect({ id, label, variables, value, onChange, empty }: { id: 
 
 type Spec = { kind: "univariate" | "bivariate"; x: string; y: string | null; plot: Plot }
 
-function Analyse({ orgId, set, variables, onAdd, inReport }: {
+function Analyse({ orgId, set, variables, onAdd, onRemove, inReport }: {
   orgId: string; set: EvaluationSet; variables: Variable[]
-  onAdd: (spec: Spec, analysis: Analysis) => void; inReport: (spec: Spec) => boolean
+  onAdd: (spec: Spec, analysis: Analysis) => void; onRemove: (spec: Spec) => void; inReport: (spec: Spec) => boolean
 }) {
   const [kind, setKind] = useState<"univariate" | "bivariate">("univariate")
   const [x, setX] = useState("score")
@@ -784,8 +789,8 @@ function Analyse({ orgId, set, variables, onAdd, inReport }: {
         <section className="dashboard-card stats-wide" aria-labelledby="result-heading" aria-live="polite">
           <div className="stats-section-head">
             <h2 id="result-heading" className="stats-card-title">{analysisTitle(result.analysis)}</h2>
-            <Button variant="outline" className="dashboard-button" disabled={inReport(result.spec)} onClick={() => onAdd(result.spec, result.analysis)}>
-              <Plus />{inReport(result.spec) ? "In the report" : "Add to report"}
+            <Button variant="outline" className="dashboard-button" onClick={() => (inReport(result.spec) ? onRemove(result.spec) : onAdd(result.spec, result.analysis))}>
+              {inReport(result.spec) ? <><Minus />Remove from report</> : <><Plus />Add to report</>}
             </Button>
           </div>
           <AnalysisResult analysis={result.analysis} plot={result.spec.plot} />

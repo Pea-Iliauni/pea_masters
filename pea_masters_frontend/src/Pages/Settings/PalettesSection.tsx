@@ -1,9 +1,12 @@
 import { useId, useRef, useState } from "react"
-import { AlertTriangle, Check, Pencil, Plus, Trash2, X } from "lucide-react"
+import { AlertTriangle, Check, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/Pages/CvBuilder/cv-ui"
 import { derivePalette, isHex, MAX_NAME, MAX_PALETTES, type CustomPalette, type PaletteInput, type PaletteMode } from "@/lib/palette"
 import { customThemeId } from "@/lib/themes"
+
+/** The colours a new palette starts with, and any palette goes back to with "Reset colours" */
+const START_COLOURS = { accent: "#16697a", background: "#ede7e3", highlight: null }
 
 /**
  * Settings > Customization > Your palettes: palettes people make from two or three colours (src/lib/palette.ts).
@@ -39,7 +42,7 @@ export function PalettesSection({ theme, palettes, storageFailed, onChoose, onSa
   }
   const create = () => open({
     id: crypto.randomUUID(), name: `My palette ${palettes.length + 1}`, mode: "light",
-    accent: "#16697a", background: "#ede7e3", highlight: null,
+    ...START_COLOURS,
   })
 
   return (
@@ -126,6 +129,13 @@ function PaletteEditor({ palette, isNew, onChange, onCancel, onSave }: {
     onChange(updated)
   }
 
+  /** Just the colours: the name and the brightness stay as chosen */
+  const resetColours = () => {
+    setHighlightOn(false)
+    setLastHighlight(START_COLOURS.accent)
+    change(START_COLOURS)
+  }
+
   return (
     <div className="palette-editor">
       <div className="palette-editor-fields">
@@ -166,6 +176,10 @@ function PaletteEditor({ palette, isNew, onChange, onCancel, onSave }: {
             <ColourField label="Highlight colour" hint="Otherwise the accent is used." value={draft.highlight}
               onChange={highlight => { setLastHighlight(highlight); change({ highlight }) }} />
           )}
+        </div>
+
+        <div>
+          <Button variant="outline" className="dashboard-button settings-small-button" onClick={resetColours}><RotateCcw />Reset colours</Button>
         </div>
       </div>
 
