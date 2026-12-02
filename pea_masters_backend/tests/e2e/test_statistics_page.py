@@ -136,9 +136,15 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
 
     # The report: this analysis goes in, the items section stays out
     page.get_by_role("button", name="Add to report").click()
-    expect(page.get_by_role("button", name="In the report")).to_be_disabled()
     report_bar = page.get_by_role("region", name="Report")
     expect(report_bar).to_contain_text("Score (approved entries)")
+
+    # The same button takes it out again, and puts it back
+    page.get_by_role("button", name="Remove from report", exact=True).click()
+    expect(report_bar).not_to_contain_text("Score (approved entries)")
+    page.get_by_role("button", name="Add to report").click()
+    expect(report_bar).to_contain_text("Score (approved entries)")
+    expect(page.get_by_role("button", name="Remove from report", exact=True)).to_be_visible()
     page.get_by_role("tab", name="Overview").click()
     items = page.get_by_role("region", name=re.compile("^Items"))
     items.get_by_label("Include in report").uncheck()
