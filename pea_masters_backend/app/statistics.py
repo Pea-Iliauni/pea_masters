@@ -14,7 +14,7 @@ import math
 import re
 import uuid
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any, Literal
 
@@ -90,6 +90,7 @@ class Dataset:
     variables: list[Variable]
     rows: list[dict[str, Any]]  # person_id, name, email, then the variables
     entries: list[dict[str, Any]]  # every sent entry with its person: item-level views
+    names_ka: dict[str, str] = field(default_factory=dict)  # English name -> Georgian: units, positions, the form
 
 
 STATUS_ORDER = ["Not submitted yet", "Waiting for review", "Being updated", "Returned", "Approved"]
@@ -147,10 +148,17 @@ def build_dataset(db: Session, org_id: uuid.UUID, actor: Actor, role: str, body:
     items: dict[str, dict[str, Any]] = {}
     total_minimum = None
     form_name = None
+    names_ka = {n["en"]: n["ka"] for n in [u.name for u in units.values()] + [p.name for p in positions.values()]
+                if n.get("en") and n.get("ka")}
     for evaluation in sent.values():
         form_name = form_name or name_of(evaluation)
+        if form_name.ka:
+            names_ka.setdefault(form_name.en, form_name.ka)
         total_minimum = evaluation.form_structure.get("total_minimum", total_minimum)
         for part in evaluation.form_structure["parts"]:
+            for named in [part, *part["items"]]:
+                if named["name"].get("ka"):
+                    names_ka.setdefault(named["name"]["en"], named["name"]["ka"])
             parts.setdefault(part["id"], part)
             for item in part["items"]:
                 items.setdefault(item["id"], {"code": item.get("code", ""), "name": item["name"]["en"],
@@ -241,7 +249,7 @@ def build_dataset(db: Session, org_id: uuid.UUID, actor: Actor, role: str, body:
                                    "status": "submitted" if entry["status"] == "draft" else entry["status"]})
         rows.append(row)
     return Dataset(period=period, form_name=form_name, total_minimum=total_minimum, parts=list(parts.values()),
-                   items=items, variables=variables, rows=rows, entries=entry_rows)
+                   items=items, variables=variables, rows=rows, entries=entry_rows, names_ka=names_ka)
 
 
 DOI = re.compile(r"10\.\d{4,9}/[^\s\"<>]+", re.IGNORECASE)
@@ -694,6 +702,7 @@ class DatasetOut(BaseModel):
     variables: list[Variable]
     rows: list[dict[str, Any]]
     overview: dict[str, Any]
+    names_ka: dict[str, str]
     generated_at: datetime
 
 
@@ -760,7 +769,7 @@ def dataset_endpoint(org_id: uuid.UUID, body: SetIn, request: Request, actor: Ac
                  ip=client_ip(request))
     db.commit()
     return DatasetOut(period=to_out(data.period), form_name=data.form_name, total_minimum=data.total_minimum,
-                      variables=data.variables, rows=data.rows, overview=overview_of(data),
+                      variables=data.variables, rows=data.rows, overview=overview_of(data), names_ka=data.names_ka,
                       generated_at=datetime.now(UTC))
 
 

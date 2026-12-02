@@ -82,3 +82,12 @@
 .report-print-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; }
 .report-print-grid .dashboard-card { min-width: 0; padding: 12px; }
 .report-print-grid .report-visual-title { white-space: normal; margin-bottom: 6px; }
+
+.report-drawn { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.report-colours { border: 0; margin: 0; padding: 0; }
+.report-colours legend { font-size: 14px; line-height: 20px; font-weight: 500; margin-bottom: 6px; }
+.report-colours > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.report-colour { position: relative; cursor: pointer; }
+.report-colour > span:first-of-type { display: block; width: 26px; height: 26px; border-radius: 50%; background: var(--chart-main, var(--primary)); border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--border); }
+.report-colour:has(input:checked) > span:first-of-type { box-shadow: 0 0 0 3px var(--foreground); }
+.report-colour:has(input:focus-visible) > span:first-of-type { outline: 2px solid var(--ring); outline-offset: 4px; }

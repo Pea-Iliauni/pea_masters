@@ -28,6 +28,7 @@ PLOTS = {"histogram", "box", "qq", "bars", "scatter", "means", "heatmap", "line"
 METHODS = {"correlation", "regression", "anova", "pca", "clusters"}
 COLUMNS = 12
 MAX_REPORTS = 50  # per person
+Colour = Literal["blue", "orange", "aqua", "yellow", "magenta", "green", "violet", "red"]
 Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
 Key = Annotated[str, StringConstraints(min_length=1, max_length=80)]
 Value = Annotated[str, StringConstraints(max_length=300)]
@@ -106,6 +107,7 @@ class Visual(Strict):
                      "person-chart"] | None = None  # "section": which of the Overview's
     source: Source | None = None  # "analysis"
     plot: str | None = Field(None, max_length=20)
+    colour: Colour | None = None  # none: the report's
     left: int = Field(0, ge=0, lt=COLUMNS)
     top: int = Field(0, ge=0, le=500)
     width: int = Field(6, ge=2, le=COLUMNS)
@@ -153,6 +155,8 @@ class Definition(Strict):
     level: Literal["university", "faculty", "department", "person"] = "university"
     unit_id: uuid.UUID | None = None  # the faculty or department of those levels
     person_id: uuid.UUID | None = None
+    language: Literal["en", "ka"] = "en"
+    colour: Colour | None = None  # none: the theme's
     pages: list[Page] = Field(min_length=1, max_length=12)
     filters: list[Filter] = Field(default_factory=list, max_length=10)
     measures: list[Measure] = Field(default_factory=list, max_length=30)

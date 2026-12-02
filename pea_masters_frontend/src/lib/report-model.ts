@@ -8,6 +8,9 @@ import { METHODS, variableLabel } from "./several"
 import type { AnalysisSource, Bin, DatasetOut, Include, Level, Row, Variable } from "./statistics"
 import { SECTION_TITLES } from "./statistics-report"
 
+/** Colours that stay apart for colour-blind people, in the order of --series-1 to --series-8 (Charts.css) */
+export const COLOURS = ["blue", "orange", "aqua", "yellow", "magenta", "green", "violet", "red"] as const
+export type Colour = (typeof COLOURS)[number]
 export type Filter = { field: string; values?: string[] | null; min?: number | null; max?: number | null }
 export type Condition = { field: string; op: "is" | "not" | "least" | "most"; value: string }
 export type Agg = "count" | "sum" | "mean" | "median" | "min" | "max" | "sd" | "share"
@@ -17,7 +20,7 @@ export type VisualType =
 export type Visual = {
   id: string; type: VisualType; title: string; x?: string | null; y?: string | null; measures: string[]
   mode: "grouped" | "stacked" | "shares"; minimum: boolean; text: string; note: string
-  section?: string | null; source?: AnalysisSource | null; plot?: string | null
+  section?: string | null; source?: AnalysisSource | null; plot?: string | null; colour?: Colour | null
   left: number; top: number; width: number; height: number; filters: Filter[]
 }
 export type Drill = "faculty" | "department" | "person"
@@ -26,6 +29,7 @@ export type Choice = { visual: string; field: string; values: string[] }
 export type Bookmark = { id: string; name: string; page: string; choices: Choice[]; carried: Filter[] }
 export type Definition = {
   period_id: string | null; form_ref: string | null; include: Include; level: Level; unit_id: string | null; person_id: string | null
+  language: "en" | "ka"; colour: Colour | null
   pages: Page[]; filters: Filter[]; measures: Measure[]; bookmarks: Bookmark[]
 }
 
@@ -303,7 +307,7 @@ const blank = (type: VisualType, at: [number, number, number, number], rest: Par
 })
 /** How big each section of the overview starts */
 export const SECTION_SIZES: Record<string, [number, number]> = {
-  figures: [12, 4], distribution: [12, 14], groups: [12, 15], parts: [6, 9], statuses: [6, 9], items: [12, 12], person: [12, 12], "person-chart": [12, 10],
+  figures: [12, 5], distribution: [12, 15], groups: [12, 15], parts: [6, 9], statuses: [6, 9], items: [12, 12], person: [12, 12], "person-chart": [12, 10],
 }
 export const sectionVisual = (section: string): Visual => blank("section", [0, 0, ...SECTION_SIZES[section]], { section })
 export const analysisVisual = (source: AnalysisSource, plot: string): Visual => blank("analysis", [0, 0, ...VISUALS.analysis.size], {
@@ -333,5 +337,5 @@ export function template(kind: "blank" | "levels"): Definition {
     newPage("Person", [blank("slicer", [0, 0, 3, 8], { x: "person" }), ...["median_score", "median_claimed", "entries"].map((id, i) => blank("card", [3 + i * 3, 0, 3, 3], { measures: [id] })),
       blank("table", [3, 3, 9, 5], { x: "person", measures: ["median_score", "entries", "wos", "citations", "outputs"] })], "person"),
   ]
-  return { period_id: null, form_ref: null, include: "submitted", level: "university", unit_id: null, person_id: null, pages, filters: [], measures: [], bookmarks: [] }
+  return { period_id: null, form_ref: null, include: "submitted", level: "university", unit_id: null, person_id: null, language: "en", colour: null, pages, filters: [], measures: [], bookmarks: [] }
 }

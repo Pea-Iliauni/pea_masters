@@ -52,7 +52,7 @@ function GroupRows({ groups, xLabel, label, violin, ...pick }: Pickable & { grou
             const seen = new Map<number, number>()
             return (
               <g key={g.label} {...pickProps(g.label, pick)}>
-                <text className="chart-label" x={left - 8} y={cy + 4} textAnchor="end">{fit(`${g.label} (${g.n})`, left - 12)}</text>
+                <text className="chart-label" x={left - 8} y={cy + 4} textAnchor="end" data-full={`${g.label} (${g.n})`} data-fit={left - 12}>{fit(`${g.label} (${g.n})`, left - 12)}</text>
                 {!outline && <line className="chart-median" x1={x(median)} x2={x(median)} y1={cy - half * 0.7} y2={cy + half * 0.7} />}
                 {outline ? <polygon className="chart-box" points={outline}><title>{`${g.label}: median ${fmt(median)}`}</title></polygon>
                   : g.values.map((v, j) => {
@@ -125,7 +125,7 @@ export function SeriesBars({ data, mode, label, columnsLabel, caption, ...pick }
               const sizes = counts[i].map(c => (mode === "shares" ? (totals[i] ? (100 * c) / totals[i] : 0) : c))
               return (
                 <g key={r} {...pickProps(r, pick)}>
-                  <text className="chart-label" x={left - 8} y={top + row / 2 + 4} textAnchor="end">{fit(`${r} (${totals[i]})`, left - 12)}</text>
+                  <text className="chart-label" x={left - 8} y={top + row / 2 + 4} textAnchor="end" data-full={`${r} (${totals[i]})`} data-fit={left - 12}>{fit(`${r} (${totals[i]})`, left - 12)}</text>
                   {sizes.map((size, j) => {
                     const width = x(size) - left
                     if (mode === "grouped") {
@@ -180,8 +180,8 @@ export function SlopeChart({ people, before, now, yLabel, label }: { people: Cha
               </g>
             ))}
             <g className="chart-axis">
-              <text x={a} y={H - M.bottom + 20} textAnchor="middle">{fit(before, W / 2 - 40)}</text>
-              <text x={b} y={H - M.bottom + 20} textAnchor="middle">{fit(now, W / 2 - 40)}</text>
+              <text x={a} y={H - M.bottom + 20} textAnchor="middle" data-full={before} data-fit={W / 2 - 40}>{fit(before, W / 2 - 40)}</text>
+              <text x={b} y={H - M.bottom + 20} textAnchor="middle" data-full={now} data-fit={W / 2 - 40}>{fit(now, W / 2 - 40)}</text>
             </g>
           </>
         }}
@@ -210,7 +210,7 @@ export function ChangeBars({ people, before, now, xLabel, label }: { people: Cha
               const top = M.top + i * row
               return (
                 <g key={p.id}>
-                  <text className="chart-label" x={left - 8} y={top + row / 2 + 4} textAnchor="end">{fit(p.name, left - 12)}</text>
+                  <text className="chart-label" x={left - 8} y={top + row / 2 + 4} textAnchor="end" data-full={p.name} data-fit={left - 12}>{fit(p.name, left - 12)}</text>
                   <rect x={Math.min(x(0), x(p.change))} y={top + 4} height={row - 8} width={Math.max(1, Math.abs(x(p.change) - x(0)))} rx={2} fill={colorOf(p)}><title>{`${p.name}: ${fmt(p.before)} to ${fmt(p.now)}`}</title></rect>
                   <text className="chart-value" x={x(p.change) + (p.change < 0 ? -4 : 4)} y={top + row / 2 + 4} textAnchor={p.change < 0 ? "end" : "start"}>{signed(p.change)}</text>
                 </g>

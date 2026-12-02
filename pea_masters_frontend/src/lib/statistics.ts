@@ -135,6 +135,7 @@ export type DatasetOut = {
     missing_by_department: { key: string; label: string; cells: { department: string; people: number; missing: number }[]; p: number | null; uneven: boolean }[]
     duplicates: { dois: { name: string; doi: string; times: number }[]; names: { name: string; email: string }[] }
   }
+  names_ka: Record<string, string>
   generated_at: string
 }
 

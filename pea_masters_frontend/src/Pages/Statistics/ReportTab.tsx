@@ -9,6 +9,7 @@ import { Download, FileText, PanelRight, Pencil, Plus, Redo2, Save, Trash2, Undo
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/lib/api"
 import { useSession } from "@/lib/auth"
+import { georgian } from "@/lib/report-ka"
 import { downloadReport, filterText, type Shown } from "@/lib/report-excel"
 import {
   filtersFor, inOrder, keep, measureLibrary, newId, newVisual, reportData, SECTION_SIZES, sectionVisual, template, tidy, titleOf,
@@ -19,7 +20,9 @@ import { statisticsApi, type Dashboard, type DatasetOut, type EvaluationSet, typ
 import { ConfirmDialog } from "@/Pages/CvBuilder/cv-ui"
 import { Canvas } from "./Canvas"
 import { FieldsPane, FilterList, MeasuresPane, VisualsPane } from "./Panes"
+import { InGeorgian } from "./InGeorgian"
 import type { ReportDraft, SetFields } from "./report-draft"
+import { LookPane } from "./ReportLook"
 import { VisualView } from "./VisualView"
 import "./Reports.css"
 
@@ -60,7 +63,7 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
 
   const { rows, variables } = reportData(data ?? { rows: [], variables: board.variables })
   const measures = [...measureLibrary(variables), ...doc.measures]
-  const definition: Definition = { ...fields, pages: doc.pages, filters: doc.filters, measures: doc.measures, bookmarks: doc.bookmarks }
+  const definition: Definition = { ...fields, pages: doc.pages, filters: doc.filters, measures: doc.measures, bookmarks: doc.bookmarks, language: doc.language, colour: doc.colour }
   const selected = page.visuals.find(v => v.id === selectedId)
   const pageChoices = choices[page.id] ?? [], pageCarried = carried[page.id] ?? []
   const updateVisual = (v: Visual) => draft.changePage({ visuals: page.visuals.map(o => (o.id === v.id ? v : o)) }, `visual ${v.id}`)
@@ -86,7 +89,14 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
   }
   const shape = (v: Visual): Visual => (down[v.id] ? { ...v, x: down[v.id].field, filters: [...v.filters, down[v.id].filter] } : v)
   const rowsFor = (p: Page, v: Visual) => keep(rows, filtersFor(definition, p, shape(v), choices[p.id] ?? [], carried[p.id] ?? []))
-  const nameOf = (v: Visual) => titleOf(shape(v), variables, measures, id => sets.find(s => s.period.id === id)?.period.name)
+  // In Georgian, the report's own words change; what people wrote themselves stays
+  const ka = doc.language === "ka"
+  const t = ka ? georgian(data?.names_ka ?? {}) : (text: string) => text
+  const nameOf = (v: Visual) => {
+    const title = titleOf(shape(v), variables, measures, id => sets.find(s => s.period.id === id)?.period.name)
+    return v.title ? title : t(title)
+  }
+  const words = (content: React.ReactNode) => (ka ? <InGeorgian key={data ? "ka" : "loading"} t={t}>{content}</InGeorgian> : content)
 
   /** What the server has to work out for a visual, as text; "" when it's drawn from the rows (or the overview has it) */
   const keyOf = (v: Visual, people: Row[]): string => {
@@ -142,7 +152,7 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
     await downloadReport({ name: doc.name.trim() || "PEA statistics report", period: periodName, form: formName, people: levelName || board.person?.name || "Everyone", downloadedBy: session?.name ?? "" },
       { ...definition, pages: doc.pages.map(p => ({ ...p, visuals: p.visuals.map(shape) })) }, rows, variables, measures,
       p => ({ choices: choices[p.id] ?? [], carried: carried[p.id] ?? [] }),
-      (v, people) => { const key = keyOf(v, people); return v.type === "section" && !key ? { dashboard: board } : found.get(key) }, nameOf)
+      (v, people) => { const key = keyOf(v, people); return v.type === "section" && !key ? { dashboard: board } : found.get(key) }, nameOf, t)
   }
 
   const addPage = () => {
@@ -175,11 +185,11 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
     const people = rowsFor(p, v)
     const key = keyOf(shown, people)
     const base = [...definition.filters, ...p.filters, ...shown.filters, ...(carried[p.id] ?? [])]
-    const view = <>
+    const view = words(<div className={`report-drawn chart-colour-${shown.colour ?? doc.colour ?? "none"}`}>
       <VisualView visual={shown} rows={people} everyone={rows} filters={base} variables={variables} measures={measures} minimum={data?.total_minimum ?? null} title={nameOf(v)} level={level} levelName={levelName} personId={personId}
         picked={(choices[p.id] ?? []).find(c => c.visual === v.id)?.values ?? []} onPick={onPick} answer={answerOf(shown, key)} />
-      {v.note && <p className="stats-note">{v.note}</p>}
-    </>
+      {v.note && <p className="stats-note" data-verbatim>{v.note}</p>}
+    </div>)
     return key ? <Asks key={key} ask={() => void ask(key)}>{view}</Asks> : view
   }
 
@@ -284,6 +294,7 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
                   <FilterList name="This page" filters={page.filters} data={{ rows, variables, measures }} onChange={filters => draft.changePage({ filters }, `page filters ${page.id}`)} />
                   <FilterList name="The whole report" filters={doc.filters} data={{ rows, variables, measures }} onChange={filters => draft.change({ filters }, "report filters")} />
                 </section>
+                <LookPane colour={doc.colour} language={doc.language} onColour={colour => draft.change({ colour })} onLanguage={language => draft.change({ language })} />
                 <MeasuresPane measures={doc.measures} data={{ rows, variables, measures }} onChange={next => draft.change({ measures: next })} />
                 <section className="report-pane" aria-labelledby="page-heading">
                   <h2 id="page-heading" className="stats-card-title">Page</h2>
@@ -309,17 +320,17 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
         onCancel={() => setAsking("")} onConfirm={() => void run("delete", remove)} />
       {printing && data && createPortal(
         <div className="stats-report" aria-hidden="true">
-          <header className="stats-report-cover">
-            <p className="stats-report-org">Personnel Evaluation · PEA</p><h1>{doc.name.trim() || "Statistics report"}</h1>
-            <dl><div><dt>Period</dt><dd>{periodName}</dd></div><div><dt>Form</dt><dd>{formName}</dd></div><div><dt>People</dt><dd>{levelName || board.person?.name || "Everyone"}</dd></div>
+          {words(<header className="stats-report-cover">
+            <p className="stats-report-org">Personnel Evaluation · PEA</p>{doc.name.trim() ? <h1 data-verbatim>{doc.name}</h1> : <h1>Statistics report</h1>}
+            <dl><div><dt>Period</dt><dd data-verbatim>{periodName}</dd></div><div><dt>Form</dt><dd>{formName}</dd></div><div><dt>People</dt><dd>{levelName || board.person?.name || "Everyone"}</dd></div>
               {doc.filters.length > 0 && <div><dt>Filters</dt><dd>{doc.filters.map(f => filterText(f, variables)).join("; ")}</dd></div>}
-              <div><dt>Downloaded</dt><dd>{new Date().toLocaleString("en-GB")} by {session?.name}</dd></div></dl>
+              <div><dt>Downloaded</dt><dd>{new Date().toLocaleString("en-GB")} · {session?.name}</dd></div></dl>
             <p className="stats-muted">Only submitted forms have scores; drafts stay private. p &lt; 0.05 is read as unlikely to be chance, and a relationship isn't a cause. Contains personal data: keep it safe and delete it when it's no longer needed.</p>
-          </header>
+          </header>)}
           {doc.pages.filter(p => p.visuals.length > 0).map((p, i) => (
             <section key={p.id} className={i ? "report-print-page next" : "report-print-page"}>
               {doc.pages.length > 1 && <h2>{p.name}</h2>}
-              {[...(carried[p.id] ?? []), ...(choices[p.id] ?? [])].length > 0 && <p className="stats-muted">Showing {[...(carried[p.id] ?? []), ...(choices[p.id] ?? [])].map(f => filterText(f, variables)).join("; ")}.</p>}
+              {[...(carried[p.id] ?? []), ...(choices[p.id] ?? [])].length > 0 && words(<p className="stats-muted">{`Showing ${[...(carried[p.id] ?? []), ...(choices[p.id] ?? [])].map(f => filterText(f, variables)).join("; ")}.`}</p>)}
               <div className="report-print-grid">{inOrder(p.visuals).filter(v => v.type !== "slicer").map(v => (
                 <section key={v.id} className="dashboard-card" style={{ gridColumn: `span ${v.type === "analysis" || (v.section && SECTION_SIZES[v.section][0] === 12) ? 12 : v.width <= 3 ? 3 : v.width <= 6 ? 6 : 12}` }}>{v.type !== "text" && <h3 className="report-visual-title">{nameOf(v)}</h3>}{draw(p, v)}</section>
               ))}</div>

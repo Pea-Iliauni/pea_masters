@@ -3,18 +3,18 @@
  * it's saved. Every change can be undone. Changing someone else's published report makes it a copy of one's own.
  */
 import { useRef, useState } from "react"
-import { emptyPage, freePlace, type Bookmark, type Definition, type Filter, type Measure, type Page, type Visual } from "@/lib/report-model"
+import { emptyPage, freePlace, type Bookmark, type Colour, type Definition, type Filter, type Measure, type Page, type Visual } from "@/lib/report-model"
 import type { Report } from "@/lib/reports"
 
-export type Doc = { name: string; pages: Page[]; filters: Filter[]; measures: Measure[]; bookmarks: Bookmark[] }
+export type Doc = { name: string; pages: Page[]; filters: Filter[]; measures: Measure[]; bookmarks: Bookmark[]; language: "en" | "ka"; colour: Colour | null }
 /** What the page's own choices are; kept with the report */
 export type SetFields = Pick<Definition, "period_id" | "form_ref" | "include" | "level" | "unit_id" | "person_id">
 
 export const MAX_VISUALS = 20
-const empty = (): Doc => ({ name: "", pages: [emptyPage("Page 1")], filters: [], measures: [], bookmarks: [] })
+const empty = (): Doc => ({ name: "", pages: [emptyPage("Page 1")], filters: [], measures: [], bookmarks: [], language: "en", colour: null })
 const docOf = (report: Report): Doc => {
-  const { pages, filters, measures, bookmarks } = report.definition
-  return { name: report.name, pages, filters, measures, bookmarks }
+  const { pages, filters, measures, bookmarks, language, colour } = report.definition
+  return { name: report.name, pages, filters, measures, bookmarks, language, colour }
 }
 const fieldsOf = (d: SetFields): SetFields => ({ period_id: d.period_id, form_ref: d.form_ref, include: d.include, level: d.level, unit_id: d.unit_id ?? null, person_id: d.person_id ?? null })
 

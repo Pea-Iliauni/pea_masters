@@ -497,6 +497,33 @@ def test_making_looking_at_and_publishing_a_report(admin_page: Page, organizatio
     coordinator.get_by_role("button", name="Delete this report").click()
     coordinator.get_by_role("button", name="Delete report").click()
 
+    # A colour for the report, and for one block
+    page.get_by_role("button", name="Edit", exact=True).click()
+    page.get_by_role("group", name="Chart colour").get_by_text("green").click(force=True)
+    expect(visual(page, "Median score by department").locator(".chart-colour-green")).to_have_count(1)
+    visual(page, "Median score by department").get_by_role("button", name="Edit Median score by department").click()
+    page.get_by_role("group", name="Colour of this block").get_by_text("violet").click(force=True)
+    bar = visual(page, "Median score by department").locator(".chart-colour-violet .chart-bar").first
+    assert bar.evaluate("e => getComputedStyle(e).fill") == "rgb(106, 76, 226)"
+
+    # In Georgian: the report's words change, what people wrote doesn't, and choosing still works
+    page.get_by_label("Report language").select_option(label="ქართული")
+    in_georgian = visual(page, "ქულის მედიანა (დეპარტამენტი)")
+    expect(in_georgian).to_contain_text("ქულის მედიანა")
+    expect(in_georgian.locator(".chart-axis-title")).to_have_text("ქულის მედიანა")
+    expect(visual(page, "150 points or more")).to_be_visible()
+    in_georgian.get_by_role("button", name="აირჩიეთ: Algebra").click()
+    expect(visual(page, "150 points or more").locator(".report-card-value")).to_have_text("1")
+    page.get_by_role("button", name="Clear all").click()
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Excel", exact=True).click()
+    download.value.save_as(tmp_path / "ka.xlsx")
+    assert ["დეპარტამენტი", "ქულის მედიანა"] in read_xlsx(tmp_path / "ka.xlsx")["5. Mine"]
+    page.get_by_label("Report language").select_option(label="English")
+    expect(visual(page, "Median score by department").locator(".chart-axis-title")).to_have_text("Median score")
+    page.get_by_role("button", name="Save", exact=True).click()
+    page.get_by_role("button", name="Look at it").click()
+
     # Excel: a sheet per page; PDF: every page, caught here instead of the print dialog
     with page.expect_download() as download:
         page.get_by_role("button", name="Excel", exact=True).click()
