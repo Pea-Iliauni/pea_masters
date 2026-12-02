@@ -6,6 +6,7 @@ import type { Point } from "@/lib/statistics"
 import { fmt } from "@/lib/statistics"
 import { densityOf, foldColumns, type Counts } from "@/lib/plots"
 import { Figure, XAxis, YAxis } from "./parts"
+import { pickProps, type Pickable } from "./pick"
 import { fit, M, scale, ticks } from "./scales"
 import "./Charts.css"
 
@@ -27,14 +28,14 @@ function LeftLabelAxis({ x, values, left, end, H, label }: { x: (v: number) => n
 }
 
 /** One row per group: every person a dot, or (violin) the shape of where the values are, with the median marked */
-function GroupRows({ groups, xLabel, label, violin }: { groups: Values[]; xLabel: string; label: string; violin: boolean }) {
+function GroupRows({ groups, xLabel, label, violin, ...pick }: Pickable & { groups: Values[]; xLabel: string; label: string; violin: boolean }) {
   const row = violin ? 56 : 40
   const H = M.top + groups.length * row + M.bottom
   const all = groups.flatMap(g => g.values)
   const lo = Math.min(...all), hi = Math.max(...all)
   const numbers = <table><thead><tr><th>Group</th><th>Values</th></tr></thead><tbody>{groups.map(g => <tr key={g.label}><td>{g.label} ({g.n})</td><td>{[...g.values].sort((a, b) => a - b).map(v => fmt(v)).join(", ")}</td></tr>)}</tbody></table>
   return (
-    <Figure height={H} label={label} numbers={numbers}
+    <Figure choosing={Boolean(pick.onPick)} height={H} label={label} numbers={numbers}
       caption={violin ? "Wider means more people there; the line is the median. Groups too small for a shape show dots." : "One dot per person; the line is the median."}>
       {W => {
         const left = Math.min(190, Math.round(W * 0.32))
@@ -50,7 +51,7 @@ function GroupRows({ groups, xLabel, label, violin }: { groups: Values[]; xLabel
             const outline = curve && [...curve.map(p => `${x(p.x)},${cy - (p.y / top) * half}`), ...[...curve].reverse().map(p => `${x(p.x)},${cy + (p.y / top) * half}`)].join(" ")
             const seen = new Map<number, number>()
             return (
-              <g key={g.label}>
+              <g key={g.label} {...pickProps(g.label, pick)}>
                 <text className="chart-label" x={left - 8} y={cy + 4} textAnchor="end">{fit(`${g.label} (${g.n})`, left - 12)}</text>
                 {!outline && <line className="chart-median" x1={x(median)} x2={x(median)} y1={cy - half * 0.7} y2={cy + half * 0.7} />}
                 {outline ? <polygon className="chart-box" points={outline}><title>{`${g.label}: median ${fmt(median)}`}</title></polygon>
@@ -72,8 +73,8 @@ function GroupRows({ groups, xLabel, label, violin }: { groups: Values[]; xLabel
   )
 }
 
-export const Violin = (props: { groups: Values[]; xLabel: string; label: string }) => <GroupRows {...props} violin />
-export const Strip = (props: { groups: Values[]; xLabel: string; label: string }) => <GroupRows {...props} violin={false} />
+export const Violin = (props: Pickable & { groups: Values[]; xLabel: string; label: string }) => <GroupRows {...props} violin />
+export const Strip = (props: Pickable & { groups: Values[]; xLabel: string; label: string }) => <GroupRows {...props} violin={false} />
 
 /** A line through points, in the order of x; "area" fills under it, "steps" goes up at each value, "dots" marks them */
 export function LineChart({ points, xLabel, yLabel, label, caption, area, steps, dots, showY = true }: {
@@ -102,7 +103,7 @@ export function LineChart({ points, xLabel, yLabel, label, caption, area, steps,
 }
 
 /** Two categories as bars: side by side (grouped), on top of each other (stacked) or as shares of each row */
-export function SeriesBars({ data, mode, label, columnsLabel, caption }: { data: Counts; mode: "grouped" | "stacked" | "shares"; label: string; columnsLabel: string; caption?: string }) {
+export function SeriesBars({ data, mode, label, columnsLabel, caption, ...pick }: Pickable & { data: Counts; mode: "grouped" | "stacked" | "shares"; label: string; columnsLabel: string; caption?: string }) {
   const { rows, columns, counts } = foldColumns(data)
   const totals = counts.map(row => row.reduce((a, b) => a + b, 0))
   const thick = 14
@@ -114,7 +115,7 @@ export function SeriesBars({ data, mode, label, columnsLabel, caption }: { data:
     <div className="chart-with-legend">
       <p className="chart-legend-title">{columnsLabel}</p>
       <Legend items={columns.map((c, j) => ({ label: c, color: series(j) }))} />
-      <Figure height={H} label={label} caption={caption} numbers={<table><thead><tr><th></th>{columns.map(c => <th key={c}>{c}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={r}><td>{r}</td>{counts[i].map((c, j) => <td key={j}>{c}{totals[i] ? ` (${fmt((100 * c) / totals[i], 0)}%)` : ""}</td>)}</tr>)}</tbody></table>}>
+      <Figure choosing={Boolean(pick.onPick)} height={H} label={label} caption={caption} numbers={<table><thead><tr><th></th>{columns.map(c => <th key={c}>{c}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={r}><td>{r}</td>{counts[i].map((c, j) => <td key={j}>{c}{totals[i] ? ` (${fmt((100 * c) / totals[i], 0)}%)` : ""}</td>)}</tr>)}</tbody></table>}>
         {W => {
           const left = Math.min(190, Math.round(W * 0.32)), end = W - M.right - 24
           const x = scale(0, hi, left, end)
@@ -123,7 +124,7 @@ export function SeriesBars({ data, mode, label, columnsLabel, caption }: { data:
               const top = M.top + i * row
               const sizes = counts[i].map(c => (mode === "shares" ? (totals[i] ? (100 * c) / totals[i] : 0) : c))
               return (
-                <g key={r}>
+                <g key={r} {...pickProps(r, pick)}>
                   <text className="chart-label" x={left - 8} y={top + row / 2 + 4} textAnchor="end">{fit(`${r} (${totals[i]})`, left - 12)}</text>
                   {sizes.map((size, j) => {
                     const width = x(size) - left

@@ -4,7 +4,7 @@ import { Diverging, Estimates, Interaction, PairPlots, PeopleMap } from "@/compo
 import { SeriesBars } from "@/components/charts/MoreCharts"
 import type { Plot } from "@/lib/plots"
 import { fmt, pText, type SeveralResult, type Variable } from "@/lib/statistics"
-import { METHODS, offered, plainVariables, type Method, type SeveralChoice } from "./several"
+import { METHODS, offered, plainVariables, type Method, type SeveralChoice } from "@/lib/several"
 
 export function SeveralForm({ choice, variables, onChange }: { choice: SeveralChoice; variables: Variable[]; onChange: (choice: SeveralChoice) => void }) {
   const list = offered(choice, variables)

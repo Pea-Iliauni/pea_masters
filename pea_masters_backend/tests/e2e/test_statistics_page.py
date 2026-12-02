@@ -53,7 +53,18 @@ def give_evaluation(org_id, period_id, user_id, sent_by) -> str:
         return str(existing)
 
 
+def visual(page: Page, name: str):
+    """A block of the report"""
+    return page.locator(".report-visual").and_(page.get_by_role("region", name=name, exact=True))
+
+
+_ready: list[bool] = []
+
+
 def set_up(admin_page: Page, organization, google_sign_in) -> None:
+    if _ready:
+        return
+    _ready.append(True)
     org = organization["org_id"]
     base = f"/orgs/{org}"
     faculty = ok(admin_page, "POST", f"{base}/units", data={"kind": "faculty", "name_en": FACULTY})["id"]
@@ -178,41 +189,47 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
     plot(page).select_option(label="Box plot")
     expect(page.get_by_role("img", name=re.compile("^Box plot of"))).to_be_visible()
 
-    # The report: this analysis goes in, the items section stays out
+    # Anything can be added to the report at once, and taken out again with the same button
+    report_tab = page.get_by_role("tab", name=re.compile("^Report"))
     page.get_by_role("button", name="Add to report").click()
-    report_bar = page.get_by_role("region", name="Report")
-    expect(report_bar).to_contain_text("Score (approved entries)")
-
-    # The same button takes it out again, and puts it back
+    expect(report_tab).to_have_text("Report (1)")
     page.get_by_role("button", name="Remove from report", exact=True).click()
-    expect(report_bar).not_to_contain_text("Score (approved entries)")
+    expect(report_tab).to_have_text("Report")
     page.get_by_role("button", name="Add to report").click()
-    expect(report_bar).to_contain_text("Score (approved entries)")
-    expect(page.get_by_role("button", name="Remove from report", exact=True)).to_be_visible()
     page.get_by_role("tab", name="Overview").click()
-    items = page.get_by_role("region", name=re.compile("^Items"))
-    items.get_by_label("Include in report").uncheck()
-    expect(report_bar).to_contain_text("5 of 6 overview sections and 1 analysis")
+    page.get_by_role("button", name="Add to report: Key figures").click()
+    page.get_by_role("button", name="Add to report: By department").click()
+    expect(page.get_by_role("button", name="Remove from report: Key figures")).to_be_visible()
+    expect(report_tab).to_have_text("Report (3)")
 
-    # Excel: one sheet per section and analysis
+    # There it is, laid out, in the period and faculty already chosen: no name needed to download it
+    page.get_by_role("button", name="Open the report").click()
+    expect(visual(page, "Score (approved entries)").get_by_role("img", name=re.compile("^Box plot of"))).to_be_visible()
+    expect(visual(page, "Key figures")).to_contain_text("Meet the total minimum")
+    expect(visual(page, "Groups compared").locator(".stats-verdict")).to_contain_text("The groups")
+    visual(page, "Key figures").get_by_role("button", name="Edit Key figures").click()
+    page.get_by_label("Note", exact=True).fill("Everyone has submitted.")
+    visual(page, "Score (approved entries)").get_by_role("button", name="Edit Score (approved entries)").click()
+    page.get_by_label("Plot", exact=True).select_option(label="Histogram")
+    expect(visual(page, "Score (approved entries)").get_by_role("img", name=re.compile("^Histogram"))).to_be_visible()
     with page.expect_download() as download:
-        report_bar.get_by_role("button", name="Report (Excel)").click()
+        page.get_by_role("button", name="Excel", exact=True).click()
     report = tmp_path / "report.xlsx"
     download.value.save_as(report)
     sheets = read_xlsx(report)
-    assert list(sheets) == ["About", "Key figures", "Score distribution", "Groups compared", "Parts of the form",
-                            "Where the forms are", "Analysis 1"]
+    assert list(sheets) == ["About", "1. Page 1"]
     about = {row[0]: row[1] for row in sheets["About"] if len(row) > 1}
     assert about["Period"] == PERIOD and about["People"] == FACULTY
+    assert ["Note", "Everyone has submitted."] in sheets["1. Page 1"] and ["Groups compared"] in sheets["1. Page 1"]
 
     # PDF: the browser prints the report (caught here instead of opening the print dialog)
     page.evaluate("""() => { window.__printed = []; window.print = () => {
         window.__printed.push(document.querySelector('.stats-report')?.innerText ?? '') } }""")
-    report_bar.get_by_role("button", name="Report (PDF)").click()
+    page.get_by_role("button", name="PDF", exact=True).click()
     page.wait_for_function("() => window.__printed.length === 1")
     printed = page.evaluate("() => window.__printed[0]")
-    assert "Statistics report" in printed and PERIOD in printed and "Analysis 1: Score (approved entries)" in printed
-    assert "By department" in printed and "Items: what people enter" not in printed
+    assert "Statistics report" in printed and PERIOD in printed and "Groups compared" in printed
+    assert "Everyone has submitted." in printed and "Items" not in printed and "Working it out" not in printed
     page.evaluate("() => window.dispatchEvent(new Event('afterprint'))")
     expect(page.locator(".stats-report")).to_have_count(0)
     with SessionLocal() as db:
@@ -220,35 +237,24 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
             select(AuditLog).where(AuditLog.action == "statistics.report_downloaded").order_by(AuditLog.id)).all()]
     assert formats[-2:] == ["excel", "pdf"]
 
-    # A board: the analysis moved first, with a note, saved and shared
-    entries = report_bar.locator(".stats-item-title")
-    report_bar.get_by_role("button", name="Move Score (approved entries) up").click()
-    expect(entries.nth(4)).to_contain_text("Score (approved entries)")
-    for _ in range(4):
-        report_bar.get_by_role("button", name="Move Score (approved entries) up").click()
-    expect(entries.first).to_contain_text("Score (approved entries)")
-    report_bar.get_by_role("button", name="Add note on Score (approved entries)").click()
-    report_bar.get_by_role("textbox", name="Note on Score (approved entries)").fill("Most score between 100 and 200.")
-    boards = page.get_by_role("region", name="Board", exact=True)
-    boards.get_by_role("button", name="Save as a board").click()
-    boards.get_by_label("Board name").fill("Faculty review")
-    boards.get_by_label("Share with the organization's Admins and Coordinators").check()
-    boards.get_by_role("button", name="Save board").click()
-    expect(boards.get_by_role("status")).to_have_text("Saved.")
-    expect(boards.get_by_label("Name", exact=True)).to_have_value("Faculty review")
+    # Saving asks for a name; then the report can be opened again, with everything it was made with
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.get_by_role("alert")).to_contain_text("Give the report a name")
+    page.get_by_label("Report name").fill("Faculty review")
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.locator(".report-state")).to_have_text("Saved. Only you see it.")
     page.get_by_role("tab", name="University").click()
-    expect(boards.get_by_role("status")).to_have_text("Unsaved changes.")
-
-    # A new board starts from the standard sections; opening the saved one puts everything back
-    boards.get_by_label("Board", exact=True).select_option(label="New board")
-    expect(entries).to_have_count(6)
-    boards.get_by_label("Board", exact=True).select_option(label="Faculty review (shared)")
-    expect(page.get_by_role("tab", name="Faculty")).to_have_attribute("aria-selected", "true")
-    expect(entries).to_have_count(6)
-    expect(entries.first).to_contain_text("Score (approved entries)")
-    expect(report_bar.get_by_text("working it out")).to_have_count(0)  # the analysis is worked out again
-    expect(report_bar.locator(".stats-note")).to_have_text("Most score between 100 and 200.")
-    expect(boards.get_by_role("status")).to_have_text("Saved.")
+    expect(page.locator(".report-state")).to_have_text("Unsaved changes")
+    page.get_by_label("Open a report").select_option(label="New report")
+    page.get_by_role("button", name="Don't save").click()
+    expect(report_tab).to_have_text("Report")
+    page.get_by_label("Open a report").select_option(label="Faculty review")
+    expect(page.get_by_role("tab", name="Faculty", exact=True).first).to_have_attribute("aria-selected", "true")
+    expect(report_tab).to_have_text("Report (3)")
+    expect(visual(page, "Groups compared").locator(".stats-verdict")).to_contain_text("The groups")
+    expect(page.get_by_text("Everyone has submitted.")).to_be_visible()
+    page.get_by_role("button", name="Publish", exact=True).click()
+    expect(page.locator(".report-state")).to_have_text("Published")
 
     # Several variables at once: each method, and one of them in the report
     page.get_by_role("tab", name="Analyse").click()
@@ -274,12 +280,17 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
             expect(card.locator(".chart").first).to_be_visible()
             assert "NaN" not in card.evaluate("card => card.outerHTML"), choice
     page.get_by_role("button", name="Add to report").click()
-    expect(entries.last).to_contain_text("Similar people (clusters)")
+    page.get_by_role("button", name="Open the report").click()
+    clusters = visual(page, "Similar people (clusters)")
+    expect(clusters.locator(".stats-verdict")).to_be_visible()
     with page.expect_download() as download:
-        report_bar.get_by_role("button", name="Report (Excel)").click()
+        page.get_by_role("button", name="Excel", exact=True).click()
     download.value.save_as(report)
-    assert ["Person", "Department", "Group"] in read_xlsx(report)["Analysis 2"]
-    report_bar.get_by_role("button", name="Remove Similar people (clusters) from the report").click()
+    assert ["Person", "Department", "Group"] in read_xlsx(report)["1. Page 1"]
+    page.get_by_role("button", name="Edit", exact=True).click()
+    clusters.get_by_role("button", name="Remove Similar people (clusters)").click()
+    page.get_by_role("tab", name="Analyse").click()
+    page.get_by_role("radio", name=re.compile("^Several variables")).check()
 
     # Too few people for two categories together: a reason, not a crash
     method.select_option(label="Two categories together (two-way ANOVA)")
@@ -306,14 +317,17 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
     every_plot(page, 3)
     plot(page).select_option(label="Change per person")
     compared.get_by_role("button", name="Add to report").click()
-    expect(entries).to_have_count(7)
+    page.get_by_role("button", name="Open the report").click()
+    block = visual(page, f"Score (approved entries): compared with {LAST_YEAR}")
+    expect(block.locator(".stats-verdict")).to_contain_text("can't rule out chance")
     with page.expect_download() as download:
-        report_bar.get_by_role("button", name="Report (Excel)").click()
+        page.get_by_role("button", name="Excel", exact=True).click()
     download.value.save_as(report)
-    sheet = read_xlsx(report)["Analysis 2"]
+    sheet = read_xlsx(report)["1. Page 1"]
     assert ["Before", LAST_YEAR] in sheet and ["Temo Algebra", "Algebra", "50", "100", "50"] in sheet
-    boards.get_by_role("button", name="Save changes").click()
-    expect(boards.get_by_role("status")).to_have_text("Saved.")
+    page.get_by_role("button", name="Publish changes").click()
+    expect(page.locator(".report-state")).to_have_text("Published")
+    link = page.url
 
     # The data, and its download
     page.get_by_role("tab", name="Data").click()
@@ -334,23 +348,21 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
     expect(coordinator.get_by_role("heading", name="The rows")).to_be_visible()
     expect(coordinator.get_by_text("Geometry")).to_have_count(0)
     coordinator.get_by_role("tab", name="Person").click()
+    coordinator.get_by_role("tab", name="Overview").click()
     coordinator.get_by_label("Person", exact=True).select_option(label="Keti Algebra (Algebra)")
     expect(coordinator.get_by_role("heading", name="Keti Algebra")).to_be_visible()
     score = coordinator.get_by_role("row", name=re.compile("^Score \\(approved entries\\)"))
     expect(score).to_contain_text("150")  # three approved articles
     expect(score).to_contain_text("100%")  # the highest in Algebra
 
-    # The shared board: the coordinator opens it on their own researchers, and can't change it
-    choose_period(coordinator)
-    shared = coordinator.get_by_role("region", name="Board", exact=True)
-    picker = shared.get_by_label("Board", exact=True)
-    picker.select_option(label=picker.locator("option", has_text="Faculty review · ").text_content())
-    expect(shared.get_by_role("status")).to_contain_text("Shared by")
-    expect(shared.get_by_role("button", name="Save changes")).to_have_count(0)
+    # The published report, from its link: the coordinator sees their own researchers on it, and can't change it
+    coordinator.goto(link)
+    expect(coordinator.locator(".report-state")).to_contain_text("You see only the people you may see")
     expect(coordinator.get_by_role("tab", name="My researchers")).to_have_attribute("aria-selected", "true")
-    expect(kpi(coordinator, "People")).to_have_text("3")
-    expect(coordinator.get_by_role("region", name="Report").locator(".stats-note")).to_have_text(
-        "Most score between 100 and 200.")
+    expect(visual(coordinator, "Key figures").locator(".stats-kpi-value").first).to_have_text("3")
+    expect(visual(coordinator, f"Score (approved entries): compared with {LAST_YEAR}")).not_to_contain_text("Geometry")
+    expect(coordinator.get_by_role("button", name="Save", exact=True)).to_have_count(0)
+    expect(coordinator.get_by_role("button", name="Edit", exact=True)).to_have_count(0)
 
     # The comparison on it too: only the coordinator's three people
     coordinator.get_by_role("tab", name="Compare periods").click()
@@ -362,3 +374,155 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
     researcher = google_sign_in(RESEARCHERS[0][0], RESEARCHERS[0][1])
     researcher.goto("/admin/statistics")
     researcher.wait_for_url(f"{APP_URL}/home")
+
+
+def test_making_looking_at_and_publishing_a_report(admin_page: Page, organization, google_sign_in, tmp_path):
+    set_up(admin_page, organization, google_sign_in)
+    page = admin_page
+    choose_period(page)
+    page.get_by_role("tab", name="University").click()
+    page.get_by_role("tab", name="Report").click()
+    page.get_by_role("button", name="Ready-made pages").click()
+    page.get_by_label("Report name").fill("Year in numbers")
+    expect(visual(page, "People").locator(".report-card-value")).to_have_text("6")
+    expect(visual(page, "Faculty and score (approved entries)").locator(".report-test")).to_be_visible()
+
+    # A page of one's own: visuals added, changed, moved by hand and by buttons, undone
+    page.get_by_role("button", name="Add page").click()
+    page.get_by_label("Page name").fill("Mine")
+    page.get_by_role("button", name="Bars", exact=True).click()
+    page.get_by_role("button", name="Card", exact=True).click()
+    page.get_by_label("Measure", exact=True).select_option(label="People")
+    by_department = visual(page, "Median score by department")
+    expect(by_department.get_by_role("button", name="Choose Algebra")).to_be_visible()
+    card = visual(page, "People")
+    # Dragged onto the bars it follows the pointer, the bars make room, and it lands in the first place
+    before, bars_before = card.bounding_box(), by_department.bounding_box()
+    title = card.get_by_role("heading").bounding_box()
+    x, y = title["x"] + 20, title["y"] + 8
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x - 200, y + 10, steps=5)
+    page.mouse.move(x - 333, y + 7, steps=5)
+    page.wait_for_timeout(100)
+    held = card.bounding_box()
+    assert abs(held["x"] - (before["x"] - 333)) < 2 and abs(held["y"] - (before["y"] + 7)) < 2
+    expect(page.locator(".report-landing")).to_be_visible()
+    page.mouse.up()
+    expect(page.locator(".report-landing")).to_have_count(0)
+    page.wait_for_timeout(400)  # gliding into place
+    assert abs(card.bounding_box()["y"] - before["y"]) < 2
+    assert by_department.bounding_box()["y"] > bars_before["y"] + 50
+    page.get_by_role("button", name="Undo").click()
+    page.wait_for_timeout(400)
+    assert abs(card.bounding_box()["x"] - before["x"]) < 2
+    assert abs(by_department.bounding_box()["y"] - bars_before["y"]) < 2
+
+    # Escape takes a drag back, and a block is removed from its own header
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x - 300, y + 40, steps=5)
+    page.keyboard.press("Escape")
+    page.mouse.up()
+    page.wait_for_timeout(400)
+    assert abs(card.bounding_box()["x"] - before["x"]) < 2
+    card.get_by_role("button", name="Remove People").click()
+    expect(card).to_have_count(0)
+    page.get_by_role("button", name="Undo").click()
+    card.get_by_role("button", name="Edit People").click()
+    page.get_by_label("Width (of 12)").fill("6")
+    page.wait_for_timeout(400)
+    assert card.bounding_box()["width"] > before["width"] * 1.7
+
+    # A measure of one's own
+    page.get_by_role("button", name="New measure").click()
+    page.get_by_label("Measure name").fill("150 points or more")
+    page.get_by_label("Who counts").select_option(label="Score (approved entries)")
+    page.get_by_label("Value", exact=True).fill("150")
+    page.get_by_role("button", name="Add measure").click()
+    page.get_by_label("Measure", exact=True).select_option(label="150 points or more")
+    card = visual(page, "150 points or more")
+    expect(card.locator(".report-card-value")).to_have_text("4")
+
+    # A filter on the page, and taken away again
+    page.get_by_label("Add a filter: This page").select_option(label="Department")
+    page.get_by_role("group", name="Filters: This page").get_by_label("Algebra").uncheck()
+    expect(card.locator(".report-card-value")).to_have_text("3")
+    page.get_by_role("button", name="Remove the Department filter from this page").click()
+    expect(card.locator(".report-card-value")).to_have_text("4")
+
+    # Choosing a bar filters the other visuals, not itself; it can be kept as a bookmark
+    by_department.get_by_role("button", name="Choose Algebra").click()
+    expect(card.locator(".report-card-value")).to_have_text("1")
+    expect(by_department.get_by_role("button", name="Choose Geometry")).to_be_visible()
+    page.get_by_role("button", name="Save as a bookmark").click()
+    page.get_by_label("Bookmark name").fill("Just Algebra")
+    page.get_by_role("button", name="Add bookmark").click()
+    page.get_by_role("button", name="Clear all").click()
+    expect(card.locator(".report-card-value")).to_have_text("4")
+    page.get_by_label("Bookmarks").select_option(label="Just Algebra")
+    expect(card.locator(".report-card-value")).to_have_text("1")
+
+    # Going down to its people, and up again; or to the department's page, with the choice carried over
+    page.get_by_role("button", name="Show by person").click()
+    expect(visual(page, "Median score by person").get_by_role("button", name="Choose Keti Algebra")).to_be_visible()
+    page.get_by_role("button", name="Back up").click()
+    by_department.get_by_role("button", name="Choose Algebra").focus()
+    page.keyboard.press("Enter")
+    page.get_by_role("button", name="Open Department").click()
+    expect(visual(page, "People").locator(".report-card-value")).to_have_text("3")
+
+    # Saved, and still there; others see it once it's published, with their own people
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.locator(".report-state")).to_have_text("Saved. Only you see it.")
+    expect(visual(page, "People").locator(".report-card-value")).to_have_text("3")  # what was chosen stays
+    coordinator = google_sign_in(*ANA)
+    coordinator.goto("/admin/statistics")
+    expect(coordinator.get_by_label("Open a report").locator("option", has_text="Year in numbers")).to_have_count(0)
+    page.get_by_role("button", name="Publish", exact=True).click()
+    expect(page.locator(".report-state")).to_have_text("Published")
+    page.reload()
+    page.get_by_role("tab", name="Mine").click()
+    expect(visual(page, "150 points or more").locator(".report-card-value")).to_have_text("4")
+
+    coordinator.reload()
+    picker = coordinator.get_by_label("Open a report")
+    picker.select_option(label=picker.locator("option", has_text="Year in numbers").text_content())
+    expect(visual(coordinator, "People").locator(".report-card-value")).to_have_text("3")
+    expect(coordinator.get_by_role("button", name="Edit", exact=True)).to_have_count(0)
+    # Their own copy is theirs to change
+    coordinator.get_by_role("button", name="Make my own copy").click()
+    coordinator.get_by_role("button", name="Save", exact=True).click()
+    expect(coordinator.locator(".report-state")).to_have_text("Saved. Only you see it.")
+    coordinator.get_by_role("button", name="Delete this report").click()
+    coordinator.get_by_role("button", name="Delete report").click()
+
+    # Excel: a sheet per page; PDF: every page, caught here instead of the print dialog
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Excel", exact=True).click()
+    saved = tmp_path / "year.xlsx"
+    download.value.save_as(saved)
+    sheets = read_xlsx(saved)
+    assert list(sheets) == ["About", "1. University", "2. Faculty", "3. Department", "4. Person", "5. Mine"]
+    assert ["150 points or more", "4"] in sheets["5. Mine"]
+    page.evaluate("""() => { window.__printed = []; window.print = () => {
+        window.__printed.push(document.querySelector('.stats-report')?.innerText ?? '') } }""")
+    page.get_by_role("button", name="PDF", exact=True).click()
+    page.wait_for_function("() => window.__printed.length === 1")
+    printed = page.evaluate("() => window.__printed[0]")
+    assert "Year in numbers" in printed and "150 points or more" in printed and "Working it out" not in printed
+    page.evaluate("() => window.dispatchEvent(new Event('afterprint'))")
+
+    # Leaving with unsaved changes asks first
+    page.get_by_role("button", name="Edit", exact=True).click()
+    page.get_by_label("Report name").fill("Another name")
+    page.locator(".dashboard-sidebar").get_by_role("button", name="Dashboard").click()
+    expect(page.get_by_role("alertdialog")).to_contain_text("Leave without saving?")
+    page.get_by_role("button", name="Leave", exact=True).click()
+    page.wait_for_url(f"{APP_URL}/home")
+    page.goto("/admin/statistics")
+    for name in ("Year in numbers (published)", "Faculty review (published)"):
+        page.get_by_label("Open a report").select_option(label=name)
+        page.get_by_role("button", name="Delete this report").click()
+        page.get_by_role("button", name="Delete report").click()
+        expect(page.get_by_text("Your report is empty")).to_be_visible()

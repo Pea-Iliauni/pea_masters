@@ -49,3 +49,9 @@
 .chart-arrow { stroke: var(--foreground); stroke-width: 1.5; }
 .chart-mini-title { fill: var(--color-neutral-700); font-size: 10px; font-weight: 500; }
 .chart-frame { fill: none; stroke: var(--border); }
+
+/* Groups that can be chosen, and the ones that aren't while another is */
+.chart-pick { cursor: pointer; pointer-events: bounding-box; outline: none; }
+.chart-pick:hover .chart-label { text-decoration: underline; }
+.chart-pick:focus-visible .chart-label { fill: var(--ring); font-weight: 700; text-decoration: underline; }
+.chart-dimmed { opacity: .35; }

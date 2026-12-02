@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useState, type ComponentType } from "react"
 import { Navigate, Route, Routes, useLocation } from "react-router"
 import { RequireAuth } from "./components/RequireAuth"
 import { RequireStaff } from "./components/RequireStaff"
-import { StatisticsPage } from "./Pages/Statistics/StatisticsPage"
 import { LoginPage } from "./Pages/Login/LoginPage"
 import { QualificationsProvider } from "./Pages/Profile/qualifications/QualificationsProvider"
 
@@ -27,6 +26,7 @@ const EvaluationFormsPage = page(() => import("./Pages/EvaluationForms/Evaluatio
 const FormEditorPage = page(() => import("./Pages/EvaluationForms/FormEditorPage"), "FormEditorPage")
 const SendEvaluationsPage = page(() => import("./Pages/Evaluations/SendEvaluationsPage"), "SendEvaluationsPage")
 const ReviewEvaluationPage = page(() => import("./Pages/Evaluations/ReviewEvaluationPage"), "ReviewEvaluationPage")
+const StatisticsPage = page(() => import("./Pages/Statistics/StatisticsPage"), "StatisticsPage")
 const PrivacyPage = page(() => import("./Pages/Privacy/PrivacyPage"), "PrivacyPage")
 
 /** People used to be under Administration; old links (and bookmarks) still work */

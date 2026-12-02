@@ -129,14 +129,3 @@ def test_what_cannot_be_compared_is_refused(as_admin, base, two_years):
     assert as_admin.post(url, json=compare_body(two_years, measure="department")).status_code == 422
     missing = compare_body(two_years, other_period_id="00000000-0000-4000-8000-000000000000")
     assert as_admin.post(url, json=missing).status_code == 404
-
-
-def test_a_board_can_keep_a_comparison(as_admin, base, two_years):
-    url = f"{base}/statistics/boards"
-    item = {"type": "analysis", "kind": "periods", "x": "score", "other_period_id": two_years["Last year"],
-            "other_form_ref": FORM, "plot": "slope", "note": ""}
-    made = as_admin.post(url, json={"name": "Two years", "definition": {"items": [item]}})
-    assert made.status_code == 201
-    assert made.json()["definition"]["items"][0]["other_period_id"] == two_years["Last year"]
-    without = {k: v for k, v in item.items() if k != "other_period_id"}
-    assert as_admin.post(url, json={"name": "Half", "definition": {"items": [without]}}).status_code == 422

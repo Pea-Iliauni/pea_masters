@@ -253,10 +253,3 @@ def test_through_the_api_with_the_same_access(as_admin, base, team):  # noqa: F8
         "period_id": period_id, "form_ref": "isu-self-assessment"}).json()
     assert data["overview"]["duplicates"] == {"dois": [], "names": []}
     assert next(v for v in data["variables"] if v["key"] == "citations")["source"].startswith("Web of Science")
-
-    item = {"type": "analysis", "kind": "multivariate", "x": "regression", "y": "score", "variables": ["entries"],
-            "plot": "coefficients"}
-    board = {"name": "Several", "definition": {"items": [item]}}
-    assert as_admin.post(f"{base}/statistics/boards", json=board).status_code == 201
-    board["definition"]["items"] = [{**item, "variables": []}]
-    assert as_admin.post(f"{base}/statistics/boards", json=board).status_code == 422

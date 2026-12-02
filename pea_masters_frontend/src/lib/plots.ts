@@ -2,7 +2,7 @@
  * Which plots suit which values in Statistics, and the small sums behind them. A number can be cut into bands, so
  * numbers can also be drawn the way categories are: that's what makes every sensible plot available for every pair.
  */
-import type { Box, Point, Variable } from "./statistics"
+import type { AnalysisSource, Box, Point, Variable } from "./statistics"
 
 export type Plot =
   | "histogram" | "density" | "box" | "violin" | "strip" | "cumulative" | "qq" | "bars" | "shares" | "scatter" | "line"
@@ -32,6 +32,19 @@ export function plotsFor(x?: Pick<Variable, "kind">, y?: Pick<Variable, "kind">)
   if (x.kind === "number" && y.kind === "number") return ["scatter", "line", "box", "violin", "means", "medians", "heatmap"]
   if (x.kind === "category" && y.kind === "category") return ["heatmap", "grouped", "stacked", "shares"]
   return ["box", "violin", "strip", "means", "medians", "heatmap", "stacked", "shares"]
+}
+
+/** A variable's kind, also when it's transformed ("log:citations") */
+export function variableKind(key: string, variables: Variable[]): Pick<Variable, "kind"> | undefined {
+  if (key.startsWith("band:") || key.startsWith("cross:")) return { kind: "category" }
+  return key.startsWith("log:") || key.startsWith("z:") ? { kind: "number" } : variables.find(v => v.key === key)
+}
+
+/** The plots an analysis can be drawn with */
+export function plotsOf(source: AnalysisSource, variables: Variable[]): Plot[] {
+  if (source.kind === "periods") return PERIOD_PLOTS
+  if (source.kind === "multivariate") return METHOD_PLOTS[source.x] ?? []
+  return plotsFor(variableKind(source.x, variables), source.kind === "bivariate" && source.y ? variableKind(source.y, variables) : undefined)
 }
 
 export type Group = { label: string; n: number; values: number[]; mean: number; median: number; box: Box }
