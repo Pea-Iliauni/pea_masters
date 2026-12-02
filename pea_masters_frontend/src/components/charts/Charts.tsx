@@ -3,80 +3,11 @@
  * follow every theme and palette. Each chart says what it shows in its label (screen readers) and has its numbers in
  * a table under "Show the numbers".
  */
-import { useEffect, useRef, useState, type ReactNode } from "react"
 import type { Bin, Box, Point } from "@/lib/statistics"
 import { fmt } from "@/lib/statistics"
+import { Figure, Marker, XAxis, YAxis } from "./parts"
+import { fit, M, scale, ticks } from "./scales"
 import "./Charts.css"
-
-const M = { top: 18, right: 16, bottom: 40, left: 52 } // top: room for a marker's label above the plot
-
-function ticks(min: number, max: number, count = 5): number[] {
-  if (min === max) return [min]
-  const step = 10 ** Math.floor(Math.log10((max - min) / count))
-  const nice = [1, 2, 5, 10].map(f => f * step).find(s => (max - min) / s <= count) ?? step * 10
-  const out: number[] = []
-  for (let v = Math.ceil(min / nice) * nice; v <= max + 1e-9; v += nice) out.push(Number(v.toFixed(10)))
-  return out
-}
-
-const scale = (d0: number, d1: number, r0: number, r1: number) => (v: number) =>
-  d1 === d0 ? (r0 + r1) / 2 : r0 + ((v - d0) / (d1 - d0)) * (r1 - r0)
-
-/** Charts are drawn at the width they're shown at (not stretched), so their text stays the same size everywhere */
-function useWidth(): [React.RefObject<HTMLElement | null>, number] {
-  const ref = useRef<HTMLElement>(null)
-  const [width, setWidth] = useState(640)
-  useEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(280, Math.round(entry.contentRect.width))))
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, width]
-}
-
-function Figure({ label, caption, numbers, children, height }: { label: string; caption?: string; numbers?: ReactNode; children: (width: number) => ReactNode; height: number }) {
-  const [ref, W] = useWidth()
-  return (
-    <figure className="chart" ref={ref as React.RefObject<HTMLElement>}>
-      <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height} role="img" aria-label={label}>{children(W)}</svg>
-      {caption && <figcaption>{caption}</figcaption>}
-      {numbers && <details className="chart-numbers"><summary>Show the numbers</summary>{numbers}</details>}
-    </figure>
-  )
-}
-
-function XAxis({ x, values, y, label, W }: { x: (v: number) => number; values: number[]; y: number; label?: string; W: number }) {
-  return (
-    <g className="chart-axis">
-      <line x1={M.left} x2={W - M.right} y1={y} y2={y} />
-      {values.map(v => <g key={v}><line x1={x(v)} x2={x(v)} y1={y} y2={y + 4} /><text x={x(v)} y={y + 16} textAnchor="middle">{fmt(v)}</text></g>)}
-      {label && <text className="chart-axis-title" x={(M.left + W - M.right) / 2} y={y + 33} textAnchor="middle">{label}</text>}
-    </g>
-  )
-}
-
-function YAxis({ y, values, label, height, W }: { y: (v: number) => number; values: number[]; label?: string; height: number; W: number }) {
-  return (
-    <g className="chart-axis">
-      {values.map(v => <g key={v}><line className="chart-grid" x1={M.left} x2={W - M.right} y1={y(v)} y2={y(v)} /><text x={M.left - 6} y={y(v) + 4} textAnchor="end">{fmt(v)}</text></g>)}
-      {label && <text className="chart-axis-title" transform={`translate(14 ${(M.top + height - M.bottom) / 2}) rotate(-90)`} textAnchor="middle">{label}</text>}
-    </g>
-  )
-}
-
-function Marker({ x, top, bottom, label, W }: { x: number; top: number; bottom: number; label: string; W: number }) {
-  const left = x > W - 110 // near the right edge: the label goes on the left of the line
-  // Above the plot area, so it never sits on a bar
-  return <g className="chart-marker"><line x1={x} x2={x} y1={top} y2={bottom} /><text x={left ? x - 4 : x + 4} y={top - 3} textAnchor={left ? "end" : "start"}>{label}</text></g>
-}
-
-/** Shortens a label to fit a column of this many pixels (about 6.5 px a character at 11 px) */
-const fit = (text: string, pixels: number) => {
-  const most = Math.max(6, Math.floor(pixels / 6.5))
-  return text.length > most ? `${text.slice(0, most - 1)}…` : text
-}
 
 /** Counts per band of values, the density curve over it, and the form's minimum when there is one */
 export function Histogram({ bins, density, minimum, xLabel, label }: { bins: Bin[]; density?: Point[]; minimum?: number | null; xLabel: string; label: string }) {

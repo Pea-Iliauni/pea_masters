@@ -30,6 +30,7 @@ export type Univariate = {
   range?: number; q1?: number; q3?: number; iqr?: number; cv?: number | null; skewness?: number | null
   kurtosis?: number | null; shape?: string
   normality?: { test: string; statistic: number; p: number; normal: boolean; verdict: string }
+  points?: { name: string; value: number }[]
   box?: Box; histogram?: Bin[]; qq?: Point[]; density?: Point[]
   outliers?: { name: string; value: number; rule: string }[]
 }
@@ -48,7 +49,7 @@ export type Correlation = {
 
 export type GroupStats = { label: string; n: number; mean: number; median: number; sd: number | null; box: Box; values: number[] }
 export type Comparison = {
-  kind: "category-number"; n: number; groups: GroupStats[]; warnings: string[]
+  kind: "category-number"; group: string; value: string; n: number; groups: GroupStats[]; warnings: string[]
   tests?: Test[]; effect?: Effect; verdict?: string
 }
 
@@ -57,7 +58,19 @@ export type Crosstab = {
   row_percent?: number[][]; tests?: Test[]; effect?: Effect; verdict?: string
 }
 
-export type Analysis = (Univariate | Frequencies | Correlation | Comparison | Crosstab) & {
+/** The same people in two periods (app/statistics_periods.py): "before" is always the earlier one */
+export type PeriodComparison = {
+  kind: "periods"; n: number; warnings: string[]; before: EvaluationPeriod; now: EvaluationPeriod
+  people: { id: string; name: string; department: string; faculty: string; before: number; now: number; change: number }[]
+  both: number; only_before: number; only_now: number; rose: number; fell: number; same: number
+  boxes: { label: string; n: number; box: Box }[]
+  by: string | null; groups: { label: string; n: number; before: number; now: number; change: number }[]
+  measures: { key: string; label: string; n: number; before: number | null; now: number | null; change: number | null; p: number | null; p_corrected: number | null; all_before: number | null; all_before_n: number; all_now: number | null; all_now_n: number }[]
+  meets: { n: number; before: number; now: number; gained: number; lost: number; p: number | null } | null
+  tests: Test[]; effect: Effect | null; verdict: string
+}
+
+export type Analysis = (Univariate | Frequencies | Correlation | Comparison | Crosstab | PeriodComparison) & {
   x: string; y: string | null; x_label: string; y_label: string | null
 }
 
@@ -99,7 +112,11 @@ export type DatasetOut = {
 /** One thing in a board (and its report), in order: an overview section, or an analysis worked out again when opened */
 export type BoardItem =
   | { type: "section"; section: string; note: string }
-  | { type: "analysis"; kind: "univariate" | "bivariate"; x: string; y: string | null; plot: string; note: string }
+  | { type: "analysis"; kind: AnalysisKind; x: string; y: string | null; other_period_id?: string | null; other_form_ref?: string | null; plot: string; note: string }
+
+export type AnalysisKind = "univariate" | "bivariate" | "periods"
+/** What an analysis is worked out from; the plot only changes how it's drawn */
+export type AnalysisSource = { kind: AnalysisKind; x: string; y: string | null; other_period_id?: string | null; other_form_ref?: string | null }
 
 /** What a board keeps: the setup, never figures (app/statistics_boards.py) */
 export type BoardDefinition = {
@@ -116,8 +133,9 @@ export const statisticsApi = {
   sets: (orgId: string) => api<SetChoice[]>(`${base(orgId)}/sets`),
   dashboard: (orgId: string, set: EvaluationSet, level: Level, personId?: string) =>
     api<Dashboard>(`${base(orgId)}/dashboard`, { method: "POST", body: { ...set, level, person_id: personId ?? null } }),
-  analyze: (orgId: string, set: EvaluationSet, kind: "univariate" | "bivariate", x: string, y?: string) =>
-    api<Analysis>(`${base(orgId)}/analyze`, { method: "POST", body: { ...set, kind, x, y: y ?? null } }),
+  analyze: (orgId: string, set: EvaluationSet, level: Level, source: AnalysisSource) => source.kind === "periods"
+    ? api<Analysis>(`${base(orgId)}/compare`, { method: "POST", body: { ...set, level, measure: source.x, other_period_id: source.other_period_id, other_form_ref: source.other_form_ref } })
+    : api<Analysis>(`${base(orgId)}/analyze`, { method: "POST", body: { ...set, kind: source.kind, x: source.x, y: source.y } }),
   /** Tells the server a report was downloaded (the browser makes the file), for the audit log */
   reportDownloaded: (orgId: string, set: EvaluationSet, level: Level, format: "pdf" | "excel", sections: string[], analyses: number) =>
     api<null>(`${base(orgId)}/report`, { method: "POST", body: { ...set, level, format, sections, analyses } }),

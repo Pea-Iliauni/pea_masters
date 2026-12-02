@@ -4,7 +4,7 @@
  * (The PDF is the same report printed: Pages/Statistics/StatisticsReport.tsx.)
  */
 import type { Cell } from "write-excel-file/browser"
-import type { Analysis, Comparison, Crosstab, Dashboard, Frequencies, Univariate } from "./statistics"
+import type { Analysis, Comparison, Crosstab, Dashboard, Frequencies, PeriodComparison, Univariate } from "./statistics"
 
 type Row = Cell[]
 const bold = (value: string): Cell => ({ value, fontWeight: "bold" })
@@ -36,6 +36,7 @@ const NOTES = [
   "Median: the middle value. IQR: the middle half of the values (Q1 to Q3). SD: standard deviation. Skewness above 0: a long tail of high values.",
   "Outliers are flagged by Tukey's rule (beyond 1.5 IQR) or |z| > 3, and never removed.",
   "Tests: Welch's t-test or Mann–Whitney (two groups), ANOVA or Kruskal–Wallis (more), chosen by whether the values look normal; chi-square or Fisher's exact test for two categories. p < 0.05 is read as unlikely to be chance.",
+  "Comparing periods: the same people before and now (paired t-test or Wilcoxon). Corrected p values allow for testing many values at once (Holm).",
   "Effect sizes (Cohen's d, η², Cramér's V) say how large a difference is; with small groups, a large effect can still be chance.",
   "A relationship between two values isn't a cause.",
   "Contains personal data from PEA. Keep it where only the people who need it can open it, and delete it when it's no longer needed.",
@@ -102,7 +103,22 @@ function sectionSheet(id: string, board: Dashboard): Row[] {
 }
 
 export function analysisTitle(analysis: Analysis) {
+  if (analysis.kind === "periods") return `${analysis.x_label}: ${analysis.before.name} and ${analysis.now.name}`
   return analysis.y_label ? `${analysis.x_label} and ${analysis.y_label}` : analysis.x_label
+}
+
+function periodRows(c: PeriodComparison): Row[] {
+  return [
+    ["Before", c.before.name], ["Now", c.now.name], ["People in both", c.both], ["Only before", c.only_before], ["Only now", c.only_now],
+    ["With this value in both", c.n], ["Rose", c.rose], ["Fell", c.fell], ["Same", c.same], [null],
+    ...testRows({ ...c, effect: c.effect ?? undefined }), [null],
+    ...(c.meets ? [["Meet the total minimum before (%)", c.meets.before], ["Meet the total minimum now (%)", c.meets.now], ["Newly meet it", c.meets.gained], ["No longer meet it", c.meets.lost], ["McNemar p", num(c.meets.p)], [null]] as Row[] : []),
+    ...(c.groups.length ? [[bold("Group"), bold("People"), bold("Median before"), bold("Median now"), bold("Average change")], ...c.groups.map((g): Row => [g.label, g.n, g.before, g.now, g.change]), [null]] : []),
+    [bold("Value"), bold("People in both"), bold("Median before"), bold("Median now"), bold("Average change"), bold("p"), bold("p corrected"), bold("Median before (everyone)"), bold("Median now (everyone)")],
+    ...c.measures.map((m): Row => [m.label, m.n, num(m.before), num(m.now), num(m.change), num(m.p), num(m.p_corrected), num(m.all_before), num(m.all_now)]), [null],
+    [bold("Person"), bold("Department"), bold("Before"), bold("Now"), bold("Change")],
+    ...c.people.map((p): Row => [p.name, p.department, p.before, p.now, p.change]),
+  ]
 }
 
 function analysisSheet(analysis: Analysis): Row[] {
@@ -129,6 +145,8 @@ function analysisSheet(analysis: Analysis): Row[] {
         [null], [bold("Person"), bold(c.x_label), bold(c.y_label ?? "")], ...c.points.map((p): Row => [p.label ?? "", p.x, p.y]),
         ...c.warnings.map((w): Row => ["Warning", w])]
     }
+    case "periods":
+      return [...head, ...periodRows(analysis)]
     case "category-number":
       return [...head, ...groupRows(analysis as Comparison), [null], ...testRows(analysis as Comparison)]
     default: {
