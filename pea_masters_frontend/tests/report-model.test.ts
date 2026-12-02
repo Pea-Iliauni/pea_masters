@@ -51,6 +51,8 @@ describe("measures", () => {
     const library = measureLibrary([...variables, variable("meets:research/1", "category")])
     expect(library.some(m => m.id === "median_score")).toBe(true)
     expect(library.some(m => m.id === "citations")).toBe(false)
+    // Per person, so an article by two colleagues isn't counted twice
+    expect(measureLibrary([variable("wos_documents", "number")]).find(m => m.id === "wos_documents")?.agg).toBe("median")
     expect(library.every(m => /^[A-Za-z0-9_-]{1,40}$/.test(m.id))).toBe(true)
   })
 })

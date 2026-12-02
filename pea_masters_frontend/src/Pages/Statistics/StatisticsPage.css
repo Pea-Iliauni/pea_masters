@@ -57,6 +57,8 @@
 .stats-include input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
 
 .stats-report-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.stats-wos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; }
+.stats-wos > div { flex: 1 1 280px; }
 .stats-notice { min-height: 20px; font-size: 13px; line-height: 20px; color: var(--muted-foreground); }
 .report-picker { width: auto; max-width: 100%; }
 .stats-note { margin: 8px 0 0; font-size: 14px; line-height: 20px; color: var(--foreground); white-space: pre-wrap; border-left: 3px solid var(--primary); padding-left: 10px; }

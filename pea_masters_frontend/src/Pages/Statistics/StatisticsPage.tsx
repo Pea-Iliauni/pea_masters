@@ -23,6 +23,7 @@ import { useReportDraft, type ReportDraft, type SetFields } from "./report-draft
 import { AnalysisResult } from "./Results"
 import { Kpi, Section, TableWrap } from "./Sections"
 import { SeveralForm } from "./SeveralVariables"
+import { WebOfScience } from "./WebOfScience"
 import { sectionsOf } from "./level-sections"
 import "@/components/forms/forms.css"
 import "./StatisticsPage.css"
@@ -59,6 +60,7 @@ export function StatisticsPage() {
   const [departmentId, setDepartmentId] = useState("")
   const [personId, setPersonId] = useState("")
   const [tab, setTab] = useState<Tab>("overview")
+  const [wos, setWos] = useState({ round: 0, note: "" }) // new Web of Science numbers: everything's worked out anew
   // The report being made (report-draft.ts), and the saved ones
   const draft = useReportDraft()
   const [reports, setReports] = useState<ReportBrief[]>([])
@@ -229,9 +231,9 @@ export function StatisticsPage() {
                 )}
               </section>
 
-              <StatisticsBody key={JSON.stringify([org!.id, evaluationSet, shownLevel, personId])} orgId={org!.id} set={evaluationSet}
+              <StatisticsBody key={JSON.stringify([org!.id, evaluationSet, shownLevel, personId, wos.round])} orgId={org!.id} set={evaluationSet}
                 level={shownLevel} levelName={levelName} personId={personId} onPerson={setPersonId}
-                periodName={choice.period.name} formName={form.name.en} sets={sets!} tab={tab} onTab={setTab}
+                periodName={choice.period.name} formName={form.name.en} sets={sets!} tab={tab} onTab={value => { setTab(value); setWos(w => ({ ...w, note: "" })) }} wosNote={wos.note} onWos={note => setWos(w => ({ round: w.round + 1, note }))}
                 draft={draft} fields={fields} dirty={dirty} onReports={keepReport} onDeleted={id => {
                   setReports(current => current.filter(r => r.id !== id))
                   draft.fresh()
@@ -253,9 +255,10 @@ const analysisKey = (item: AnalysisSource) => JSON.stringify(
     ...(item.kind === "multivariate" ? [item.variables ?? [], item.clusters ?? null, item.impute ?? false] : [])])
 
 /** The figures for one evaluation set and level; remounted (fresh state) whenever either changes */
-function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, periodName, formName, sets, tab, onTab, draft, fields, dirty, onReports, onDeleted }: {
+function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, periodName, formName, sets, tab, onTab, wosNote, onWos, draft, fields, dirty, onReports, onDeleted }: {
   orgId: string; set: EvaluationSet; level: Level; levelName: string; personId: string; onPerson: (id: string) => void
   periodName: string; formName: string; sets: SetChoice[]; tab: Tab; onTab: (tab: Tab) => void
+  wosNote: string; onWos: (note: string) => void
   draft: ReportDraft; fields: SetFields; dirty: boolean; onReports: (report: Report) => void; onDeleted: (id: string) => void
 }) {
   const [board, setBoard] = useState<Dashboard | null>(null)
@@ -349,6 +352,7 @@ function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, peri
         ))}
       </div>
       <p className="stats-notice" role="status" hidden={tab === "report"}>{notice && tab !== "report" && <>{notice} <button type="button" className="text-action" onClick={() => { setNotice(""); onTab("report") }}>Open the report</button></>}</p>
+      {tab !== "overview" && <WebOfScience orgId={orgId} set={set} status={board.web_of_science} note={wosNote} onDone={onWos} />}
       {tab === "overview" && (level === "person" && (!personId || !board.person)
         ? <p className="stats-muted">Choose a person to compare them with their department and everyone you can see.</p>
         : <div className="stats-grid">{sections.map(id => <Section key={id} id={id} board={board} levelName={levelName} report={sectionButton(id)} />)}</div>)}
@@ -537,6 +541,7 @@ function ComparePeriods({ orgId, set, level, variables, sets, personId, ...repor
           )}
           <VariableSelect id="stats-measure" label="Value to compare" variables={variables.filter(v => v.kind === "number")} value={measure} onChange={key => { setMeasure(key); setResult(null) }} />
         </div>
+        {measure.startsWith("wos_") && <p className="field-hint">Get the Web of Science numbers for both periods first: choose each one above. Older documents have had more time to be cited, so citations usually fall in the later period.</p>}
         <div><Button className="dashboard-button" disabled={running} onClick={() => void run()}><Play />{running ? "Working it out…" : "Compare"}</Button></div>
         {error && <p className="form-error-summary" role="alert">{error}</p>}
       </section>
@@ -590,7 +595,7 @@ function DataView({ data, error, levelName }: { data: DatasetOut | null; error: 
         {o.missing_by_department.filter(m => m.uneven).map(m => (
           <p key={m.key} className="stats-warnings">{m.label} is missing more in some departments ({m.cells.filter(c => c.missing).map(c => `${c.department} ${c.missing} of ${c.people}`).join(", ")}): comparing departments on it may be unfair.</p>
         ))}
-        <p className="stats-muted">A form not submitted yet has no scores, and a final score exists only once a form is approved: missing, not zero.</p>
+        <p className="stats-muted">A form not submitted yet has no scores, and a final score exists only once a form is approved. Web of Science numbers exist only for people who were checked, which needs a ResearcherID or ORCID. All of these are missing, not zero.</p>
       </section>
       <section className="dashboard-card" aria-labelledby="groups-size-heading">
         <h2 id="groups-size-heading" className="stats-card-title">Group sizes</h2>

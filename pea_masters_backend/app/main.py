@@ -26,6 +26,7 @@ from app import (
     statistics_multi,
     statistics_periods,
     statistics_reports,
+    statistics_wos,
     units,
     wos,
 )
@@ -79,6 +80,7 @@ app.include_router(statistics.router)
 app.include_router(statistics_reports.router)
 app.include_router(statistics_multi.router)
 app.include_router(statistics_periods.router)
+app.include_router(statistics_wos.router)
 app.include_router(notifications.router)
 app.include_router(research_outputs.router)
 app.include_router(wos.router)

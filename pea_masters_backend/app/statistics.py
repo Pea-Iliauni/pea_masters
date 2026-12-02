@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 from app import audit
 from app.auth.sessions import client_ip
 from app.authz import Action, Actor, authorize, get_actor, get_organization
+from app.config import settings
 from app.db import get_db
 from app.errors import problem
 from app.evaluation_reviews import sent_entries
@@ -40,9 +41,11 @@ from app.models import (
     OrganizationMembership,
     OrganizationUnit,
     Position,
+    Profile,
     ResearchOutput,
 )
 from app.sent_evaluations import active_evaluations, counted_people, name_of, scores_of, still_counts
+from app.wos import author_query, saved_totals
 
 router = APIRouter(prefix="/api/v1/orgs/{org_id}/statistics", tags=["statistics"])
 
@@ -77,6 +80,8 @@ SOURCES = {
     "days_early": "recorded by PEA", "status": "recorded by PEA",
     "wos_indexed": "Web of Science, only for entries that were checked",
     "citations": "Web of Science, only for entries that were checked",
+    **dict.fromkeys(("wos_documents", "wos_citations", "wos_h_index"),
+                    "Web of Science, found by the ResearcherID or ORCID on the researcher's profile"),
     "faculty": "university records", "department": "university records", "position": "university records",
 }  # everything else comes from the coordinator's review
 
@@ -92,6 +97,8 @@ class Dataset:
     rows: list[dict[str, Any]]  # person_id, name, email, then the variables
     entries: list[dict[str, Any]]  # every sent entry with its person: item-level views
     names_ka: dict[str, str] = field(default_factory=dict)  # English name -> Georgian: units, positions, the form
+    # person_id -> their Web of Science search (None: no ResearcherID or ORCID) and when it was last made
+    wos: dict[str, tuple[str | None, datetime | None]] = field(default_factory=dict)
 
 
 STATUS_ORDER = ["Not submitted yet", "Waiting for review", "Being updated", "Returned", "Approved"]
@@ -144,6 +151,13 @@ def build_dataset(db: Session, org_id: uuid.UUID, actor: Actor, role: str, body:
                                                                                 period.publication_to))
         .group_by(ResearchOutput.user_id)).all()) if sent else {}
 
+    # Web of Science: only what's saved already; app/statistics_wos.py asks for the rest
+    searches = {user_id: author_query(dict(identifiers or {}), period.publication_from, period.publication_to)
+                for user_id, identifiers in db.execute(select(Profile.user_id, Profile.identifiers).where(
+                    Profile.user_id.in_(list(sent))))} if sent else {}
+    totals = saved_totals(db, [q for q in searches.values() if q])
+    wos: dict[str, tuple[str | None, datetime | None]] = {}
+
     # The form as sent (custom forms can change between sends: parts are joined by id)
     parts: dict[str, dict[str, Any]] = {}
     items: dict[str, dict[str, Any]] = {}
@@ -186,6 +200,13 @@ def build_dataset(db: Session, org_id: uuid.UUID, actor: Actor, role: str, body:
                  note="Web of Science citations at the time of the check"),
         Variable(key="outputs", label="Research outputs in the publication years", kind="number", group="Research",
                  note="Publications, datasets and software on the profile"),
+        Variable(key="wos_documents", label="Web of Science documents", kind="number", group="Research",
+                 note="Published in the period's publication years. Missing for people not checked yet, or without a "
+                      "ResearcherID or ORCID"),
+        Variable(key="wos_citations", label="Web of Science citations", kind="number", group="Research",
+                 note="Of the documents from the publication years, up to the day they were checked"),
+        Variable(key="wos_h_index", label="Web of Science h-index", kind="number", group="Research",
+                 note="Of the documents from the publication years only, so it's lower than for a whole career"),
         Variable(key="faculty", label="Faculty", kind="category", group="Person"),
         Variable(key="department", label="Department", kind="category", group="Person"),
         Variable(key="position", label="Academic position", kind="category", group="Person"),
@@ -222,6 +243,12 @@ def build_dataset(db: Session, org_id: uuid.UUID, actor: Actor, role: str, body:
             "status": status_of(evaluation), "final_score": _num(evaluation.final_score),
             "outputs": outputs.get(person.id, 0),
         }
+        query = searches.get(person.id)
+        metrics, checked_at = totals.get(query, (None, None)) if query else (None, None)
+        wos[row["person_id"]] = (query, checked_at)
+        if metrics:
+            row.update(wos_documents=metrics.documents, wos_citations=metrics.times_cited,
+                       wos_h_index=metrics.h_index)
         if evaluation.submitted_at is not None:
             entries = sent_entries(evaluation)
             approved, part_scores = scores_of(evaluation.form_structure, entries, {"approved"})
@@ -250,7 +277,7 @@ def build_dataset(db: Session, org_id: uuid.UUID, actor: Actor, role: str, body:
                                    "status": "submitted" if entry["status"] == "draft" else entry["status"]})
         rows.append(row)
     return Dataset(period=period, form_name=form_name, total_minimum=total_minimum, parts=list(parts.values()),
-                   items=items, variables=variables, rows=rows, entries=entry_rows, names_ka=names_ka)
+                   items=items, variables=variables, rows=rows, entries=entry_rows, names_ka=names_ka, wos=wos)
 
 
 DOI = re.compile(r"10\.\d{4,9}/[^\s\"<>]+", re.IGNORECASE)
@@ -656,6 +683,22 @@ def dashboard(dataset: Dataset, level: str, person_id: str | None) -> dict[str, 
     return out
 
 
+class WosStatus(BaseModel):
+    """How much of the Web of Science numbers is there"""
+    available: bool
+    people: int
+    searchable: int  # with a ResearcherID or ORCID
+    checked: int
+    oldest: datetime | None
+
+
+def wos_status(data: Dataset) -> WosStatus:
+    when = [checked_at for _, checked_at in data.wos.values() if checked_at]
+    return WosStatus(available=bool(settings.clarivate_api_key), people=len(data.rows),
+                     searchable=sum(1 for query, _ in data.wos.values() if query),
+                     checked=len(when), oldest=min(when, default=None))
+
+
 # ---------- endpoints ----------
 
 def allowed(db: Session, actor: Actor, org_id: uuid.UUID) -> str:
@@ -789,6 +832,7 @@ def dashboard_endpoint(org_id: uuid.UUID, body: DashboardIn, actor: Actor = Depe
     role = allowed(db, actor, org_id)
     data = build_dataset(db, org_id, actor, role, body)
     return {"period": to_out(data.period), "form_name": data.form_name, "variables": data.variables,
+            "web_of_science": wos_status(data),
             **dashboard(data, body.level, str(body.person_id) if body.person_id else None)}
 
 

@@ -13,7 +13,8 @@ from typing import Any
 import httpx
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import cast, func, select
+from sqlalchemy.dialects.postgresql import JSONPATH, insert
 from sqlalchemy.orm import Session
 
 from app.auth.sessions import current_user
@@ -249,6 +250,21 @@ def author_records(db: Session, query: str) -> tuple[int, list[dict[str, Any]], 
 def times_cited(record: dict[str, Any]) -> int:
     count = next((c.get("count") for c in record.get("citations") or [] if c.get("db") == "WOS"), 0)
     return count if isinstance(count, int) else 0
+
+
+def saved_totals(db: Session, queries: list[str]) -> dict[str, tuple[WosMetrics, datetime]]:
+    """What the searches already saved add up to, however old, without asking Clarivate. The records themselves stay
+    in the database: only the citation counts are read."""
+    counts = func.jsonb_path_query_array(
+        WosAuthorSearch.hits, cast('$[*].citations[*] ? (@.db == "WOS").count', JSONPATH))
+    rows = db.execute(select(WosAuthorSearch.query, func.jsonb_array_length(WosAuthorSearch.hits), counts,
+                             WosAuthorSearch.fetched_at).where(WosAuthorSearch.query.in_(queries))).all()
+    out = {}
+    for query, documents, found, fetched_at in rows:
+        citations = [c for c in found if isinstance(c, int)]
+        out[query] = (WosMetrics(documents=documents, times_cited=sum(citations), h_index=h_index(citations)),
+                      fetched_at)
+    return out
 
 
 @router.get("/api/v1/wos/me/documents", response_model=AuthorDocuments)
