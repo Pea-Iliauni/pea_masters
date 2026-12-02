@@ -12,7 +12,7 @@ export type SetChoice = {
   forms: { form_ref: string; name: Localized; sent: number; submitted: number; approved: number }[]
 }
 
-export type Variable = { key: string; label: string; kind: "number" | "category"; group: string; note: string }
+export type Variable = { key: string; label: string; kind: "number" | "category"; group: string; note: string; source?: string }
 
 export type Row = { person_id: string; name: string; email: string } & Record<string, string | number | null | undefined>
 
@@ -70,7 +70,34 @@ export type PeriodComparison = {
   tests: Test[]; effect: Effect | null; verdict: string
 }
 
-export type Analysis = (Univariate | Frequencies | Correlation | Comparison | Crosstab | PeriodComparison) & {
+type Several = { n: number; left_out: number; filled: number; warnings: string[]; verdict: string }
+export type CorrelationMatrix = Several & {
+  kind: "multi-correlation"; variables: string[]; matrix: number[][]
+  pairs: { a: string; b: string; rho: number; pearson: number; p: number }[]; points: { name: string; values: number[] }[]
+}
+export type Regression = Several & {
+  kind: "multi-regression"; outcome: string; intercept: number; references: string[]
+  coefficients: { key: string; label: string; b: number; se: number; t: number; p: number; low: number; high: number; beta: number; vif: number | null }[]
+  r2: number; r2_adjusted: number; r2_predicted: number | null; f: number; p: number
+  influential: { name: string; cook: number; r2_without: number | null }[]; residuals: Point[]; qq: Point[]
+}
+export type TwoWayAnova = Several & {
+  kind: "multi-anova"; outcome: string; factors: string[]; rows: string[]; columns: string[]
+  effects: { label: string; ss: number | null; df: number; f: number | null; p: number | null; eta: number | null }[]
+  cells: { a: string; b: string; n: number; mean: number; sd: number | null }[]
+}
+export type Pca = Several & {
+  kind: "multi-pca"; variables: string[]; share: number[]; loadings: number[][]
+  points: { name: string; faculty: string; department: string; x: number; y: number }[]
+}
+export type Clusters = Several & {
+  kind: "multi-clusters"; variables: string[]; k: number; silhouette: number; tried: { k: number; silhouette: number }[]; share: number[]
+  groups: { label: string; n: number; means: number[]; z: number[]; people: string[]; departments: [string, number][] }[]
+  points: { name: string; group: string; department: string; x: number; y: number }[]
+}
+export type SeveralResult = CorrelationMatrix | Regression | TwoWayAnova | Pca | Clusters
+
+export type Analysis = (Univariate | Frequencies | Correlation | Comparison | Crosstab | PeriodComparison | SeveralResult) & {
   x: string; y: string | null; x_label: string; y_label: string | null
 }
 
@@ -105,6 +132,8 @@ export type DatasetOut = {
     rows: number; variables: number; numbers: number; categories: number
     missing: { key: string; label: string; kind: string; missing: number; percent: number | null }[]
     groups: { department: string; people: number; not_submitted: number; small: boolean }[]
+    missing_by_department: { key: string; label: string; cells: { department: string; people: number; missing: number }[]; p: number | null; uneven: boolean }[]
+    duplicates: { dois: { name: string; doi: string; times: number }[]; names: { name: string; email: string }[] }
   }
   generated_at: string
 }
@@ -112,11 +141,15 @@ export type DatasetOut = {
 /** One thing in a board (and its report), in order: an overview section, or an analysis worked out again when opened */
 export type BoardItem =
   | { type: "section"; section: string; note: string }
-  | { type: "analysis"; kind: AnalysisKind; x: string; y: string | null; other_period_id?: string | null; other_form_ref?: string | null; plot: string; note: string }
+  | ({ type: "analysis"; plot: string; note: string } & AnalysisSource)
 
-export type AnalysisKind = "univariate" | "bivariate" | "periods"
+export type AnalysisKind = "univariate" | "bivariate" | "periods" | "multivariate"
 /** What an analysis is worked out from; the plot only changes how it's drawn */
-export type AnalysisSource = { kind: AnalysisKind; x: string; y: string | null; other_period_id?: string | null; other_form_ref?: string | null }
+export type AnalysisSource = {
+  kind: AnalysisKind; x: string; y: string | null; other_period_id?: string | null; other_form_ref?: string | null
+  /** Several variables: x is the method and y what it explains */
+  variables?: string[]; clusters?: number | null; impute?: boolean
+}
 
 /** What a board keeps: the setup, never figures (app/statistics_boards.py) */
 export type BoardDefinition = {
@@ -135,7 +168,9 @@ export const statisticsApi = {
     api<Dashboard>(`${base(orgId)}/dashboard`, { method: "POST", body: { ...set, level, person_id: personId ?? null } }),
   analyze: (orgId: string, set: EvaluationSet, level: Level, source: AnalysisSource) => source.kind === "periods"
     ? api<Analysis>(`${base(orgId)}/compare`, { method: "POST", body: { ...set, level, measure: source.x, other_period_id: source.other_period_id, other_form_ref: source.other_form_ref } })
-    : api<Analysis>(`${base(orgId)}/analyze`, { method: "POST", body: { ...set, kind: source.kind, x: source.x, y: source.y } }),
+    : source.kind === "multivariate"
+      ? api<Analysis>(`${base(orgId)}/multivariate`, { method: "POST", body: { ...set, method: source.x, outcome: source.y, variables: source.variables, clusters: source.clusters ?? null, impute: source.impute ?? false } })
+      : api<Analysis>(`${base(orgId)}/analyze`, { method: "POST", body: { ...set, kind: source.kind, x: source.x, y: source.y } }),
   /** Tells the server a report was downloaded (the browser makes the file), for the audit log */
   reportDownloaded: (orgId: string, set: EvaluationSet, level: Level, format: "pdf" | "excel", sections: string[], analyses: number) =>
     api<null>(`${base(orgId)}/report`, { method: "POST", body: { ...set, level, format, sections, analyses } }),

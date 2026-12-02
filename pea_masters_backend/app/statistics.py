@@ -11,6 +11,7 @@ The statistics are computed here with NumPy and SciPy; the page only draws them.
 tests say in plain words what they found, with an effect size, and warn when a group is too small to rely on."""
 
 import math
+import re
 import uuid
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -64,6 +65,17 @@ class Variable(BaseModel):
     kind: Literal["number", "category"]
     group: str
     note: str = ""
+    source: str = ""  # where the value comes from: how far it can be trusted
+
+
+SOURCES = {
+    "claimed": "entered by the researcher", "entries": "entered by the researcher",
+    "outputs": "the researcher's profile",
+    "days_early": "recorded by PEA", "status": "recorded by PEA",
+    "wos_indexed": "Web of Science, only for entries that were checked",
+    "citations": "Web of Science, only for entries that were checked",
+    "faculty": "university records", "department": "university records", "position": "university records",
+}  # everything else comes from the coordinator's review
 
 
 @dataclass
@@ -172,6 +184,9 @@ def build_dataset(db: Session, org_id: uuid.UUID, actor: Actor, role: str, body:
                    group="Form") for pid, p in parts.items() if p.get("min") is not None],
     ]
 
+    for variable in variables:
+        variable.source = SOURCES.get(variable.key, "the coordinator's review")
+
     rows: list[dict[str, Any]] = []
     entry_rows: list[dict[str, Any]] = []
     for person in people:
@@ -217,11 +232,83 @@ def build_dataset(db: Session, org_id: uuid.UUID, actor: Actor, role: str, body:
                 if part.get("min") is not None:
                     row[f"meets:{part['id']}"] = "Yes" if float(points) >= part["min"] else "No"
             for entry in entries:
-                entry_rows.append({"person_id": row["person_id"], "item_id": entry["item_id"],
+                entry_rows.append({"person_id": row["person_id"], "name": row["name"], "item_id": entry["item_id"],
+                                   "doi": doi_of(entry),
                                    "status": "submitted" if entry["status"] == "draft" else entry["status"]})
         rows.append(row)
     return Dataset(period=period, form_name=form_name, total_minimum=total_minimum, parts=list(parts.values()),
                    items=items, variables=variables, rows=rows, entries=entry_rows)
+
+
+DOI = re.compile(r"10\.\d{4,9}/[^\s\"<>]+", re.IGNORECASE)
+
+
+def doi_of(entry: dict[str, Any]) -> str | None:
+    """The DOI an entry was checked with, or the one written in it"""
+    found = (entry.get("wos") or {}).get("doi") or next(
+        (m.group() for text in (entry.get("detail"), entry.get("description")) if (m := DOI.search(text or ""))), None)
+    return found.rstrip(".,;)").lower() if found else None
+
+
+TRANSFORMS = ("log", "z", "band", "cross")
+
+
+def derive(data: Dataset, key: str) -> Variable:
+    """The variable with this key. A transformed one ("log:citations", "cross:faculty|position") is worked out for
+    this analysis only: nothing stored changes"""
+    known = {v.key: v for v in data.variables}
+    if key in known:
+        return known[key]
+    unknown = problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "unknown_variable", "Choose variables from the list.")
+    how, _, rest = key.partition(":")
+    if how not in TRANSFORMS:
+        raise unknown
+    parts = rest.split("|") if how == "cross" else [rest]
+    if not all(p in known for p in parts):
+        raise unknown
+    first = known[parts[0]]
+    if how == "cross":
+        if len(parts) != 2 or parts[0] == parts[1] or any(known[p].kind != "category" for p in parts):
+            raise unknown
+        label, kind = f"{first.label} × {known[parts[1]].label}", "category"
+        new = [f"{r[parts[0]]} · {r[parts[1]]}" if r.get(parts[0]) is not None and r.get(parts[1]) is not None else None
+               for r in data.rows]
+    else:
+        if first.kind != "number":
+            raise unknown
+        values = numbers(data.rows, rest)
+        kind = "number"
+        if how == "log":
+            if len(values) and values.min() < 0:
+                raise problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "negative",
+                              f"{first.label} has values below zero, which have no logarithm.")
+            label = f"log(1 + {first.label})"
+
+            def change(v: float) -> float:
+                return math.log1p(v)
+        elif how == "z":
+            mean, sd = (values.mean(), values.std(ddof=1)) if len(values) > 1 else (0.0, 0.0)
+            label = f"{first.label} (standardized)"
+
+            def change(v: float) -> float:
+                return (v - mean) / sd if sd else 0.0
+        else:
+            label, kind = f"{first.label} (bands)", "category"
+            cuts = sorted(set(np.percentile(values, [25, 50, 75]).tolist())) if len(values) else []
+            members: dict[int, list[float]] = defaultdict(list)
+            for v in values:
+                members[sum(v > c for c in cuts)].append(float(v))
+            names = {b: f"{i}. {min(m):g}" + (f" to {max(m):g}" if max(m) > min(m) else "")
+                     for i, (b, m) in enumerate(sorted(members.items()), start=1)}
+
+            def change(v: float) -> str:
+                return names[sum(v > c for c in cuts)]
+        new = [None if r.get(rest) is None else change(r[rest]) for r in data.rows]
+    for row, value in zip(data.rows, new, strict=True):
+        row[key] = value
+    variable = Variable(key=key, label=label, kind=kind, group=first.group, source=first.source)
+    data.variables.append(variable)
+    return variable
 
 
 def _num(value: Any) -> float | None:
@@ -262,6 +349,16 @@ def histogram_of(values: np.ndarray) -> list[dict[str, float]]:
     bins = min(30, max(5, int(np.ceil(np.log2(len(values)) + 1))))  # Sturges, within 5 to 30
     counts, edges = np.histogram(values, bins=bins)
     return [{"from": _round(edges[i]), "to": _round(edges[i + 1]), "count": int(counts[i])} for i in range(len(counts))]
+
+
+def outside_the_others(values: np.ndarray, value: float) -> bool:
+    """Whether the others' values would make this one a surprise (outside their 99% prediction interval)"""
+    if len(values) < 6:
+        return False
+    others = np.delete(values, int(np.argmax(values == value)))
+    spread = others.std(ddof=1)
+    reach = sps.t.ppf(0.995, len(others) - 1) * spread * math.sqrt(1 + 1 / len(others))
+    return bool(spread > 0 and abs(value - others.mean()) > reach)
 
 
 def describe(rows: list[dict[str, Any]], key: str) -> dict[str, Any]:
@@ -305,7 +402,7 @@ def describe(rows: list[dict[str, Any]], key: str) -> dict[str, Any]:
         s = out["skewness"]
         out["shape"] = ("roughly symmetric" if abs(s) < 0.5 else "right-skewed (a long tail of high values)"
                         if s > 0 else "left-skewed (a long tail of low values)")
-    # Outliers: Tukey's IQR rule and |z| > 3, flagged (never removed)
+    # Outliers: Tukey's IQR rule, |z| > 3 and the leave-one-out interval, flagged (never removed)
     iqr = q3 - q1
     named = [(r[key], r["name"]) for r in rows if r.get(key) is not None]
     out["outliers"] = [
@@ -313,6 +410,7 @@ def describe(rows: list[dict[str, Any]], key: str) -> dict[str, Any]:
         for v, name in named
         for rule in (["IQR"] if v < q1 - 1.5 * iqr or v > q3 + 1.5 * iqr else [])
         + (["z > 3"] if sd > 0 and abs((v - mean) / sd) > 3 else [])
+        + (["leave-one-out"] if outside_the_others(values, v) else [])
     ]
     if n < SMALL:
         out["warnings"].append(f"Only {n} values: treat these figures with care.")
@@ -454,9 +552,7 @@ def crosstab(rows: list[dict[str, Any]], x: str, y: str) -> dict[str, Any]:
 
 
 def analyse(dataset: Dataset, kind: str, x: str, y: str | None) -> dict[str, Any]:
-    kinds = {v.key: v.kind for v in dataset.variables}
-    if x not in kinds or (y is not None and y not in kinds):
-        raise problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "unknown_variable", "Choose variables from the list.")
+    kinds = {key: derive(dataset, key).kind for key in (x, y) if key is not None}
     if kind == "univariate":
         result = describe(dataset.rows, x) if kinds[x] == "number" else frequencies(dataset.rows, x)
         return {"kind": f"univariate-{kinds[x]}", **result}
@@ -597,6 +693,37 @@ class DatasetOut(BaseModel):
     generated_at: datetime
 
 
+def missing_by_department(dataset: Dataset) -> list[dict[str, Any]]:
+    """Whether values are missing more in some departments than others: then comparing departments is unfair"""
+    departments = sorted({r["department"] for r in dataset.rows})
+    out = []
+    for v in dataset.variables:
+        cells = []
+        for d in departments:
+            mine = [r for r in dataset.rows if r["department"] == d]
+            cells.append({"department": d, "people": len(mine), "missing": sum(r.get(v.key) is None for r in mine)})
+        total = sum(c["missing"] for c in cells)
+        if not total:
+            continue
+        p = None
+        if total < len(dataset.rows) and len(cells) > 1:
+            p = float(sps.chi2_contingency([[c["missing"], c["people"] - c["missing"]] for c in cells]).pvalue)
+        out.append({"key": v.key, "label": v.label, "cells": cells, "p": _round(p, 4),
+                    "uneven": p is not None and p < ALPHA})
+    return out
+
+
+def duplicates_of(dataset: Dataset) -> dict[str, Any]:
+    """Things that look entered twice. The same article claimed by co-authors is fine, so only one person's form is
+    looked at; two accounts with one name may be two people"""
+    dois = Counter((e["person_id"], e["name"], e["doi"]) for e in dataset.entries if e["doi"])
+    names = Counter(" ".join(r["name"].lower().split()) for r in dataset.rows)
+    return {"dois": [{"name": name, "doi": doi, "times": times} for (_, name, doi), times in sorted(
+                dois.items(), key=lambda item: (item[0][1], item[0][2])) if times > 1],
+            "names": [{"name": r["name"], "email": r["email"]} for r in sorted(dataset.rows, key=lambda r: r["name"])
+                      if names[" ".join(r["name"].lower().split())] > 1]}
+
+
 def overview_of(dataset: Dataset) -> dict[str, Any]:
     """The lecture's first look: size, types, missing values per variable and per department, group sizes"""
     n = len(dataset.rows)
@@ -612,6 +739,7 @@ def overview_of(dataset: Dataset) -> dict[str, Any]:
             "numbers": sum(1 for v in dataset.variables if v.kind == "number"),
             "categories": sum(1 for v in dataset.variables if v.kind == "category"),
             "missing": missing,
+            "missing_by_department": missing_by_department(dataset), "duplicates": duplicates_of(dataset),
             "groups": [{"department": d, "people": c["people"], "not_submitted": c["not submitted"],
                         "small": c["people"] < SMALL} for d, c in sorted(by_department.items())]}
 
@@ -649,8 +777,8 @@ def dashboard_endpoint(org_id: uuid.UUID, body: DashboardIn, actor: Actor = Depe
 
 class AnalysisIn(SetIn):
     kind: Literal["univariate", "bivariate"]
-    x: str = Field(min_length=1, max_length=80)
-    y: str | None = Field(None, max_length=80)
+    x: str = Field(min_length=1, max_length=160)
+    y: str | None = Field(None, max_length=160)
 
 
 @router.post("/analyze")
@@ -659,9 +787,10 @@ def analyze_endpoint(org_id: uuid.UUID, body: AnalysisIn, actor: Actor = Depends
     """One analysis of one or two variables, with its statistics, tests and the data to plot"""
     role = allowed(db, actor, org_id)
     data = build_dataset(db, org_id, actor, role, body)
+    result = analyse(data, body.kind, body.x, body.y)
     labels = {v.key: v.label for v in data.variables}
     return {"x": body.x, "y": body.y, "x_label": labels.get(body.x), "y_label": labels.get(body.y) if body.y else None,
-            **analyse(data, body.kind, body.x, body.y)}
+            **result}
 
 
 class ReportIn(SetIn):

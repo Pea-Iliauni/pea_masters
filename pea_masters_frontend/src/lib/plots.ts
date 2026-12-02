@@ -7,15 +7,24 @@ import type { Box, Point, Variable } from "./statistics"
 export type Plot =
   | "histogram" | "density" | "box" | "violin" | "strip" | "cumulative" | "qq" | "bars" | "shares" | "scatter" | "line"
   | "means" | "medians" | "heatmap" | "grouped" | "stacked" | "slope" | "change"
+  | "matrix" | "pairs" | "coefficients" | "residuals" | "interaction" | "biplot" | "scree" | "loadings" | "clusters" | "profiles"
 
 export const PLOT_LABELS: Record<Plot, string> = {
   histogram: "Histogram", density: "Density curve", box: "Box plot", violin: "Violin plot", strip: "Dots, one per person",
   cumulative: "Cumulative curve", qq: "Q–Q plot", bars: "Bar chart", shares: "Shares (100% bars)", scatter: "Scatter plot",
-  line: "Line chart", means: "Means (bars)", medians: "Medians (bars)", heatmap: "Heat map", grouped: "Grouped bars",
+  line: "Line chart", means: "Means (bars)", medians: "Medians (bars)", heatmap: "Heat map", grouped: "Grouped bars (counts)",
   stacked: "Stacked bars", slope: "A line per person", change: "Change per person",
+  matrix: "Colour table", pairs: "Scatter plot of every pair", coefficients: "Estimates with their range", residuals: "Errors",
+  interaction: "Lines of the averages", biplot: "Map of people", scree: "Share of each pattern", loadings: "What each pattern is made of",
+  clusters: "Map of the groups", profiles: "Profile of each group",
 }
 
 export const PERIOD_PLOTS: Plot[] = ["slope", "change", "box"]
+
+export const METHOD_PLOTS: Record<string, Plot[]> = {
+  correlation: ["matrix", "pairs"], regression: ["coefficients", "residuals", "qq"], anova: ["interaction", "grouped"],
+  pca: ["biplot", "scree", "loadings"], clusters: ["clusters", "profiles"],
+}
 
 export function plotsFor(x?: Pick<Variable, "kind">, y?: Pick<Variable, "kind">): Plot[] {
   if (!x) return []

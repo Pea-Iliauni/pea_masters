@@ -102,6 +102,11 @@ def plot(page: Page):
     return page.get_by_role("combobox", name="Plot", exact=True)
 
 
+def re_option(page: Page, start: str) -> str:
+    """The transform whose name starts like this"""
+    return page.get_by_label("Use Score (approved entries) as").locator("option", has_text=start).text_content()
+
+
 def every_plot(page: Page, how_many: int) -> None:
     """Every plot offered for the result is drawn"""
     names = plot(page).locator("option").all_text_contents()
@@ -245,6 +250,50 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
     expect(report_bar.locator(".stats-note")).to_have_text("Most score between 100 and 200.")
     expect(boards.get_by_role("status")).to_have_text("Saved.")
 
+    # Several variables at once: each method, and one of them in the report
+    page.get_by_role("tab", name="Analyse").click()
+    page.get_by_role("radio", name=re.compile("^Several variables")).check()
+    method = page.get_by_label("Method")
+    for name, ticked, heading, plots in [
+            ("Correlation matrix", ["Entries sent", "Points claimed"], "Correlation matrix", 2),
+            ("What explains a number (regression)", ["Department"], "What explains Score (approved entries)", 3),
+            ("Main patterns (PCA)", ["Score (approved entries)", "Entries sent", "Points claimed"],
+             "Main patterns (PCA)", 3),
+            ("Similar people (clusters)", ["Score (approved entries)", "Entries sent"], "Groups of similar people", 2)]:
+        method.select_option(label=name)
+        for box in page.get_by_role("group", name=re.compile("chosen")).get_by_role("checkbox").all():
+            box.set_checked(False)
+        for label in ticked:
+            page.get_by_role("checkbox", name=label, exact=True).check()
+        page.get_by_role("button", name="Run analysis").click()
+        expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
+        assert plot(page).locator("option").count() == plots
+        for choice in plot(page).locator("option").all_text_contents():
+            plot(page).select_option(label=choice)
+            card = page.locator("#result-heading").locator("xpath=ancestor::section")
+            expect(card.locator(".chart").first).to_be_visible()
+            assert "NaN" not in card.evaluate("card => card.outerHTML"), choice
+    page.get_by_role("button", name="Add to report").click()
+    expect(entries.last).to_contain_text("Similar people (clusters)")
+    with page.expect_download() as download:
+        report_bar.get_by_role("button", name="Report (Excel)").click()
+    download.value.save_as(report)
+    assert ["Person", "Department", "Group"] in read_xlsx(report)["Analysis 2"]
+    report_bar.get_by_role("button", name="Remove Similar people (clusters) from the report").click()
+
+    # Too few people for two categories together: a reason, not a crash
+    method.select_option(label="Two categories together (two-way ANOVA)")
+    for label in ["Department", "Status"]:
+        page.get_by_role("checkbox", name=label, exact=True).check()
+    page.get_by_role("button", name="Run analysis").click()
+    expect(page.get_by_role("alert")).to_contain_text("at least two groups")
+
+    # A transformed variable
+    page.get_by_role("radio", name=re.compile("^One variable")).check()
+    page.get_by_label("Use Score (approved entries) as").select_option(label=re_option(page, "Log"))
+    page.get_by_role("button", name="Run analysis").click()
+    expect(page.get_by_role("heading", name="log(1 + Score (approved entries))")).to_be_visible()
+
     # Two periods: the same six people, five with one more article and one the same
     page.get_by_role("tab", name="Compare periods").click()
     page.get_by_label("Compare with").select_option(label=LAST_YEAR)
@@ -269,6 +318,7 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
     # The data, and its download
     page.get_by_role("tab", name="Data").click()
     expect(page.get_by_role("heading", name="The rows")).to_be_visible()
+    expect(page.get_by_role("region", name="Possible duplicates")).to_contain_text("None found")
     expect(page.locator("#rows-heading").locator("xpath=ancestor::section").locator("tbody tr")).to_have_count(6)
     with page.expect_download() as download:
         page.get_by_role("button", name="Download data (Excel)").click()

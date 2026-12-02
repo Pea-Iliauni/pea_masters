@@ -9,10 +9,10 @@ Admins and Coordinators, who can open it and save a copy of their own. Every cha
 
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Request, Response, status
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -27,7 +27,9 @@ router = APIRouter(prefix="/api/v1/orgs/{org_id}/statistics/boards", tags=["stat
 
 SECTIONS = {"figures", "distribution", "groups", "parts", "statuses", "items", "person", "person-chart"}
 PLOTS = {"histogram", "box", "qq", "bars", "scatter", "means", "heatmap", "line", "stacked", "shares", "grouped",
-         "violin", "strip", "density", "cumulative", "medians", "slope", "change"}
+         "violin", "strip", "density", "cumulative", "medians", "slope", "change", "matrix", "pairs", "coefficients",
+         "residuals", "interaction", "biplot", "scree", "loadings", "clusters", "profiles"}
+METHODS = {"correlation", "regression", "anova", "pca", "clusters"}
 MAX_ITEMS = 40
 MAX_BOARDS = 50  # per person
 
@@ -36,9 +38,13 @@ class BoardItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
     type: Literal["section", "analysis"]
     section: str | None = Field(None, max_length=40)
-    kind: Literal["univariate", "bivariate", "periods"] | None = None
-    x: str | None = Field(None, max_length=80)
-    y: str | None = Field(None, max_length=80)
+    kind: Literal["univariate", "bivariate", "periods", "multivariate"] | None = None
+    x: str | None = Field(None, max_length=160)  # "multivariate": the method, and y what it explains
+    y: str | None = Field(None, max_length=160)
+    variables: list[Annotated[str, StringConstraints(min_length=1, max_length=160)]] = Field(default_factory=list,
+                                                                                            max_length=12)
+    clusters: int | None = Field(None, ge=2, le=6)
+    impute: bool = False
     # "periods": the period (and its form) compared with the board's own
     other_period_id: uuid.UUID | None = None
     other_form_ref: str | None = Field(None, max_length=64)
@@ -55,6 +61,8 @@ class BoardItem(BaseModel):
                 raise ValueError("An analysis needs its kind and variable")
             if self.kind == "bivariate" and not self.y:
                 raise ValueError("A two-variable analysis needs both variables")
+            if self.kind == "multivariate" and (self.x not in METHODS or not self.variables):
+                raise ValueError("An analysis of several variables needs its method and variables")
             if self.kind == "periods" and not (self.other_period_id and self.other_form_ref):
                 raise ValueError("A comparison needs the other period and its form")
             if self.plot is not None and self.plot not in PLOTS:

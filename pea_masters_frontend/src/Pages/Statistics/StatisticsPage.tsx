@@ -10,7 +10,7 @@ import { peopleOrganizations, useSession } from "@/lib/auth"
 import { useLanguage } from "@/lib/language-context"
 import { localName, structureApi, type Unit } from "@/lib/people"
 import {
-  countsByBands, countsByGroup, cumulativeOf, groupOf, groupsByBand, meanLine, PERIOD_PLOTS, PLOT_LABELS, plotsFor, type Plot,
+  countsByBands, countsByGroup, cumulativeOf, groupOf, groupsByBand, meanLine, METHOD_PLOTS, PERIOD_PLOTS, PLOT_LABELS, plotsFor, type Plot,
 } from "@/lib/plots"
 import {
   fmt, pText, statisticsApi, type Analysis, type AnalysisSource, type Board, type BoardDefinition, type BoardItem, type Comparison,
@@ -18,6 +18,8 @@ import {
   type PeriodComparison, type SetChoice, type Univariate, type Variable,
 } from "@/lib/statistics"
 import { analysisTitle, downloadStatisticsReport, SECTION_TITLES, type ReportMeta, type ReportPart } from "@/lib/statistics-report"
+import { SeveralForm, SeveralView } from "./SeveralVariables"
+import { METHODS, plainVariables, variableLabel, type SeveralChoice } from "./several"
 import { ConfirmDialog } from "@/Pages/CvBuilder/cv-ui"
 import "@/components/forms/forms.css"
 import "./StatisticsPage.css"
@@ -48,6 +50,7 @@ function plainItem(item: BoardItem): BoardItem {
     ? { type: "section", section: item.section, note: item.note ?? "" }
     : {
       type: "analysis", kind: item.kind, x: item.x, y: item.y ?? null, plot: item.plot, note: item.note ?? "",
+      ...(item.kind === "multivariate" ? { variables: item.variables, clusters: item.clusters ?? null, impute: item.impute ?? false } : {}),
       ...(item.kind === "periods" ? { other_period_id: item.other_period_id, other_form_ref: item.other_form_ref } : {}),
     }
 }
@@ -354,10 +357,11 @@ const INCLUDE_LABEL: Record<Include, string> = { submitted: "Submitted forms", a
 
 /** What an analysis is worked out from, as text (the plot only changes how it's drawn) */
 const analysisKey = (item: AnalysisSource) => JSON.stringify(
-  [item.kind, item.x, item.y ?? null, item.other_period_id ?? null, item.other_form_ref ?? null])
+  [item.kind, item.x, item.y ?? null, item.other_period_id ?? null, item.other_form_ref ?? null,
+    ...(item.kind === "multivariate" ? [item.variables ?? [], item.clusters ?? null, item.impute ?? false] : [])])
 function sourceOf(key: string): AnalysisSource {
-  const [kind, x, y, other_period_id, other_form_ref] = JSON.parse(key)
-  return { kind, x, y, other_period_id, other_form_ref }
+  const [kind, x, y, other_period_id, other_form_ref, variables, clusters, impute] = JSON.parse(key)
+  return { kind, x, y, other_period_id, other_form_ref, variables, clusters, impute }
 }
 
 /** Whether a report item is this analysis, drawn with this plot */
@@ -416,7 +420,7 @@ function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, peri
   if (!board) return <p role="status">Working out the statistics…</p>
 
   const available = sectionsOf(board, level)
-  const labels = new Map(board.variables.map(v => [v.key, v.label]))
+  const labelOf = (key: string) => variableLabel(key, board.variables)
   // What's shown of the board here: sections this level has, and every analysis
   const listed = items.filter(item => item.type === "analysis" || available.includes(item.section))
   const chosen = listed.flatMap(item => (item.type === "section" ? [item.section] : []))
@@ -434,8 +438,9 @@ function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, peri
     downloadedBy: session?.name ?? "", board: boardName || undefined,
   }
   const titleOf = (item: Item) => item.type === "section" ? SECTION_TITLES[item.section]
-    : item.kind === "periods" ? `${labels.get(item.x) ?? item.x}: compared with ${sets.find(s => s.period.id === item.other_period_id)?.period.name ?? "another period"}`
-    : item.y ? `${labels.get(item.x) ?? item.x} and ${labels.get(item.y) ?? item.y}` : (labels.get(item.x) ?? item.x)
+    : item.kind === "periods" ? `${labelOf(item.x)}: compared with ${sets.find(s => s.period.id === item.other_period_id)?.period.name ?? "another period"}`
+    : item.kind === "multivariate" ? `${METHODS.find(m => m.value === item.x)?.title ?? item.x}${item.y ? `: ${labelOf(item.y)}` : ""}`
+    : item.y ? `${labelOf(item.x)} and ${labelOf(item.y)}` : labelOf(item.x)
 
   const include = (id: string) => ({
     checked: items.some(item => item.type === "section" && item.section === id),
@@ -717,8 +722,13 @@ function ComparisonView({ result, valueLabel, minimum, plot, by = "group" }: { r
 
 /* ---------- Analyse: one or two variables ---------- */
 
-function VariableSelect({ id, label, variables, value, onChange, empty }: { id: string; label: string; variables: Variable[]; value: string; onChange: (key: string) => void; empty?: string }) {
+function VariableSelect({ id, label, variables, value: key, onChange, empty, transform }: { id: string; label: string; variables: Variable[]; value: string; onChange: (key: string) => void; empty?: string; transform?: boolean }) {
   const groups = [...new Set(variables.map(v => v.group))]
+  // A transformed variable is "log:citations" or "cross:faculty|position" (app/statistics.py, derive)
+  const how = ["log", "z", "band", "cross"].find(t => key.startsWith(`${t}:`)) ?? ""
+  const [value, other] = how ? key.slice(how.length + 1).split("|") : [key]
+  const variable = variables.find(v => v.key === value)
+  const others = variables.filter(v => v.kind === "category" && v.key !== value)
   return (
     <div className="form-field">
       <label htmlFor={id}>{label}</label>
@@ -726,6 +736,16 @@ function VariableSelect({ id, label, variables, value, onChange, empty }: { id: 
         {empty && <option value="">{empty}</option>}
         {groups.map(g => <optgroup key={g} label={g}>{variables.filter(v => v.group === g).map(v => <option key={v.key} value={v.key}>{v.label}</option>)}</optgroup>)}
       </select>
+      {transform && variable?.kind === "number" && (
+        <select className="form-control stats-transform" aria-label={`Use ${variable.label} as`} value={how} onChange={event => onChange(event.target.value ? `${event.target.value}:${value}` : value)}>
+          <option value="">As it is</option><option value="log">Log (for a few very high values)</option><option value="z">Standardized (distance from the average)</option><option value="band">Four bands</option>
+        </select>
+      )}
+      {transform && variable?.kind === "category" && others.length > 0 && (
+        <select className="form-control stats-transform" aria-label={`Cross ${variable.label} with`} value={other ?? ""} onChange={event => onChange(event.target.value ? `cross:${value}|${event.target.value}` : value)}>
+          <option value="">On its own</option>{others.map(v => <option key={v.key} value={v.key}>Together with {v.label}</option>)}
+        </select>
+      )}
     </div>
   )
 }
@@ -761,7 +781,8 @@ function ResultCard({ spec, analysis, plots, onPlot, onAdd, onRemove, inReport, 
 function Analyse({ orgId, set, level, variables, ...report }: ReportButtons & {
   orgId: string; set: EvaluationSet; level: Level; variables: Variable[]
 }) {
-  const [kind, setKind] = useState<"univariate" | "bivariate">("univariate")
+  const [kind, setKind] = useState<"univariate" | "bivariate" | "multivariate">("univariate")
+  const [several, setSeveral] = useState<SeveralChoice>({ method: "correlation", variables: [], outcome: "score", clusters: null, impute: false })
   const [x, setX] = useState("score")
   const [y, setY] = useState("department")
   const [plot, setPlot] = useState<Plot | "">("")
@@ -769,14 +790,22 @@ function Analyse({ orgId, set, level, variables, ...report }: ReportButtons & {
   const [running, setRunning] = useState(false)
   const [error, setError] = useState("")
   const byKey = useMemo(() => new Map(variables.map(v => [v.key, v])), [variables])
-  const plots = plotsFor(byKey.get(x), kind === "bivariate" ? byKey.get(y) : undefined)
+  const kindOf = (key: string) => key.startsWith("band:") || key.startsWith("cross:") ? { kind: "category" as const }
+    : key.startsWith("log:") || key.startsWith("z:") ? { kind: "number" as const } : byKey.get(key)
+  const plots = kind === "multivariate" ? METHOD_PLOTS[several.method] : plotsFor(kindOf(x), kind === "bivariate" ? kindOf(y) : undefined)
   const chosenPlot = plot && plots.includes(plot) ? plot : plots[0]
 
   const run = async () => {
     setRunning(true)
     setError("")
     try {
-      const spec: Spec = { kind, x, y: kind === "bivariate" ? y : null, plot: chosenPlot }
+      const spec: Spec = kind === "multivariate"
+        ? {
+          kind, x: several.method, plot: chosenPlot, impute: several.impute, variables: plainVariables(several, variables),
+          y: several.method === "regression" || several.method === "anova" ? several.outcome : null,
+          clusters: several.method === "clusters" ? several.clusters : null,
+        }
+        : { kind, x, y: kind === "bivariate" ? y : null, plot: chosenPlot }
       setResult({ spec, analysis: await statisticsApi.analyze(orgId, set, level, spec) })
     } catch (cause) {
       setError(message(cause, "The analysis couldn't be run."))
@@ -790,20 +819,21 @@ function Analyse({ orgId, set, level, variables, ...report }: ReportButtons & {
       <section className="dashboard-card stats-wide" aria-labelledby="analyse-heading">
         <h2 id="analyse-heading" className="stats-card-title">Analyse</h2>
         <div className="stats-kind" role="radiogroup" aria-label="Kind of analysis">
-          {([["univariate", "One variable", "Centre, spread, shape and outliers"], ["bivariate", "Two variables", "Relationships, group differences and links"]] as const).map(([value, title, hint]) => (
+          {([["univariate", "One variable", "Centre, spread, shape and outliers"], ["bivariate", "Two variables", "Relationships, group differences and links"], ["multivariate", "Several variables", "What explains a score, patterns, similar people"]] as const).map(([value, title, hint]) => (
             <label key={value} className="stats-kind-option">
               <input type="radio" name="stats-kind" checked={kind === value} onChange={() => { setKind(value); setResult(null) }} />
               <span><span className="stats-kind-title">{title}</span><small>{hint}</small></span>
             </label>
           ))}
         </div>
-        <p className="stats-muted">Several variables at once (correlation matrix, PCA, clustering, regression) come in the next stage.</p>
+        {kind === "multivariate" ? <SeveralForm choice={several} variables={variables} onChange={next => { setSeveral(next); setResult(null) }} /> : <>
         <div className="stats-set-fields">
-          <VariableSelect id="stats-x" label={kind === "bivariate" ? "First variable" : "Variable"} variables={variables} value={x} onChange={key => { setX(key); setResult(null) }} />
-          {kind === "bivariate" && <VariableSelect id="stats-y" label="Second variable" variables={variables.filter(v => v.key !== x)} value={y} onChange={key => { setY(key); setResult(null) }} />}
+          <VariableSelect id="stats-x" label={kind === "bivariate" ? "First variable" : "Variable"} transform variables={variables} value={x} onChange={key => { setX(key); setResult(null) }} />
+          {kind === "bivariate" && <VariableSelect id="stats-y" label="Second variable" transform variables={variables.filter(v => v.key !== x)} value={y} onChange={key => { setY(key); setResult(null) }} />}
         </div>
-        {byKey.get(x)?.note && <p className="field-hint">{byKey.get(x)!.label}: {byKey.get(x)!.note}</p>}
-        <div><Button className="dashboard-button" disabled={running || (kind === "bivariate" && (!y || y === x))} onClick={() => void run()}><Play />{running ? "Working it out…" : "Run analysis"}</Button></div>
+        {[x, ...(kind === "bivariate" ? [y] : [])].flatMap(key => byKey.get(key) ?? []).map(v => <p key={v.key} className="field-hint">{v.label}: {v.note ? `${v.note}. ` : ""}Comes from {v.source}.</p>)}
+        </>}
+        <div><Button className="dashboard-button" disabled={running || (kind === "bivariate" && (!y || y === x)) || (kind === "multivariate" && plainVariables(several, variables).length === 0)} onClick={() => void run()}><Play />{running ? "Working it out…" : "Run analysis"}</Button></div>
         {error && <p className="form-error-summary" role="alert">{error}</p>}
       </section>
       {result && <ResultCard {...report} spec={result.spec} analysis={result.analysis} plots={plots}
@@ -882,6 +912,10 @@ function PeriodsResult({ result: c, plot, personId }: { result: PeriodComparison
 }
 
 function AnalysisResult({ analysis, plot, personId }: { analysis: Analysis; plot: Plot; personId?: string }) {
+  switch (analysis.kind) {
+    case "multi-correlation": case "multi-regression": case "multi-anova": case "multi-pca": case "multi-clusters":
+      return <SeveralView result={analysis} plot={plot} />
+  }
   if (analysis.kind === "periods") return <PeriodsResult result={analysis} plot={plot} personId={personId} />
   if (analysis.kind === "univariate-number") {
     const u = analysis as Univariate & Analysis
@@ -1074,6 +1108,9 @@ function DataView({ orgId, set, levelName }: { orgId: string; set: EvaluationSet
             <tbody>{o.missing.filter(m => m.missing > 0).map(m => <tr key={m.key}><th scope="row">{m.label}</th><td>{m.missing}</td><td>{fmt(m.percent, 0)}%</td></tr>)}</tbody>
           </table>
         </TableWrap>
+        {o.missing_by_department.filter(m => m.uneven).map(m => (
+          <p key={m.key} className="stats-warnings">{m.label} is missing more in some departments ({m.cells.filter(c => c.missing).map(c => `${c.department} ${c.missing} of ${c.people}`).join(", ")}): comparing departments on it may be unfair.</p>
+        ))}
         <p className="stats-muted">A form not submitted yet has no scores, and a final score exists only once a form is approved: missing, not zero.</p>
       </section>
       <section className="dashboard-card" aria-labelledby="groups-size-heading">
@@ -1084,6 +1121,24 @@ function DataView({ orgId, set, levelName }: { orgId: string; set: EvaluationSet
             <tbody>{o.groups.map(g => <tr key={g.department}><th scope="row">{g.department}{g.small ? " (small)" : ""}</th><td>{g.people}</td><td>{g.not_submitted}</td></tr>)}</tbody>
           </table>
         </TableWrap>
+      </section>
+      {o.missing_by_department.length > 0 && (
+        <section className="dashboard-card stats-wide" aria-labelledby="missing-map-heading">
+          <h2 id="missing-map-heading" className="stats-card-title">Where values are missing</h2>
+          <TableWrap label="Missing values by department">
+            <table className="data-table stats-table">
+              <thead><tr><th scope="col">Variable</th>{o.missing_by_department[0].cells.map(c => <th key={c.department} scope="col">{c.department}</th>)}</tr></thead>
+              <tbody>{o.missing_by_department.map(m => <tr key={m.key}><th scope="row">{m.label}</th>{m.cells.map(c => <td key={c.department} style={{ background: c.missing ? `color-mix(in srgb, var(--warning) ${Math.round(8 + (37 * c.missing) / c.people)}%, var(--card))` : undefined }}>{c.missing} of {c.people}</td>)}</tr>)}</tbody>
+            </table>
+          </TableWrap>
+        </section>
+      )}
+      <section className="dashboard-card stats-wide" aria-labelledby="duplicates-heading">
+        <h2 id="duplicates-heading" className="stats-card-title">Possible duplicates</h2>
+        {o.duplicates.dois.length + o.duplicates.names.length === 0 && <p className="stats-muted">None found: no article is entered twice in one form, and no two accounts have the same name.</p>}
+        {o.duplicates.dois.length > 0 && <><p>The same article more than once in one form:</p><ul className="stats-list">{o.duplicates.dois.map(d => <li key={d.name + d.doi}>{d.name}: {d.doi} ({d.times} times)</li>)}</ul></>}
+        {o.duplicates.names.length > 0 && <><p>Accounts with the same name (they may be different people):</p><ul className="stats-list">{o.duplicates.names.map(d => <li key={d.email}>{d.name} ({d.email})</li>)}</ul></>}
+        <p className="stats-muted">Nothing is removed. Co-authors entering the same article is fine, so it isn't listed.</p>
       </section>
       <section className="dashboard-card stats-wide" aria-labelledby="rows-heading">
         <div className="card-heading">

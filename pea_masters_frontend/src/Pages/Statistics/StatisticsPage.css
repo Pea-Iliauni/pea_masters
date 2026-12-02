@@ -99,7 +99,7 @@
 /* On paper, tables show in full: no sideways scrolling, and long names wrap */
 .stats-report .data-table-wrap { overflow: visible; }
 .stats-report .data-table { width: 100%; table-layout: auto; }
-.stats-report .data-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; padding: 6px 10px; }
+.stats-report .data-table :is(th, td) { white-space: normal; overflow-wrap: break-word; padding: 6px 10px; }
 .stats-report .data-table thead th { overflow-wrap: normal; } /* column titles break between words only */
 .stats-report-cover { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 3px solid #8C2433; }
 .stats-report-cover h1 { font-size: 24px; line-height: 32px; font-weight: 700; }
@@ -119,3 +119,10 @@
 .stats-delete { border-color: var(--destructive); color: var(--destructive); }
 .stats-result-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .stats-result-actions .form-control { width: auto; max-width: 100%; }
+.stats-transform { margin-top: 6px; font-size: 13px; }
+.stats-list { margin: 0; padding-left: 20px; list-style: disc; font-size: 13px; line-height: 22px; overflow-wrap: anywhere; }
+.stats-methods { display: flex; flex-direction: column; gap: 16px; }
+.stats-checks { display: flex; flex-direction: column; gap: 10px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.stats-checks legend { font-size: 14px; line-height: 20px; font-weight: 500; margin-bottom: 4px; }
+.stats-check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px; }
+.stats-checks-group { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted-foreground); }
