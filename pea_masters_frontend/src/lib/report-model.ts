@@ -98,6 +98,10 @@ export function measureLibrary(variables: Variable[]): Measure[] {
     { id: "wos", name: "Entries in Web of Science", agg: "sum", field: "wos_indexed" },
     { id: "citations", name: "Citations", agg: "sum", field: "citations" },
     { id: "outputs", name: "Research outputs", agg: "sum", field: "outputs" },
+    // Per person: added up, an article by two colleagues would count twice
+    { id: "wos_documents", name: "Median Web of Science documents", agg: "median", field: "wos_documents" },
+    { id: "wos_citations", name: "Median Web of Science citations", agg: "median", field: "wos_citations" },
+    { id: "wos_h_index", name: "Median Web of Science h-index", agg: "median", field: "wos_h_index" },
     ...variables.filter(v => v.key.startsWith("meets:")).map((v): Measure => ({
       id: `part_${v.key.slice(6).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 34)}`, name: `${v.label} (%)`, agg: "share", where: { field: v.key, op: "is", value: "Yes" },
     })),

@@ -14,7 +14,12 @@ in (Google doesn't know them); you look at them as your own Admin account.
 
     uv run python -m scripts.demo_statistics --earlier-period     # a year before, to compare the two periods
 
-Run each once: it stops if its data is already there. It refuses to run unless DATABASE_URL points at this
+    uv run python -m scripts.demo_statistics --web-of-science     # made-up ResearcherIDs, documents and citations
+
+Run the first two once: they stop if their data is already there. The last can be run again: the made-up numbers are
+kept as if Web of Science had answered today, and asking it for them a day later finds nothing (0 documents).
+
+It refuses to run unless DATABASE_URL points at this
 computer.
 """
 
@@ -27,6 +32,7 @@ from urllib.parse import urlsplit
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 
 from app.auth.sessions import COOKIE_NAME, create_session
 from app.config import settings
@@ -41,7 +47,9 @@ from app.models import (
     OrganizationUnit,
     RoleAssignment,
     User,
+    WosAuthorSearch,
 )
+from app.wos import author_query
 
 # Faculty -> [(department, how productive its people tend to be)]
 STRUCTURE = {
@@ -190,11 +198,52 @@ def earlier_period(staff: TestClient, org_id, rng: random.Random) -> None:
     print("Done. Open Administration → Statistics → Compare periods.")
 
 
+def web_of_science(staff: TestClient, org_id, rng: random.Random) -> None:
+    """Most demo researchers get a made-up ResearcherID (they end in 1900, which no real one does) and documents that
+    grow with the entries in their form, saved where real Web of Science answers are"""
+    periods = {s["period"]["name"]: s for s in ok(staff, "GET", f"/orgs/{org_id}/statistics/sets")}
+    if PERIOD not in periods:
+        sys.exit("Add the demo data first; nothing was changed.")
+    rows = {}
+    for name in (PERIOD, EARLIER):
+        if name in periods:
+            for row in ok(staff, "POST", f"/orgs/{org_id}/statistics/dataset", {
+                    "period_id": periods[name]["period"]["id"], "form_ref": "isu-self-assessment",
+                    "include": "sent"})["rows"]:
+                if row["email"].startswith("demo.researcher."):
+                    rows.setdefault(row["person_id"], row)
+    now, saved = datetime.now(UTC), 0
+    with SessionLocal() as db:
+        for n, (person_id, row) in enumerate(sorted(rows.items(), key=lambda item: item[1]["email"]), start=1):
+            if rng.random() < 0.15:
+                continue  # somebody without a ResearcherID
+            identifier = f"DEM-{n:04d}-1900"
+            ok(client_for(uuid.UUID(person_id)), "PUT", "/me/profile/identifiers", {"researcher_id": identifier})
+            documents = [(rng.randint(2022, 2026), poisson(rng, 4 * rng.lognormvariate(0, 0.8)))
+                         for _ in range(poisson(rng, 1 + 0.8 * (row.get("entries") or 0)))]
+            for name in (PERIOD, EARLIER):
+                if name not in periods:
+                    continue
+                p = periods[name]["period"]
+                query = author_query({"researcher_id": identifier}, p["publication_from"], p["publication_to"])
+                hits = [{"uid": f"DEMO:{n}-{i}", "title": f"Demo document {n}-{i}", "source": {"publishYear": year},
+                         "citations": [{"db": "WOS", "count": cited}], "identifiers": {}}
+                        for i, (year, cited) in enumerate(documents)
+                        if p["publication_from"] <= year <= p["publication_to"]]
+                values = {"total": len(hits), "hits": hits, "fetched_at": now}
+                db.execute(insert(WosAuthorSearch).values(query=query, **values).on_conflict_do_update(
+                    index_elements=[WosAuthorSearch.query], set_=values))
+            saved += 1
+        db.commit()
+    print(f"  made-up Web of Science numbers for {saved} of {len(rows)} demo researchers")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--admin-email", help="Your Admin account (default: the first Admin found)")
     parser.add_argument("--seed", type=int, default=2026, help="Random seed: the same seed gives the same data")
     parser.add_argument("--earlier-period", action="store_true", help="Add the year before to the demo data")
+    parser.add_argument("--web-of-science", action="store_true", help="Add made-up Web of Science numbers")
     args = parser.parse_args()
     refuse_unless_local()
     rng = random.Random(args.seed)
@@ -208,13 +257,17 @@ def main() -> None:
         if found is None:
             sys.exit("No Admin found. Register yourself first: uv run python -m scripts.seed --email ...")
         admin, org_id = found
-        if not args.earlier_period and db.scalar(select(OrganizationUnit.id).where(
+        if not (args.earlier_period or args.web_of_science) and db.scalar(select(OrganizationUnit.id).where(
                 OrganizationUnit.organization_id == org_id,
                 OrganizationUnit.name["en"].astext.in_(list(STRUCTURE)))):
             sys.exit("The demo data is already there; nothing was changed.")
         org_name = db.get(Organization, org_id).name.get("en")
     print(f"Adding demo data to {org_name}, acting as {admin.email}…")
     staff = client_for(admin.id)
+    if args.web_of_science:
+        web_of_science(staff, org_id, rng)
+        ok(staff, "POST", "/auth/logout")
+        return
     if args.earlier_period:
         earlier_period(staff, org_id, rng)
         ok(staff, "POST", "/auth/logout")

@@ -101,8 +101,12 @@ export type Analysis = (Univariate | Frequencies | Correlation | Comparison | Cr
   x: string; y: string | null; x_label: string; y_label: string | null
 }
 
+/** How much of the Web of Science numbers is there (app/statistics_wos.py) */
+export type WosStatus = { available: boolean; people: number; searchable: number; checked: number; oldest: string | null }
+
 export type Dashboard = {
   period: EvaluationPeriod
+  web_of_science: WosStatus
   form_name: Localized | null
   variables: Variable[]
   kpis: { people: number; submitted: number; approved: number; median_score: number | null; meets_minimum: number | null }
@@ -158,6 +162,9 @@ export const statisticsApi = {
     : source.kind === "multivariate"
       ? api<Analysis>(`${base(orgId)}/multivariate`, { method: "POST", body: { ...set, method: source.x, outcome: source.y, variables: source.variables, clusters: source.clusters ?? null, impute: source.impute ?? false } })
       : api<Analysis>(`${base(orgId)}/analyze`, { method: "POST", body: { ...set, kind: source.kind, x: source.x, y: source.y } }),
+  /** Asks Web of Science about the next few people; "after" goes back in until it's null */
+  checkWebOfScience: (orgId: string, set: EvaluationSet, after: string | null) =>
+    api<{ checked: number; failed: number; left: number; after: string | null }>(`${base(orgId)}/web-of-science`, { method: "POST", body: { ...set, after } }),
   /** Tells the server a report was downloaded (the browser makes the file), for the audit log */
   reportDownloaded: (orgId: string, set: EvaluationSet, level: Level, format: "pdf" | "excel", sections: string[], analyses: number) =>
     api<null>(`${base(orgId)}/report`, { method: "POST", body: { ...set, level, format, sections, analyses } }),

@@ -15,6 +15,7 @@ from sqlalchemy import select, update
 from app.db import SessionLocal
 from app.evaluations import BUILT_IN_FORMS, built_in_structure
 from app.models import AuditLog, Evaluation, EvaluationPeriod
+from tests.e2e import fake_clarivate
 from tests.e2e.conftest import APP_URL
 from tests.e2e.test_results_excel import read_xlsx
 
@@ -374,6 +375,35 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
     researcher = google_sign_in(RESEARCHERS[0][0], RESEARCHERS[0][1])
     researcher.goto("/admin/statistics")
     researcher.wait_for_url(f"{APP_URL}/home")
+
+
+def test_web_of_science_numbers(admin_page: Page, organization, google_sign_in, shot):
+    """Nobody's numbers are there until they're asked for; then they can be analysed and put in a report"""
+    set_up(admin_page, organization, google_sign_in)
+    for (email, name, *_), identifier in zip(RESEARCHERS[:2], ("LLL-1111-2020", "TTT-2222-2020"), strict=True):
+        ok(google_sign_in(email, name), "PUT", "/me/profile/identifiers", data={"researcher_id": identifier})
+    fake_clarivate.AUTHORS["LLL-1111-2020"] = [
+        fake_clarivate.record("10.5555/pea.e2e.lela-1", "Rings", [("Algebra, Lela", "Algebra, L")], 9, 2025),
+        fake_clarivate.record("10.5555/pea.e2e.lela-2", "Fields", [("Algebra, Lela", "Algebra, L")], 3, 2024)]
+    page = admin_page
+    choose_period(page)
+    page.get_by_role("tab", name="Analyse").click()
+    line = page.locator(".stats-wos")
+    expect(line).to_contain_text("0 of 6 people checked")
+    expect(line).to_contain_text("4 people without a ResearcherID or ORCID")
+    line.get_by_role("button", name="Get the numbers").click()
+    expect(line).to_contain_text("2 of 6 people checked, oldest on")
+    expect(page.get_by_role("tab", name="Analyse")).to_have_attribute("aria-selected", "true")
+    page.get_by_label("Variable", exact=True).select_option(label="Web of Science citations")
+    expect(page.locator(".field-hint", has_text="found by the ResearcherID or ORCID")).to_be_visible()
+    page.get_by_role("button", name="Run analysis").click()
+    card = page.locator("#result-heading").locator("xpath=ancestor::section")
+    expect(card).to_contain_text("Web of Science citations")
+    expect(card.locator("svg[role=img]")).to_have_count(1)
+    shot(page, "statistics-web-of-science")
+    # Asked again the same day: nothing new to get
+    line.get_by_role("button", name="Update the numbers").click()
+    expect(line).to_contain_text("Everyone was checked in the last day")
 
 
 def test_making_looking_at_and_publishing_a_report(admin_page: Page, organization, google_sign_in, tmp_path):

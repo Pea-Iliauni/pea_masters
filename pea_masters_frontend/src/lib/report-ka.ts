@@ -14,6 +14,8 @@ const WORDS: Record<string, string> = {
   "Meets the total minimum": "აკმაყოფილებს საერთო მინიმუმს", "Meet the total minimum": "აკმაყოფილებს საერთო მინიმუმს", "Meet the total minimum (%)": "აკმაყოფილებს საერთო მინიმუმს (%)",
   "People": "პირები", "Submitted forms": "ჩაბარებული ფორმები", "Approved forms": "დამტკიცებული ფორმები", "Approved forms only": "მხოლოდ დამტკიცებული ფორმები", "Every form sent": "ყველა გაგზავნილი ფორმა", "Median score": "ქულის მედიანა", "Average score": "საშუალო ქულა",
   "Median points claimed": "მოთხოვნილი ქულების მედიანა", "Average rejection rate (%)": "უარყოფის საშუალო წილი (%)", "Entries in Web of Science": "ჩანაწერები Web of Science-ში", "Citations": "ციტირებები", "Research outputs": "კვლევის შედეგები",
+  "Web of Science documents": "პუბლიკაციები Web of Science-ში", "Web of Science citations": "ციტირებები Web of Science-ში", "Web of Science h-index": "h-ინდექსი Web of Science-ში",
+  "Median Web of Science documents": "Web of Science-ის პუბლიკაციების მედიანა", "Median Web of Science citations": "Web of Science-ის ციტირებების მედიანა", "Median Web of Science h-index": "Web of Science-ის h-ინდექსის მედიანა",
   // Categories
   "Not submitted yet": "ჯერ არ ჩაბარებულა", "Waiting for review": "განხილვის მოლოდინში", "Being updated": "მუშავდება", "Returned": "დაბრუნებული", "Approved": "დამტკიცებული", "Yes": "დიახ", "No": "არა", "(none)": "(არ არის)", "Other": "სხვა",
   "Other (small groups)": "სხვა (მცირე ჯგუფები)", "Everyone": "ყველა", "Your researchers": "თქვენი მკვლევრები", "No faculty": "ფაკულტეტის გარეშე", "No department": "დეპარტამენტის გარეშე", "No position": "თანამდებობის გარეშე", "All": "ყველა",
