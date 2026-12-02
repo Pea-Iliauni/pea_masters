@@ -4,7 +4,7 @@
  * (The PDF is the same report printed: Pages/Statistics/StatisticsReport.tsx.)
  */
 import type { Cell } from "write-excel-file/browser"
-import type { Analysis, Comparison, Crosstab, Dashboard, Frequencies, PeriodComparison, Univariate } from "./statistics"
+import type { Analysis, Comparison, Crosstab, Dashboard, Frequencies, PeriodComparison, SeveralResult, Univariate } from "./statistics"
 
 type Row = Cell[]
 const bold = (value: string): Cell => ({ value, fontWeight: "bold" })
@@ -38,6 +38,7 @@ const NOTES = [
   "Tests: Welch's t-test or Mann–Whitney (two groups), ANOVA or Kruskal–Wallis (more), chosen by whether the values look normal; chi-square or Fisher's exact test for two categories. p < 0.05 is read as unlikely to be chance.",
   "Comparing periods: the same people before and now (paired t-test or Wilcoxon). Corrected p values allow for testing many values at once (Holm).",
   "Effect sizes (Cohen's d, η², Cramér's V) say how large a difference is; with small groups, a large effect can still be chance.",
+  "Several variables: regression explains a number from others; PCA finds the main patterns; clusters are groups of similar people. Fitted to these people only.",
   "A relationship between two values isn't a cause.",
   "Contains personal data from PEA. Keep it where only the people who need it can open it, and delete it when it's no longer needed.",
 ]
@@ -121,6 +122,33 @@ function periodRows(c: PeriodComparison): Row[] {
   ]
 }
 
+function severalRows(r: SeveralResult): Row[] {
+  const head: Row[] = [["People (n)", r.n], ["Left out (missing values)", r.left_out], ["Missing values filled with the median", r.filled],
+    [bold("Verdict"), r.verdict], ...r.warnings.map((w): Row => ["Warning", w]), [null]]
+  switch (r.kind) {
+    case "multi-correlation":
+      return [...head, [bold("Spearman ρ"), ...r.variables.map(bold)], ...r.variables.map((v, i): Row => [v, ...r.matrix[i]]), [null],
+        [bold("First"), bold("Second"), bold("Spearman ρ"), bold("Pearson r"), bold("p corrected")], ...r.pairs.map((p): Row => [p.a, p.b, p.rho, p.pearson, p.p])]
+    case "multi-regression":
+      return [...head, ["Explains", r.outcome], ["R²", r.r2], ["R² adjusted", r.r2_adjusted], ["R² for people it hasn't seen", num(r.r2_predicted)], ["F", r.f], ["p", r.p],
+        ...r.references.map((text): Row => [text]), [null],
+        [bold("Variable"), bold("Estimate"), bold("From (95%)"), bold("To (95%)"), bold("Standard error"), bold("t"), bold("p"), bold("Standardized"), bold("VIF")],
+        ["Intercept", r.intercept], ...r.coefficients.map((c): Row => [c.label, c.b, c.low, c.high, c.se, c.t, c.p, c.beta, num(c.vif)]), [null],
+        ...(r.influential.length ? [[bold("Person with a big effect"), bold("Cook's distance"), bold("R² without them")], ...r.influential.map((i): Row => [i.name, i.cook, num(i.r2_without)])] : [])]
+    case "multi-anova":
+      return [...head, ["Explains", r.outcome], [bold("Effect"), bold("Sum of squares"), bold("df"), bold("F"), bold("p"), bold("Partial η²")],
+        ...r.effects.map((e): Row => [e.label, num(e.ss), e.df, num(e.f), num(e.p), num(e.eta)]), [null],
+        [...r.factors.map(bold), bold("People"), bold("Mean"), bold("SD")], ...r.cells.map((c): Row => [c.a, c.b, c.n, c.mean, num(c.sd)])]
+    case "multi-pca":
+      return [...head, [bold("Pattern"), ...r.share.map((_, i) => bold(String(i + 1)))], ["Share (%)", ...r.share], ...r.variables.map((v, i): Row => [v, ...r.loadings[i]]), [null],
+        [bold("Person"), bold("Department"), bold("Pattern 1"), bold("Pattern 2")], ...r.points.map((p): Row => [p.name, p.department, p.x, p.y])]
+    default:
+      return [...head, ["Silhouette", r.silhouette], ...r.tried.map((t): Row => [`Silhouette with ${t.k} groups`, t.silhouette]), [null],
+        [bold("Average"), ...r.groups.map(g => bold(`${g.label} (${g.n})`))], ...r.variables.map((v, i): Row => [v, ...r.groups.map(g => g.means[i])]), [null],
+        [bold("Person"), bold("Department"), bold("Group")], ...[...r.points].sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name)).map((p): Row => [p.name, p.department, p.group])]
+  }
+}
+
 function analysisSheet(analysis: Analysis): Row[] {
   const head: Row[] = [[bold(analysisTitle(analysis))]]
   switch (analysis.kind) {
@@ -145,6 +173,8 @@ function analysisSheet(analysis: Analysis): Row[] {
         [null], [bold("Person"), bold(c.x_label), bold(c.y_label ?? "")], ...c.points.map((p): Row => [p.label ?? "", p.x, p.y]),
         ...c.warnings.map((w): Row => ["Warning", w])]
     }
+    case "multi-correlation": case "multi-regression": case "multi-anova": case "multi-pca": case "multi-clusters":
+      return [...head, ...severalRows(analysis)]
     case "periods":
       return [...head, ...periodRows(analysis)]
     case "category-number":
