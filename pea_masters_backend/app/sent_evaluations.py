@@ -38,7 +38,15 @@ from app.evaluations import (
     to_out,
     today,
 )
-from app.models import Evaluation, EvaluationEntry, EvaluationEntryFile, EvaluationPeriod, File, User
+from app.models import (
+    Evaluation,
+    EvaluationEntry,
+    EvaluationEntryFile,
+    EvaluationPeriod,
+    File,
+    OrganizationMembership,
+    User,
+)
 from app.notifications import REMINDER_DAYS, notify, reviewers_of
 from app.people import PersonOut, load_people
 from app.profile_entries import DocumentOut, own_documents
@@ -594,6 +602,27 @@ def roster(db: Session, org_id: uuid.UUID, actor: Actor, role: str) -> list[Pers
     Never themselves, nor anyone deactivated."""
     people = load_people(db, org_id, visible_to_coordinator=actor.user.id if role == "coordinator" else None)
     return [p for p in people if p.status != "deactivated" and p.id != actor.user.id and "member" in p.roles]
+
+
+def counted_people(db: Session, org_id: uuid.UUID, actor: Actor, role: str
+                   ) -> tuple[list[PersonOut], dict[uuid.UUID, date | None]]:
+    """Whose results count: the roster, the people who have left since (deactivated), so that somebody leaving doesn't
+    change the results of a past period, and the person asking, so that everyone gets the same figures. Also when each
+    of those who left did. Coordinators get the people who left their department."""
+    people = load_people(db, org_id, visible_to_coordinator=actor.user.id if role == "coordinator" else None)
+    people = [p for p in people if "member" in p.roles]
+    gone = [p.id for p in people if p.status == "deactivated"]
+    left = dict(db.execute(select(OrganizationMembership.user_id, OrganizationMembership.left_on).where(
+        OrganizationMembership.organization_id == org_id, OrganizationMembership.user_id.in_(gone))).all())
+    return people, left
+
+
+def still_counts(evaluation: Evaluation, period: EvaluationPeriod, left: dict[uuid.UUID, date | None]) -> bool:
+    """Someone who left counts in a period they were here for until its end, or whose form was approved before that"""
+    if evaluation.user_id not in left or evaluation.review_state == "approved":
+        return True
+    day = left[evaluation.user_id]
+    return day is not None and day > period.ends_on
 
 
 def brief(evaluation: Evaluation, entries: int) -> EvaluationBrief:
