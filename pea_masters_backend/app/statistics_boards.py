@@ -26,7 +26,8 @@ from app.models import StatisticsBoard, User
 router = APIRouter(prefix="/api/v1/orgs/{org_id}/statistics/boards", tags=["statistics"])
 
 SECTIONS = {"figures", "distribution", "groups", "parts", "statuses", "items", "person", "person-chart"}
-PLOTS = {"histogram", "box", "qq", "bars", "scatter", "means", "heatmap", "line", "stacked"}
+PLOTS = {"histogram", "box", "qq", "bars", "scatter", "means", "heatmap", "line", "stacked", "shares", "grouped",
+         "violin", "strip", "density", "cumulative", "medians", "slope", "change"}
 MAX_ITEMS = 40
 MAX_BOARDS = 50  # per person
 
@@ -35,9 +36,12 @@ class BoardItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
     type: Literal["section", "analysis"]
     section: str | None = Field(None, max_length=40)
-    kind: Literal["univariate", "bivariate"] | None = None
+    kind: Literal["univariate", "bivariate", "periods"] | None = None
     x: str | None = Field(None, max_length=80)
     y: str | None = Field(None, max_length=80)
+    # "periods": the period (and its form) compared with the board's own
+    other_period_id: uuid.UUID | None = None
+    other_form_ref: str | None = Field(None, max_length=64)
     plot: str | None = Field(None, max_length=20)
     note: str = Field("", max_length=2000)
 
@@ -51,6 +55,8 @@ class BoardItem(BaseModel):
                 raise ValueError("An analysis needs its kind and variable")
             if self.kind == "bivariate" and not self.y:
                 raise ValueError("A two-variable analysis needs both variables")
+            if self.kind == "periods" and not (self.other_period_id and self.other_form_ref):
+                raise ValueError("A comparison needs the other period and its form")
             if self.plot is not None and self.plot not in PLOTS:
                 raise ValueError("Unknown plot")
         self.note = self.note.strip()

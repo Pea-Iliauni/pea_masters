@@ -10,16 +10,17 @@ import re
 from datetime import date, timedelta
 
 from playwright.sync_api import Page, expect
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.db import SessionLocal
 from app.evaluations import BUILT_IN_FORMS, built_in_structure
-from app.models import AuditLog, Evaluation
+from app.models import AuditLog, Evaluation, EvaluationPeriod
 from tests.e2e.conftest import APP_URL
 from tests.e2e.test_results_excel import read_xlsx
 
 FACULTY = "Faculty of Numbers"
 PERIOD = "Annual evaluation (statistics tests)"
+LAST_YEAR = "Last year (statistics tests)"
 ARTICLE = "isu-2-1"  # 50 points each
 ANA = ("ana.algebra.coord@iliauni.edu.ge", "Ana Algebracoord")
 GIO = ("gio.geometry.coord@iliauni.edu.ge", "Gio Geometrycoord")
@@ -64,21 +65,27 @@ def set_up(admin_page: Page, organization, google_sign_in) -> None:
             "email": email, "display_name": name, "roles": ["coordinator", "member"],
             "department_id": departments[department], "coordinates_unit_id": departments[department]})["id"]
     today = date.today()
-    period = ok(admin_page, "POST", f"{base}/evaluation-periods", data={
-        "name": PERIOD, "starts_on": str(today - timedelta(days=5)), "ends_on": str(today + timedelta(days=30)),
-        "publication_from": 2024, "publication_to": 2026})["id"]
+    periods = [ok(admin_page, "POST", f"{base}/evaluation-periods", data={
+        "name": name, "starts_on": str(today - timedelta(days=5)), "ends_on": str(today + timedelta(days=30)),
+        "publication_from": 2024, "publication_to": 2026})["id"] for name in (LAST_YEAR, PERIOD)]
     for email, name, department, articles in RESEARCHERS:
         person = ok(admin_page, "POST", f"{base}/people", data={
             "email": email, "display_name": name, "roles": ["member"], "department_id": departments[department]})["id"]
-        evaluation = give_evaluation(org, period, person, coordinators[department])
-        researcher = google_sign_in(email, name)
-        entries = [ok(researcher, "POST", f"/me/evaluations/{evaluation}/entries", data={
-            "item_id": ARTICLE, "description": f"Article {i + 1}"})["id"] for i in range(articles)]
-        ok(researcher, "POST", f"/me/evaluations/{evaluation}/submit", data={"confirm": True})
-        coordinator = google_sign_in(*(ANA if department == "Algebra" else GIO))
-        for entry in entries:
-            ok(coordinator, "PUT", f"{base}/evaluations/{evaluation}/entries/{entry}/review",
-               data={"decision": "approved"})
+        # Last year: one article fewer, but at least one
+        for period, number in zip(periods, (max(1, articles - 1), articles), strict=True):
+            evaluation = give_evaluation(org, period, person, coordinators[department])
+            researcher = google_sign_in(email, name)
+            entries = [ok(researcher, "POST", f"/me/evaluations/{evaluation}/entries", data={
+                "item_id": ARTICLE, "description": f"Article {i + 1}"})["id"] for i in range(number)]
+            ok(researcher, "POST", f"/me/evaluations/{evaluation}/submit", data={"confirm": True})
+            coordinator = google_sign_in(*(ANA if department == "Algebra" else GIO))
+            for entry in entries:
+                ok(coordinator, "PUT", f"{base}/evaluations/{evaluation}/entries/{entry}/review",
+                   data={"decision": "approved"})
+    with SessionLocal() as db:  # a year ago, and over
+        db.execute(update(EvaluationPeriod).where(EvaluationPeriod.id == periods[0]).values(
+            starts_on=today - timedelta(days=370), ends_on=today - timedelta(days=330)))
+        db.commit()
 
 
 def choose_period(page: Page) -> None:
@@ -89,6 +96,21 @@ def choose_period(page: Page) -> None:
 
 def kpi(page: Page, label: str):
     return page.locator(".stats-kpi").filter(has=page.get_by_text(label, exact=True)).locator(".stats-kpi-value")
+
+
+def plot(page: Page):
+    return page.get_by_role("combobox", name="Plot", exact=True)
+
+
+def every_plot(page: Page, how_many: int) -> None:
+    """Every plot offered for the result is drawn"""
+    names = plot(page).locator("option").all_text_contents()
+    assert len(names) == how_many, names
+    card = page.locator("#result-heading").locator("xpath=ancestor::section")
+    for name in names:
+        plot(page).select_option(label=name)
+        expect(card.locator("svg[role=img]")).to_have_count(1)
+        assert "NaN" not in card.locator("svg[role=img]").evaluate("svg => svg.outerHTML"), name
 
 
 def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin_page: Page, organization,
@@ -126,12 +148,29 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
     expect(result.get_by_role("row", name=re.compile("^Algebra 3"))).to_be_visible()
     expect(result.get_by_role("cell", name="Yes")).to_have_count(1)  # one test used, chosen by normality
 
+    # Any plot that suits the pair, without working it out again; a number can come first too
+    every_plot(page, 8)
+    for first, second, plots in [("Score (approved entries)", "Department", 8), ("Score (approved entries)",
+                                 "Entries sent", 7), ("Department", "Status", 4)]:
+        page.get_by_label("First variable").select_option(label=first)
+        page.get_by_label("Second variable").select_option(label=second)
+        page.get_by_role("button", name="Run analysis").click()
+        expect(page.get_by_role("heading", name=f"{first} and {second}", exact=True)).to_be_visible()
+        if (first, second) == ("Score (approved entries)", "Department"):
+            # The axis names the number, not the category
+            plot(page).select_option(label="Box plot")
+            expect(page.locator("#result-heading").locator("xpath=ancestor::section").locator(
+                ".chart-axis-title")).to_have_text("Score (approved entries)")
+        every_plot(page, plots)
+    page.get_by_label("First variable").select_option(label="Department")
+
     # One variable: its centre, spread and shape
     page.get_by_role("radio", name=re.compile("^One variable")).check()
     page.get_by_label("Variable", exact=True).select_option(label="Score (approved entries)")
-    page.get_by_label("Plot").select_option(label="Box plot")
     page.get_by_role("button", name="Run analysis").click()
     expect(page.locator(".stats-dl")).to_contain_text("Median")
+    every_plot(page, 7)
+    plot(page).select_option(label="Box plot")
     expect(page.get_by_role("img", name=re.compile("^Box plot of"))).to_be_visible()
 
     # The report: this analysis goes in, the items section stays out
@@ -206,6 +245,27 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
     expect(report_bar.locator(".stats-note")).to_have_text("Most score between 100 and 200.")
     expect(boards.get_by_role("status")).to_have_text("Saved.")
 
+    # Two periods: the same six people, five with one more article and one the same
+    page.get_by_role("tab", name="Compare periods").click()
+    page.get_by_label("Compare with").select_option(label=LAST_YEAR)
+    page.get_by_role("button", name="Compare", exact=True).click()
+    compared = page.get_by_role("region", name=f"Score (approved entries): {LAST_YEAR} and {PERIOD}")
+    expect(compared.locator(".stats-verdict")).to_contain_text("can't rule out chance")  # only five changed
+    for label, value in [("People in both periods", "6"), ("Rose", "5"), ("Fell", "0"), ("Same", "1")]:
+        expect(kpi(page, label)).to_have_text(value)
+    expect(compared.get_by_role("row", name=re.compile("^Algebra 3 50 100"))).to_be_visible()
+    every_plot(page, 3)
+    plot(page).select_option(label="Change per person")
+    compared.get_by_role("button", name="Add to report").click()
+    expect(entries).to_have_count(7)
+    with page.expect_download() as download:
+        report_bar.get_by_role("button", name="Report (Excel)").click()
+    download.value.save_as(report)
+    sheet = read_xlsx(report)["Analysis 2"]
+    assert ["Before", LAST_YEAR] in sheet and ["Temo Algebra", "Algebra", "50", "100", "50"] in sheet
+    boards.get_by_role("button", name="Save changes").click()
+    expect(boards.get_by_role("status")).to_have_text("Saved.")
+
     # The data, and its download
     page.get_by_role("tab", name="Data").click()
     expect(page.get_by_role("heading", name="The rows")).to_be_visible()
@@ -241,6 +301,12 @@ def test_statistics_for_the_university_a_faculty_a_department_and_a_person(admin
     expect(kpi(coordinator, "People")).to_have_text("3")
     expect(coordinator.get_by_role("region", name="Report").locator(".stats-note")).to_have_text(
         "Most score between 100 and 200.")
+
+    # The comparison on it too: only the coordinator's three people
+    coordinator.get_by_role("tab", name="Compare periods").click()
+    coordinator.get_by_label("Compare with").select_option(label=LAST_YEAR)
+    coordinator.get_by_role("button", name="Compare", exact=True).click()
+    expect(kpi(coordinator, "People in both periods")).to_have_text("3")
 
     # A researcher can't open it
     researcher = google_sign_in(RESEARCHERS[0][0], RESEARCHERS[0][1])

@@ -12,13 +12,16 @@ in (Google doesn't know them); you look at them as your own Admin account.
     uv run python -m scripts.demo_statistics                      # as the first Admin in the database
     uv run python -m scripts.demo_statistics --admin-email you@iliauni.edu.ge
 
-Run it once: it stops if the demo faculties are already there. It refuses to run unless DATABASE_URL points at this
+    uv run python -m scripts.demo_statistics --earlier-period     # a year before, to compare the two periods
+
+Run each once: it stops if its data is already there. It refuses to run unless DATABASE_URL points at this
 computer.
 """
 
 import argparse
 import random
 import sys
+import uuid
 from datetime import UTC, date, datetime, timedelta
 from urllib.parse import urlsplit
 
@@ -29,7 +32,16 @@ from app.auth.sessions import COOKIE_NAME, create_session
 from app.config import settings
 from app.db import SessionLocal
 from app.main import app
-from app.models import Organization, OrganizationUnit, RoleAssignment, User
+from app.models import (
+    Affiliation,
+    Evaluation,
+    EvaluationPeriod,
+    Organization,
+    OrganizationMembership,
+    OrganizationUnit,
+    RoleAssignment,
+    User,
+)
 
 # Faculty -> [(department, how productive its people tend to be)]
 STRUCTURE = {
@@ -40,6 +52,7 @@ RESEARCHERS_PER_DEPARTMENT = {"Physics (demo)": 9, "Chemistry (demo)": 8, "Biolo
                               "History (demo)": 7, "Linguistics (demo)": 8}
 POSITIONS = [("Professor", 1.35, 0.25), ("Associate Professor", 1.05, 0.4), ("Assistant Professor", 0.8, 0.35)]
 PERIOD = "Annual evaluation 2026 (demo)"
+EARLIER = "Annual evaluation 2025 (demo)"
 FIRST = ["Nino", "Giorgi", "Mariam", "Luka", "Ana", "Davit", "Tamar", "Levan", "Eka", "Irakli", "Salome", "Nika",
          "Natia", "Zurab", "Maia", "Sandro", "Keti", "Lasha", "Tea", "Beka"]
 LAST = ["Beridze", "Kapanadze", "Gelashvili", "Maisuradze", "Lomidze", "Tsiklauri", "Kvaratskhelia", "Japaridze",
@@ -124,10 +137,64 @@ def entries_for(rng: random.Random, productivity: float, n: int) -> list[dict]:
     return entries
 
 
+def earlier_period(staff: TestClient, org_id, rng: random.Random) -> None:
+    """The year before, for most of the same demo researchers, a little less productive then"""
+    base = f"/orgs/{org_id}"
+    periods = ok(staff, "GET", f"{base}/evaluation-periods")
+    started = next((p for p in periods if p["name"] == EARLIER), None)
+    if started and started["status"] == "closed":
+        sys.exit(f"“{EARLIER}” is already there; nothing was changed.")
+    factors = {name: factor for departments in STRUCTURE.values() for name, factor in departments}
+    with SessionLocal() as db:
+        rows = db.execute(select(User.id, OrganizationUnit.name["en"].astext)
+                            .join(OrganizationMembership, OrganizationMembership.user_id == User.id)
+                            .join(Affiliation, Affiliation.membership_id == OrganizationMembership.id)
+                            .join(OrganizationUnit, OrganizationUnit.id == Affiliation.unit_id)
+                            .where(User.email.like("demo.researcher.%"), Affiliation.is_primary,
+                                   OrganizationMembership.organization_id == org_id)
+                            .order_by(User.email, Affiliation.starts_on, Affiliation.id)).all()
+    people = list(dict((user_id, (user_id, name)) for user_id, name in rows).values())  # each once: places change
+    if not people:
+        sys.exit("Add the demo data first: uv run python -m scripts.demo_statistics")
+    today = date.today()
+    # A run that stopped halfway is finished
+    period = started["id"] if started else ok(staff, "POST", f"{base}/evaluation-periods", {
+        "name": EARLIER, "starts_on": str(today - timedelta(days=21)), "ends_on": str(today + timedelta(days=1)),
+        "publication_from": 2023, "publication_to": 2025})["id"]
+    chosen = [p for p in people if rng.random() < 0.9]  # the others joined later
+    ok(staff, "POST", f"{base}/evaluation-periods/{period}/evaluations",
+       {"form_id": "isu-self-assessment", "user_ids": [str(p[0]) for p in chosen]})
+    for n, (user_id, department) in enumerate(chosen):
+        researcher = client_for(user_id)
+        sent = next(e for e in ok(researcher, "GET", "/me/evaluations") if e["period"]["id"] == period)
+        if sent["state"] != "draft":
+            continue
+        evaluation = sent["id"]
+        productivity = factors.get(department, 1) * 0.75 * rng.lognormvariate(0, 0.3)
+        entries = [ok(researcher, "POST", f"/me/evaluations/{evaluation}/entries", entry)["id"]
+                   for entry in entries_for(rng, productivity, 1000 + n)]
+        ok(researcher, "POST", f"/me/evaluations/{evaluation}/submit", {"confirm": True})
+        for entry in entries:
+            ok(staff, "PUT", f"{base}/evaluations/{evaluation}/entries/{entry}/review", {"decision": "approved"})
+        ok(staff, "POST", f"{base}/evaluations/{evaluation}/review", {"decision": "approved", "comment": None})
+    # Forms can only be filled in while a period is open: moved to last year once they're done
+    year = timedelta(days=365)
+    with SessionLocal() as db:
+        row = db.get(EvaluationPeriod, uuid.UUID(period))
+        row.starts_on, row.ends_on = row.starts_on - year, row.ends_on - year
+        for evaluation in db.scalars(select(Evaluation).where(
+                Evaluation.period_id == row.id, Evaluation.submitted_at.is_not(None))):
+            evaluation.submitted_at = evaluation.submitted_at - year - timedelta(days=rng.randint(0, 14))
+        db.commit()
+    print(f"  period “{EARLIER}”: {len(chosen)} approved")
+    print("Done. Open Administration → Statistics → Compare periods.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--admin-email", help="Your Admin account (default: the first Admin found)")
     parser.add_argument("--seed", type=int, default=2026, help="Random seed: the same seed gives the same data")
+    parser.add_argument("--earlier-period", action="store_true", help="Add the year before to the demo data")
     args = parser.parse_args()
     refuse_unless_local()
     rng = random.Random(args.seed)
@@ -141,12 +208,17 @@ def main() -> None:
         if found is None:
             sys.exit("No Admin found. Register yourself first: uv run python -m scripts.seed --email ...")
         admin, org_id = found
-        if db.scalar(select(OrganizationUnit.id).where(OrganizationUnit.organization_id == org_id,
-                                                       OrganizationUnit.name["en"].astext.in_(list(STRUCTURE)))):
+        if not args.earlier_period and db.scalar(select(OrganizationUnit.id).where(
+                OrganizationUnit.organization_id == org_id,
+                OrganizationUnit.name["en"].astext.in_(list(STRUCTURE)))):
             sys.exit("The demo data is already there; nothing was changed.")
         org_name = db.get(Organization, org_id).name.get("en")
     print(f"Adding demo data to {org_name}, acting as {admin.email}…")
     staff = client_for(admin.id)
+    if args.earlier_period:
+        earlier_period(staff, org_id, rng)
+        ok(staff, "POST", "/auth/logout")
+        return
     base = f"/orgs/{org_id}"
 
     positions = {p["name"]["en"]: p["id"] for p in ok(staff, "GET", f"{base}/positions")}

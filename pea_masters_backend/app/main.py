@@ -24,6 +24,7 @@ from app import (
     sent_evaluations,
     statistics,
     statistics_boards,
+    statistics_periods,
     units,
     wos,
 )
@@ -75,6 +76,7 @@ app.include_router(evaluation_reviews.router)
 app.include_router(evaluation_results.router)
 app.include_router(statistics_boards.router)  # before statistics: /boards isn't a statistic
 app.include_router(statistics.router)
+app.include_router(statistics_periods.router)
 app.include_router(notifications.router)
 app.include_router(research_outputs.router)
 app.include_router(wos.router)

@@ -4,14 +4,18 @@ import { ArrowDown, ArrowUp, Download, FileText, Minus, Play, Plus, Save } from 
 import { Button } from "@/components/ui/button"
 import { WorkspaceLayout } from "@/components/layout/WorkspaceLayout"
 import { BoxPlots, Bars, Heatmap, Histogram, QQPlot, Scatter } from "@/components/charts/Charts"
+import { ChangeBars, LineChart, SeriesBars, SlopeChart, Strip, Violin } from "@/components/charts/MoreCharts"
 import { ApiError } from "@/lib/api"
 import { peopleOrganizations, useSession } from "@/lib/auth"
 import { useLanguage } from "@/lib/language-context"
 import { localName, structureApi, type Unit } from "@/lib/people"
 import {
-  fmt, pText, statisticsApi, type Analysis, type Board, type BoardDefinition, type BoardItem, type Comparison,
+  countsByBands, countsByGroup, cumulativeOf, groupOf, groupsByBand, meanLine, PERIOD_PLOTS, PLOT_LABELS, plotsFor, type Plot,
+} from "@/lib/plots"
+import {
+  fmt, pText, statisticsApi, type Analysis, type AnalysisSource, type Board, type BoardDefinition, type BoardItem, type Comparison,
   type Crosstab, type Dashboard, type DatasetOut, type EvaluationSet, type Frequencies, type Include, type Level,
-  type SetChoice, type Univariate, type Variable,
+  type PeriodComparison, type SetChoice, type Univariate, type Variable,
 } from "@/lib/statistics"
 import { analysisTitle, downloadStatisticsReport, SECTION_TITLES, type ReportMeta, type ReportPart } from "@/lib/statistics-report"
 import { ConfirmDialog } from "@/Pages/CvBuilder/cv-ui"
@@ -42,7 +46,10 @@ const standardItems = (level: Level): Item[] =>
 function plainItem(item: BoardItem): BoardItem {
   return item.type === "section"
     ? { type: "section", section: item.section, note: item.note ?? "" }
-    : { type: "analysis", kind: item.kind, x: item.x, y: item.y ?? null, plot: item.plot, note: item.note ?? "" }
+    : {
+      type: "analysis", kind: item.kind, x: item.x, y: item.y ?? null, plot: item.plot, note: item.note ?? "",
+      ...(item.kind === "periods" ? { other_period_id: item.other_period_id, other_form_ref: item.other_form_ref } : {}),
+    }
 }
 const plainDefinition = (d: BoardDefinition): BoardDefinition => ({
   period_id: d.period_id, form_ref: d.form_ref, include: d.include, level: d.level, unit_id: d.unit_id ?? null,
@@ -214,7 +221,7 @@ export function StatisticsPage() {
               <StatisticsBody key={JSON.stringify([org!.id, evaluationSet, shownLevel, personId])} orgId={org!.id} set={evaluationSet}
                 level={shownLevel} levelName={levelName} personId={personId} onPerson={setPersonId}
                 periodName={choice.period.name} formName={form.name.en} boardName={open?.name ?? ""}
-                items={shownItems} onItems={setItems} />
+                items={shownItems} onItems={setItems} sets={sets!} />
             </>
           )}
         </div>
@@ -341,12 +348,17 @@ function TableWrap({ children, label = "Table" }: { children: React.ReactNode; l
   return <div className="data-table-wrap" tabIndex={0} role="region" aria-label={label}>{children}</div>
 }
 
-type Tab = "overview" | "analyse" | "data"
+type Tab = "overview" | "analyse" | "periods" | "data"
 
 const INCLUDE_LABEL: Record<Include, string> = { submitted: "Submitted forms", approved: "Approved forms only", sent: "Every form sent" }
 
-/** What an analysis is worked out from (the plot only changes how it's drawn) */
-const analysisKey = (item: { kind: string; x: string; y: string | null }) => `${item.kind}|${item.x}|${item.y ?? ""}`
+/** What an analysis is worked out from, as text (the plot only changes how it's drawn) */
+const analysisKey = (item: AnalysisSource) => JSON.stringify(
+  [item.kind, item.x, item.y ?? null, item.other_period_id ?? null, item.other_form_ref ?? null])
+function sourceOf(key: string): AnalysisSource {
+  const [kind, x, y, other_period_id, other_form_ref] = JSON.parse(key)
+  return { kind, x, y, other_period_id, other_form_ref }
+}
 
 /** Whether a report item is this analysis, drawn with this plot */
 const isSpec = (item: BoardItem, spec: Spec) =>
@@ -355,9 +367,9 @@ const isSpec = (item: BoardItem, spec: Spec) =>
 type Outcome = { analysis: Analysis } | { error: string }
 
 /** The figures for one evaluation set and level; remounted (fresh state) whenever either changes */
-function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, periodName, formName, boardName, items, onItems }: {
+function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, periodName, formName, boardName, items, onItems, sets }: {
   orgId: string; set: EvaluationSet; level: Level; levelName: string; personId: string; onPerson: (id: string) => void
-  periodName: string; formName: string; boardName: string; items: Item[]; onItems: (items: Item[]) => void
+  periodName: string; formName: string; boardName: string; items: Item[]; onItems: (items: Item[]) => void; sets: SetChoice[]
 }) {
   const session = useSession()
   const [board, setBoard] = useState<Dashboard | null>(null)
@@ -385,12 +397,11 @@ function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, peri
     for (const key of wanted ? wanted.split("\n") : []) {
       if (asked.current.has(key)) continue
       asked.current.add(key)
-      const [kind, x, y] = key.split("|")
-      statisticsApi.analyze(orgId, set, kind as "univariate" | "bivariate", x, y || undefined)
+      statisticsApi.analyze(orgId, set, level, sourceOf(key))
         .then(analysis => setOutcomes(current => ({ ...current, [key]: { analysis } })))
         .catch(cause => setOutcomes(current => ({ ...current, [key]: { error: message(cause, "This analysis couldn't be worked out.") } })))
     }
-  }, [wanted, orgId, set])
+  }, [wanted, orgId, set, level])
 
   // Printing: once the report is laid out (off screen, at paper width, so the charts fit the page), print it
   useEffect(() => {
@@ -423,6 +434,7 @@ function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, peri
     downloadedBy: session?.name ?? "", board: boardName || undefined,
   }
   const titleOf = (item: Item) => item.type === "section" ? SECTION_TITLES[item.section]
+    : item.kind === "periods" ? `${labels.get(item.x) ?? item.x}: compared with ${sets.find(s => s.period.id === item.other_period_id)?.period.name ?? "another period"}`
     : item.y ? `${labels.get(item.x) ?? item.x} and ${labels.get(item.y) ?? item.y}` : (labels.get(item.x) ?? item.x)
 
   const include = (id: string) => ({
@@ -437,6 +449,14 @@ function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, peri
       onItems(next)
     },
   })
+  // An analysis goes in the report with what it found, so it isn't worked out twice
+  const inReport = (spec: Spec) => items.some(item => isSpec(item, spec))
+  const takeOut = (spec: Spec) => onItems(items.filter(item => !isSpec(item, spec)))
+  const putIn = (spec: Spec, analysis: Analysis) => {
+    setOutcomes(current => ({ ...current, [analysisKey(spec)]: { analysis } }))
+    asked.current.add(analysisKey(spec))
+    onItems([...items, withUid({ type: "analysis", ...spec, note: "" })])
+  }
   const move = (uid: string, step: -1 | 1) => {
     const shown = listed.map(item => item.uid)
     const other = shown[shown.indexOf(uid) + step]
@@ -518,22 +538,17 @@ function StatisticsBody({ orgId, set, level, levelName, personId, onPerson, peri
         {reportError && <p className="form-error-summary" role="alert">{reportError}</p>}
       </section>
       <div className="stats-tabs" role="tablist" aria-label="View">
-        {(["overview", "analyse", "data"] as Tab[]).map(value => (
+        {(["overview", "analyse", "periods", "data"] as Tab[]).map(value => (
           <button key={value} type="button" role="tab" aria-selected={tab === value} className="stats-tab" onClick={() => setTab(value)}>
-            {value === "overview" ? "Overview" : value === "analyse" ? "Analyse" : "Data"}
+            {value === "overview" ? "Overview" : value === "analyse" ? "Analyse" : value === "periods" ? "Compare periods" : "Data"}
           </button>
         ))}
       </div>
       {tab === "overview" && <Overview board={board} level={level} levelName={levelName} personChosen={Boolean(personId)} include={include}
         notes={new Map(items.flatMap(item => (item.type === "section" && item.note ? [[item.section, item.note] as const] : [])))} />}
-      {tab === "analyse" && <Analyse orgId={orgId} set={set} variables={board.variables}
-        inReport={spec => items.some(item => isSpec(item, spec))}
-        onRemove={spec => onItems(items.filter(item => !isSpec(item, spec)))}
-        onAdd={(spec, analysis) => {
-          setOutcomes(current => ({ ...current, [analysisKey(spec)]: { analysis } }))
-          asked.current.add(analysisKey(spec))
-          onItems([...items, withUid({ type: "analysis", ...spec, note: "" })])
-        }} />}
+      {tab === "analyse" && <Analyse orgId={orgId} set={set} level={level} variables={board.variables} inReport={inReport} onRemove={takeOut} onAdd={putIn} />}
+      {tab === "periods" && <ComparePeriods orgId={orgId} set={set} level={level} variables={board.variables} sets={sets} personId={level === "person" ? personId : ""}
+        inReport={inReport} onRemove={takeOut} onAdd={putIn} />}
       {tab === "data" && <DataView orgId={orgId} set={set} levelName={levelName} />}
       {printing && createPortal(<StatisticsReport meta={meta} board={board} level={level} levelName={levelName} parts={parts} />, document.body)}
     </div>
@@ -681,13 +696,13 @@ function TestsTable({ tests, effect }: { tests?: Comparison["tests"]; effect?: C
   )
 }
 
-function ComparisonView({ result, valueLabel, minimum, plot }: { result: Comparison; valueLabel: string; minimum?: number | null; plot: "box" | "means" }) {
+function ComparisonView({ result, valueLabel, minimum, plot, by = "group" }: { result: Comparison; valueLabel: string; minimum?: number | null; plot: Plot; by?: string }) {
   return (
     <>
       {result.verdict && <p className="stats-verdict">{result.verdict}</p>}
-      {plot === "box"
-        ? <BoxPlots groups={result.groups} xLabel={valueLabel} minimum={minimum} label={`Box plots of ${valueLabel.toLowerCase()} by group`} />
-        : <Bars label={`Mean ${valueLabel.toLowerCase()} by group`} valueLabel={`Mean ${valueLabel.toLowerCase()}`} bars={result.groups.map(g => ({ label: `${g.label} (${g.n})`, value: g.mean }))} />}
+      {result.groups.length > 0 && (plot === "box"
+        ? <BoxPlots groups={result.groups} xLabel={valueLabel} minimum={minimum} label={`Box plots of ${valueLabel.toLowerCase()} by ${by.toLowerCase()}`} />
+        : <GroupPlot groups={result.groups} plot={plot} valueLabel={valueLabel} by={by} />)}
       <TableWrap label="Groups compared">
         <table className="data-table stats-table">
           <thead><tr><th scope="col">Group</th><th scope="col">n</th><th scope="col">Mean</th><th scope="col">Median</th><th scope="col">SD</th></tr></thead>
@@ -702,17 +717,6 @@ function ComparisonView({ result, valueLabel, minimum, plot }: { result: Compari
 
 /* ---------- Analyse: one or two variables ---------- */
 
-type Plot = "histogram" | "box" | "qq" | "bars" | "scatter" | "means" | "heatmap"
-const PLOT_LABELS: Record<Plot, string> = { histogram: "Histogram", box: "Box plot", qq: "Q–Q plot", bars: "Bar chart", scatter: "Scatter plot", means: "Means (bars)", heatmap: "Heat map" }
-
-function plotsFor(x?: Variable, y?: Variable): Plot[] {
-  if (!x) return []
-  if (!y) return x.kind === "number" ? ["histogram", "box", "qq"] : ["bars"]
-  if (x.kind === "number" && y.kind === "number") return ["scatter"]
-  if (x.kind === "category" && y.kind === "category") return ["heatmap"]
-  return ["box", "means"]
-}
-
 function VariableSelect({ id, label, variables, value, onChange, empty }: { id: string; label: string; variables: Variable[]; value: string; onChange: (key: string) => void; empty?: string }) {
   const groups = [...new Set(variables.map(v => v.group))]
   return (
@@ -726,11 +730,36 @@ function VariableSelect({ id, label, variables, value, onChange, empty }: { id: 
   )
 }
 
-type Spec = { kind: "univariate" | "bivariate"; x: string; y: string | null; plot: Plot }
+type Spec = AnalysisSource & { plot: Plot }
+type ReportButtons = { onAdd: (spec: Spec, analysis: Analysis) => void; onRemove: (spec: Spec) => void; inReport: (spec: Spec) => boolean }
 
-function Analyse({ orgId, set, variables, onAdd, onRemove, inReport }: {
-  orgId: string; set: EvaluationSet; variables: Variable[]
-  onAdd: (spec: Spec, analysis: Analysis) => void; onRemove: (spec: Spec) => void; inReport: (spec: Spec) => boolean
+/** An analysis with its plot (which can be changed without working it out again) and "Add to report" */
+function ResultCard({ spec, analysis, plots, onPlot, onAdd, onRemove, inReport, personId }: ReportButtons & {
+  spec: Spec; analysis: Analysis; plots: Plot[]; onPlot: (plot: Plot) => void; personId?: string
+}) {
+  const included = inReport(spec)
+  return (
+    <section className="dashboard-card stats-wide" aria-labelledby="result-heading" aria-live="polite">
+      <div className="stats-section-head">
+        <h2 id="result-heading" className="stats-card-title">{analysisTitle(analysis)}</h2>
+        <div className="stats-result-actions">
+          {plots.length > 1 && (
+            <select className="form-control" aria-label="Plot" value={spec.plot} onChange={event => onPlot(event.target.value as Plot)}>
+              {plots.map(p => <option key={p} value={p}>{PLOT_LABELS[p]}</option>)}
+            </select>
+          )}
+          <Button variant="outline" className="dashboard-button" onClick={() => (included ? onRemove(spec) : onAdd(spec, analysis))}>
+            {included ? <><Minus />Remove from report</> : <><Plus />Add to report</>}
+          </Button>
+        </div>
+      </div>
+      <AnalysisResult analysis={analysis} plot={spec.plot} personId={personId} />
+    </section>
+  )
+}
+
+function Analyse({ orgId, set, level, variables, ...report }: ReportButtons & {
+  orgId: string; set: EvaluationSet; level: Level; variables: Variable[]
 }) {
   const [kind, setKind] = useState<"univariate" | "bivariate">("univariate")
   const [x, setX] = useState("score")
@@ -747,8 +776,8 @@ function Analyse({ orgId, set, variables, onAdd, onRemove, inReport }: {
     setRunning(true)
     setError("")
     try {
-      const analysis = await statisticsApi.analyze(orgId, set, kind, x, kind === "bivariate" ? y : undefined)
-      setResult({ spec: { kind, x, y: kind === "bivariate" ? y : null, plot: chosenPlot }, analysis })
+      const spec: Spec = { kind, x, y: kind === "bivariate" ? y : null, plot: chosenPlot }
+      setResult({ spec, analysis: await statisticsApi.analyze(orgId, set, level, spec) })
     } catch (cause) {
       setError(message(cause, "The analysis couldn't be run."))
     } finally {
@@ -772,43 +801,100 @@ function Analyse({ orgId, set, variables, onAdd, onRemove, inReport }: {
         <div className="stats-set-fields">
           <VariableSelect id="stats-x" label={kind === "bivariate" ? "First variable" : "Variable"} variables={variables} value={x} onChange={key => { setX(key); setResult(null) }} />
           {kind === "bivariate" && <VariableSelect id="stats-y" label="Second variable" variables={variables.filter(v => v.key !== x)} value={y} onChange={key => { setY(key); setResult(null) }} />}
-          {plots.length > 1 && (
-            <div className="form-field">
-              <label htmlFor="stats-plot">Plot</label>
-              <select id="stats-plot" className="form-control" value={chosenPlot} onChange={event => setPlot(event.target.value as Plot)}>
-                {plots.map(p => <option key={p} value={p}>{PLOT_LABELS[p]}</option>)}
-              </select>
-            </div>
-          )}
         </div>
         {byKey.get(x)?.note && <p className="field-hint">{byKey.get(x)!.label}: {byKey.get(x)!.note}</p>}
         <div><Button className="dashboard-button" disabled={running || (kind === "bivariate" && (!y || y === x))} onClick={() => void run()}><Play />{running ? "Working it out…" : "Run analysis"}</Button></div>
         {error && <p className="form-error-summary" role="alert">{error}</p>}
       </section>
-      {result && (
-        <section className="dashboard-card stats-wide" aria-labelledby="result-heading" aria-live="polite">
-          <div className="stats-section-head">
-            <h2 id="result-heading" className="stats-card-title">{analysisTitle(result.analysis)}</h2>
-            <Button variant="outline" className="dashboard-button" onClick={() => (inReport(result.spec) ? onRemove(result.spec) : onAdd(result.spec, result.analysis))}>
-              {inReport(result.spec) ? <><Minus />Remove from report</> : <><Plus />Add to report</>}
-            </Button>
-          </div>
-          <AnalysisResult analysis={result.analysis} plot={result.spec.plot} />
-        </section>
-      )}
+      {result && <ResultCard {...report} spec={result.spec} analysis={result.analysis} plots={plots}
+        onPlot={next => { setPlot(next); setResult({ ...result, spec: { ...result.spec, plot: next } }) }} />}
     </div>
   )
 }
 
-function AnalysisResult({ analysis, plot }: { analysis: Analysis; plot: Plot }) {
+/** Plots of one number in several groups; "banded" when the groups are bands of another number */
+function GroupPlot({ groups, plot, valueLabel, by, banded }: { groups: { label: string; n: number; values: number[]; mean: number; median: number; box: Comparison["groups"][number]["box"] }[]; plot: Plot; valueLabel: string; by: string; banded?: boolean }) {
+  const named = `${valueLabel} by ${by}`
+  if (plot === "violin") return <Violin groups={groups} xLabel={valueLabel} label={`Violin plot of ${named}`} />
+  if (plot === "strip") return <Strip groups={groups} xLabel={valueLabel} label={`Dots of ${named}, one per person`} />
+  if (plot === "means" || plot === "medians") {
+    const what = plot === "means" ? "Mean" : "Median"
+    return <Bars label={`${what} of ${named}`} valueLabel={`${what}: ${valueLabel}`} bars={groups.map(g => ({ label: `${g.label} (${g.n})`, value: plot === "means" ? g.mean : g.median }))} />
+  }
+  if (plot === "heatmap" || plot === "stacked" || plot === "shares") {
+    const data = countsByGroup(groups)
+    return <>
+      {plot === "heatmap" ? <Heatmap {...data} label={`Heat map of ${named}`} /> : <SeriesBars data={data} mode={plot} columnsLabel={valueLabel} label={`Bars of ${named}`} />}
+      <p className="stats-muted">Values of {valueLabel} are put into bands, lowest first.</p>
+    </>
+  }
+  return <BoxPlots groups={groups} xLabel={valueLabel} label={`Box plots of ${named}${banded ? " (in bands)" : ""}`} />
+}
+
+/** Two numbers. Apart from the scatter plot and the line, the first is cut into bands, like a category. */
+function PairPlot({ analysis: c, plot }: { analysis: Extract<Analysis, { kind: "number-number" }>; plot: Plot }) {
+  const x = c.x_label, y = c.y_label ?? ""
+  if (plot === "scatter" || !PLOT_LABELS[plot]) return <Scatter points={c.points} line={c.line} xLabel={x} yLabel={y} label={`Scatter plot of ${x} against ${y}`} />
+  if (plot === "line") return <LineChart points={meanLine(c.points)} dots xLabel={x} yLabel={y} label={`Line chart of ${y} by ${x}`} caption="People with the same first value are averaged." />
+  return <>
+    {plot === "heatmap" ? <Heatmap {...countsByBands(c.points)} label={`Heat map of ${x} and ${y}`} /> : <GroupPlot groups={groupsByBand(c.points)} plot={plot} valueLabel={y} by={x} banded />}
+    <p className="stats-muted">{plot === "heatmap" ? `Rows: ${x}. Columns: ${y}.` : `Rows: ${x}.`} Values are put into bands, lowest first.</p>
+  </>
+}
+
+/** The same people in two periods */
+function PeriodsResult({ result: c, plot, personId }: { result: PeriodComparison & Analysis; plot: Plot; personId?: string }) {
+  const [before, now] = [c.before.name, c.now.name]
+  const person = personId ? c.people.find(p => p.id === personId) : undefined
+  return (
+    <>
+      <p className="stats-verdict">{c.verdict}</p>
+      <div className="stats-kpis">
+        <Kpi label="People in both periods" value={String(c.both)} note={`${c.only_before} only before, ${c.only_now} only now`} />
+        <Kpi label="Rose" value={String(c.rose)} /><Kpi label="Fell" value={String(c.fell)} /><Kpi label="Same" value={String(c.same)} />
+        {c.meets && <Kpi label="Meet the total minimum" value={`${fmt(c.meets.before, 0)}% → ${fmt(c.meets.now, 0)}%`} note={`${c.meets.gained} newly do, ${c.meets.lost} no longer do${c.meets.p === null ? "" : ` (p ${c.meets.p < 0.001 ? "" : "= "}${pText(c.meets.p)})`}`} />}
+      </div>
+      {personId && <p>{person ? <><strong>{person.name}</strong>: {fmt(person.before)} before, {fmt(person.now)} now ({person.change > 0 ? "+" : ""}{fmt(person.change)}).</> : "The chosen person doesn't have this value in both periods."}</p>}
+      {c.people.length > 0 && (plot === "box"
+        ? <BoxPlots groups={c.boxes} xLabel={c.x_label} label={`Box plots of ${c.x_label} in both periods, the same people`} />
+        : plot === "change" ? <ChangeBars people={c.people} before={before} now={now} xLabel={`Change in ${c.x_label}`} label={`Change in ${c.x_label} per person`} />
+          : <SlopeChart people={c.people} before={before} now={now} yLabel={c.x_label} label={`${c.x_label} of each person in both periods`} />)}
+      {c.groups.length > 0 && (
+        <TableWrap label={`Change by ${c.by}`}>
+          <table className="data-table stats-table">
+            <thead><tr><th scope="col">{c.by === "faculty" ? "Faculty" : "Department"}</th><th scope="col">People</th><th scope="col">Median before</th><th scope="col">Median now</th><th scope="col">Average change</th></tr></thead>
+            <tbody>{c.groups.map(g => <tr key={g.label}><th scope="row">{g.label}</th><td>{g.n}</td><td>{fmt(g.before)}</td><td>{fmt(g.now)}</td><td>{g.change > 0 ? "+" : ""}{fmt(g.change)}</td></tr>)}</tbody>
+          </table>
+        </TableWrap>
+      )}
+      {c.tests.length > 0 && <TestsTable tests={c.tests} effect={c.effect ?? undefined} />}
+      <TableWrap label="Every value in both periods">
+        <table className="data-table stats-table">
+          <caption className="stats-caption">Every value: medians of the people in both periods, then of everyone in each</caption>
+          <thead><tr><th scope="col">Value</th><th scope="col">People</th><th scope="col">Before</th><th scope="col">Now</th><th scope="col">Average change</th><th scope="col">p (corrected)</th><th scope="col">Everyone before</th><th scope="col">Everyone now</th></tr></thead>
+          <tbody>{c.measures.map(m => <tr key={m.key}><th scope="row">{m.label}</th><td>{m.n}</td><td>{fmt(m.before)}</td><td>{fmt(m.now)}</td><td>{(m.change ?? 0) > 0 ? "+" : ""}{fmt(m.change)}</td><td>{pText(m.p_corrected)}</td><td>{fmt(m.all_before)} ({m.all_before_n})</td><td>{fmt(m.all_now)} ({m.all_now_n})</td></tr>)}</tbody>
+        </table>
+      </TableWrap>
+      <p className="stats-muted">Only people with a value in both periods are tested. With this many values, some would look changed by luck, so the p values in this table are corrected for that.</p>
+      <Warnings items={c.warnings} />
+    </>
+  )
+}
+
+function AnalysisResult({ analysis, plot, personId }: { analysis: Analysis; plot: Plot; personId?: string }) {
+  if (analysis.kind === "periods") return <PeriodsResult result={analysis} plot={plot} personId={personId} />
   if (analysis.kind === "univariate-number") {
     const u = analysis as Univariate & Analysis
     if (!u.n) return <><p className="stats-muted">No values to describe.</p><Warnings items={u.warnings} /></>
+    const values = (u.points ?? []).map(p => p.value)
     return (
       <div className="stats-split">
         {plot === "histogram" && u.histogram && <Histogram bins={u.histogram} density={u.density} xLabel={u.x_label} label={`Histogram of ${u.x_label}`} />}
         {plot === "box" && u.box && <BoxPlots groups={[{ label: "Everyone", n: u.n, box: u.box }]} xLabel={u.x_label} label={`Box plot of ${u.x_label}`} />}
         {plot === "qq" && (u.qq ? <QQPlot points={u.qq} label={`Q–Q plot of ${u.x_label} against a normal distribution`} /> : <p className="stats-muted">At least 3 different values are needed for a Q–Q plot.</p>)}
+        {["violin", "strip"].includes(plot) && <GroupPlot groups={[groupOf("Everyone", values)]} plot={plot} valueLabel={u.x_label} by="everyone" />}
+        {plot === "density" && (u.density ? <LineChart points={u.density} area showY={false} xLabel={u.x_label} yLabel="Density" label={`Density curve of ${u.x_label}`} caption="Higher means more people have about that value." /> : <p className="stats-muted">At least 3 different values are needed for a density curve.</p>)}
+        {plot === "cumulative" && <LineChart points={cumulativeOf(values)} steps xLabel={u.x_label} yLabel="People with this or less (%)" label={`Cumulative curve of ${u.x_label}`} />}
         <UnivariateSummary result={u} />
       </div>
     )
@@ -817,7 +903,9 @@ function AnalysisResult({ analysis, plot }: { analysis: Analysis; plot: Plot }) 
     const f = analysis as Frequencies & Analysis
     return (
       <>
-        <Bars label={`${f.x_label}: people per category`} valueLabel="People" bars={f.bars.map(b => ({ label: b.label, value: b.count, note: `(${fmt(b.percent, 0)}%)` }))} />
+        {plot === "shares"
+          ? <SeriesBars mode="shares" columnsLabel={f.x_label} label={`${f.x_label}: share of people per category`} data={{ rows: ["Everyone"], columns: f.bars.map(b => b.label), counts: [f.bars.map(b => b.count)] }} />
+          : <Bars label={`${f.x_label}: people per category`} valueLabel="People" bars={f.bars.map(b => ({ label: b.label, value: b.count, note: `(${fmt(b.percent, 0)}%)` }))} />}
         <p className="stats-muted">{f.n} people, {f.categories} categories{f.mode ? `; most common: ${f.mode}` : ""}{f.missing ? `; ${f.missing} without a value` : ""}.{f.rare.length ? ` Rare (fewer than 5): ${f.rare.join(", ")}.` : ""}</p>
       </>
     )
@@ -827,7 +915,7 @@ function AnalysisResult({ analysis, plot }: { analysis: Analysis; plot: Plot }) 
     return (
       <>
         {c.verdict && <p className="stats-verdict">{c.verdict}</p>}
-        {c.points.length > 0 && <Scatter points={c.points} line={c.line} xLabel={c.x_label} yLabel={c.y_label ?? ""} label={`Scatter plot of ${c.x_label} against ${c.y_label}`} />}
+        {c.points.length > 0 && <PairPlot analysis={c} plot={plot} />}
         {c.pearson && (
           <table className="data-table stats-table stats-tests">
             <thead><tr><th scope="col">Measure</th><th scope="col">Value</th><th scope="col">p</th></tr></thead>
@@ -845,14 +933,17 @@ function AnalysisResult({ analysis, plot }: { analysis: Analysis; plot: Plot }) 
     )
   }
   if (analysis.kind === "category-number") {
-    const valueLabel = byNumberLabel(analysis)
-    return <ComparisonView result={analysis as Comparison} valueLabel={valueLabel} plot={plot === "means" ? "means" : "box"} />
+    // The number is whichever of the two isn't the grouping
+    const [valueLabel, by] = analysis.value === analysis.x ? [analysis.x_label, analysis.y_label ?? ""] : [analysis.y_label ?? "", analysis.x_label]
+    return <ComparisonView result={analysis} valueLabel={valueLabel} by={by} plot={plot} />
   }
   const t = analysis as Crosstab & Analysis
   return (
     <>
       {t.verdict && <p className="stats-verdict">{t.verdict}</p>}
-      {t.rows.length > 0 && <Heatmap rows={t.rows} columns={t.columns} counts={t.counts} label={`People by ${t.x_label} and ${t.y_label}`} />}
+      {t.rows.length > 0 && (plot === "grouped" || plot === "stacked" || plot === "shares"
+        ? <SeriesBars data={t} mode={plot} columnsLabel={t.y_label ?? ""} label={`People by ${t.x_label} and ${t.y_label}`} />
+        : <Heatmap rows={t.rows} columns={t.columns} counts={t.counts} label={`People by ${t.x_label} and ${t.y_label}`} />)}
       {t.row_percent && (
         <TableWrap label="Share of each row">
           <table className="data-table stats-table">
@@ -868,9 +959,68 @@ function AnalysisResult({ analysis, plot }: { analysis: Analysis; plot: Plot }) 
   )
 }
 
-/** In a group comparison, the number is whichever of the two variables isn't the grouping */
-function byNumberLabel(analysis: Analysis) {
-  return (analysis.kind === "category-number" && analysis.y_label && analysis.groups.every(g => g.label !== analysis.y_label)) ? analysis.y_label : analysis.x_label
+/* ---------- Compare periods: the same people before and now ---------- */
+
+function ComparePeriods({ orgId, set, level, variables, sets, personId, ...report }: ReportButtons & {
+  orgId: string; set: EvaluationSet; level: Level; variables: Variable[]; sets: SetChoice[]; personId: string
+}) {
+  const others = sets.filter(s => s.period.id !== set.period_id)
+  const sameForm = (s: SetChoice) => s.forms.find(f => f.form_ref === set.form_ref)
+  const [periodId, setPeriodId] = useState("")
+  const [formRef, setFormRef] = useState("")
+  const [measure, setMeasure] = useState("score")
+  const [plot, setPlot] = useState<Plot>("slope")
+  const [result, setResult] = useState<{ spec: Spec; analysis: Analysis } | null>(null)
+  const [running, setRunning] = useState(false)
+  const [error, setError] = useState("")
+  const other = others.find(s => s.period.id === periodId) ?? others.find(sameForm) ?? others[0]
+  const form = other?.forms.find(f => f.form_ref === formRef) ?? (other && sameForm(other)) ?? other?.forms[0]
+
+  if (!other || !form) return <p className="stats-muted">There's only one period with evaluations so far. Once there's a second, the two can be compared here.</p>
+
+  const run = async () => {
+    setRunning(true)
+    setError("")
+    try {
+      const spec: Spec = { kind: "periods", x: measure, y: null, other_period_id: other.period.id, other_form_ref: form.form_ref, plot }
+      setResult({ spec, analysis: await statisticsApi.analyze(orgId, set, level, spec) })
+    } catch (cause) {
+      setResult(null)
+      setError(message(cause, "The periods couldn't be compared."))
+    } finally {
+      setRunning(false)
+    }
+  }
+
+  return (
+    <div className="stats-grid">
+      <section className="dashboard-card stats-wide" aria-labelledby="periods-heading">
+        <h2 id="periods-heading" className="stats-card-title">Compare periods</h2>
+        <p className="stats-muted">See what changed for the same people between the period chosen above and another one.</p>
+        <div className="stats-set-fields">
+          <div className="form-field">
+            <label htmlFor="stats-other-period">Compare with</label>
+            <select id="stats-other-period" className="form-control" value={other.period.id} onChange={event => { setPeriodId(event.target.value); setFormRef(""); setResult(null) }}>
+              {others.map(s => <option key={s.period.id} value={s.period.id}>{s.period.name}</option>)}
+            </select>
+          </div>
+          {other.forms.length > 1 && (
+            <div className="form-field">
+              <label htmlFor="stats-other-form">Its form</label>
+              <select id="stats-other-form" className="form-control" value={form.form_ref} onChange={event => { setFormRef(event.target.value); setResult(null) }}>
+                {other.forms.map(f => <option key={f.form_ref} value={f.form_ref}>{f.name.en}</option>)}
+              </select>
+            </div>
+          )}
+          <VariableSelect id="stats-measure" label="Value to compare" variables={variables.filter(v => v.kind === "number")} value={measure} onChange={key => { setMeasure(key); setResult(null) }} />
+        </div>
+        <div><Button className="dashboard-button" disabled={running} onClick={() => void run()}><Play />{running ? "Working it out…" : "Compare"}</Button></div>
+        {error && <p className="form-error-summary" role="alert">{error}</p>}
+      </section>
+      {result && <ResultCard {...report} spec={result.spec} analysis={result.analysis} plots={PERIOD_PLOTS} personId={personId}
+        onPlot={next => { setPlot(next); setResult({ ...result, spec: { ...result.spec, plot: next } }) }} />}
+    </div>
+  )
 }
 
 /* ---------- Data: what the statistics are made of ---------- */

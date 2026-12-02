@@ -117,3 +117,5 @@
   .stats-report { position: static; width: 182mm; }
 }
 .stats-delete { border-color: var(--destructive); color: var(--destructive); }
+.stats-result-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stats-result-actions .form-control { width: auto; max-width: 100%; }

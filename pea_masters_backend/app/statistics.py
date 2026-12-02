@@ -286,6 +286,8 @@ def describe(rows: list[dict[str, Any]], key: str) -> dict[str, Any]:
         "skewness": _round(sps.skew(values, bias=False)) if n > 2 and sd > 0 else None,
         "kurtosis": _round(sps.kurtosis(values, bias=False)) if n > 3 and sd > 0 else None,
         "box": box_of(values), "histogram": histogram_of(values),
+        "points": sorted(({"name": r["name"], "value": _round(r[key])} for r in rows if r.get(key) is not None),
+                         key=lambda point: point["value"]),
     })
     if 3 <= n <= 5000 and sd > 0:
         w, p = sps.shapiro(values)
@@ -369,7 +371,8 @@ def compare_groups(rows: list[dict[str, Any]], group: str, value: str) -> dict[s
     groups = [{"label": g, "n": len(v), "mean": _round(np.mean(v)), "median": _round(np.median(v)),
                "sd": _round(np.std(v, ddof=1)) if len(v) > 1 else None, "box": box_of(np.array(v)),
                "values": [_round(x) for x in v]} for g in order if (v := by.get(g))]
-    out: dict[str, Any] = {"kind": "category-number", "n": sum(g["n"] for g in groups), "groups": groups,
+    out: dict[str, Any] = {"kind": "category-number", "group": group, "value": value,
+                           "n": sum(g["n"] for g in groups), "groups": groups,
                            "warnings": [f"{g['label']}: only {g['n']} {'person' if g['n'] == 1 else 'people'}."
                                         for g in groups if g["n"] < SMALL]}
     usable = [np.array(by[g["label"]]) for g in groups if g["n"] >= 2]
