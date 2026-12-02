@@ -51,7 +51,7 @@ export function BoxPlots({ groups, xLabel, minimum, label, ...pick }: Pickable &
             const cy = M.top + i * row + row / 2
             return (
               <g key={g.label} {...pickProps(g.label, pick)}>
-                <text className="chart-label" x={left - 8} y={cy + 4} textAnchor="end">{fit(`${g.label} (${g.n})`, left - 12)}</text>
+                <text className="chart-label" x={left - 8} y={cy + 4} textAnchor="end" data-full={`${g.label} (${g.n})`} data-fit={left - 12}>{fit(`${g.label} (${g.n})`, left - 12)}</text>
                 <line className="chart-whisker" x1={x(g.box.min)} x2={x(g.box.max)} y1={cy} y2={cy} />
                 <rect className="chart-box" x={x(g.box.q1)} width={Math.max(1, x(g.box.q3) - x(g.box.q1))} y={cy - 10} height={20} />
                 <line className="chart-median" x1={x(g.box.median)} x2={x(g.box.median)} y1={cy - 10} y2={cy + 10} />
@@ -106,7 +106,7 @@ export function Bars({ bars, valueLabel, label, percent, ...pick }: Pickable & {
             const cy = M.top + i * row + row / 2
             return (
               <g key={b.label} {...pickProps(b.label, pick)}>
-                <text className="chart-label" x={left - 8} y={cy + 4} textAnchor="end">{fit(b.label, left - 12)}</text>
+                <text className="chart-label" x={left - 8} y={cy + 4} textAnchor="end" data-full={b.label} data-fit={left - 12}>{fit(b.label, left - 12)}</text>
                 <rect className="chart-bar" x={left} y={cy - 9} height={18} width={Math.max(0, x(b.value ?? 0) - left)} />
                 <text className="chart-value" x={x(b.value ?? 0) + 5} y={cy + 4}>{fmt(b.value)}{percent ? "%" : ""}{b.note ? ` ${b.note}` : ""}</text>
                 {b.marker != null && <line className="chart-marker-line" x1={x(b.marker)} x2={x(b.marker)} y1={cy - 13} y2={cy + 13} />}
@@ -157,14 +157,14 @@ export function Heatmap({ rows, columns, counts, label, ...pick }: Pickable & { 
         const left = Math.min(190, Math.round(W * 0.3))
         const cellW = Math.max(36, (W - left - M.right) / Math.max(1, columns.length))
         return <>
-          {columns.map((c, j) => <text key={c} className="chart-label" x={left + j * cellW + cellW / 2} y={top - 10} textAnchor="middle">{fit(c, cellW - 4)}</text>)}
+          {columns.map((c, j) => <text key={c} className="chart-label" x={left + j * cellW + cellW / 2} y={top - 10} textAnchor="middle" data-full={c} data-fit={cellW - 4}>{fit(c, cellW - 4)}</text>)}
           {rows.map((r, i) => (
             <g key={r} {...pickProps(r, pick)}>
-              <text className="chart-label" x={left - 8} y={top + i * cellH + cellH / 2 + 4} textAnchor="end">{fit(r, left - 12)}</text>
+              <text className="chart-label" x={left - 8} y={top + i * cellH + cellH / 2 + 4} textAnchor="end" data-full={r} data-fit={left - 12}>{fit(r, left - 12)}</text>
               {counts[i].map((c, j) => (
                 <g key={j}>
-                  <rect className="chart-cell" x={left + j * cellW + 1} y={top + i * cellH + 1} width={cellW - 2} height={cellH - 2} style={{ opacity: 0.12 + 0.88 * (c / most) }} />
-                  <text className={c / most > 0.55 ? "chart-cell-text strong" : "chart-cell-text"} x={left + j * cellW + cellW / 2} y={top + i * cellH + cellH / 2 + 4} textAnchor="middle">{c}</text>
+                  <rect className="chart-cell" x={left + j * cellW + 1} y={top + i * cellH + 1} width={cellW - 2} height={cellH - 2} style={{ opacity: 0.1 + 0.45 * (c / most) }} />
+                  <text className="chart-cell-text" x={left + j * cellW + cellW / 2} y={top + i * cellH + cellH / 2 + 4} textAnchor="middle">{c}</text>
                 </g>
               ))}
             </g>

@@ -42,7 +42,7 @@ export function VisualView({ visual: v, rows, everyone, variables, measures, min
 
   switch (v.type) {
     case "text":
-      return <p className="report-text">{v.text || "Write something in the Fields pane."}</p>
+      return <p className="report-text" data-verbatim>{v.text || "Write something in the Fields pane."}</p>
     case "card":
       return <p className="report-card-value">{fmt(measure(own[0], rows))}{own[0].agg === "share" && measure(own[0], rows) !== null ? "%" : ""}</p>
     case "slicer": {

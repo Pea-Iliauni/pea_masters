@@ -62,11 +62,12 @@ def test_a_report_keeps_sections_and_every_kind_of_analysis(base, team):  # noqa
                *[{"id": f"a{i}", "type": "analysis", "source": s, "plot": "box", "top": i}
                  for i, s in enumerate(sources)]]
     made = team["head"].post(f"{base}/statistics/reports", json=body(
-        level="department", pages=[{"id": "p1", "name": "A", "visuals": visuals}]))
+        level="department", language="ka", colour="green", pages=[{"id": "p1", "name": "A", "visuals": visuals}]))
     assert made.status_code == 201
     kept = made.json()["definition"]["pages"][0]["visuals"]
     assert kept[0]["note"] == "Most forms are in." and kept[4]["source"]["other_period_id"] == other
-    assert made.json()["definition"]["level"] == "department"
+    kept = made.json()["definition"]
+    assert (kept["level"], kept["language"], kept["colour"]) == ("department", "ka", "green")
 
 
 def test_researchers_have_no_reports(base, team):  # noqa: F811
@@ -91,7 +92,8 @@ def test_researchers_have_no_reports(base, team):  # noqa: F811
     {"measures": [{"id": "m", "name": "Share", "agg": "share"}]},
     {"measures": [{"id": "m", "name": "M", "agg": "mean"}]},
     {"measures": [{"id": "m", "name": "M", "agg": "exec", "field": "score"}]},
-    {"filters": [{"field": "score", "min": "low"}]}, {"level": "galaxy"},
+    {"filters": [{"field": "score", "min": "low"}]}, {"level": "galaxy"}, {"language": "fr"},
+    {"colour": "#ff0000"},
     *[{"pages": [{"id": "p1", "name": "A", "visuals": [{"id": "v1", **wrong}]}]} for wrong in (
         {"type": "section"}, {"type": "section", "section": "salaries"}, {"type": "analysis"},
         {"type": "bar", "section": "figures"},

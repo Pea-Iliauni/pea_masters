@@ -51,7 +51,7 @@ export function PairPlots({ variables, points }: { variables: string[]; points: 
                 const tall = Math.max(...bins), bar = (w - 6) / 8
                 return <g key={`${i}-${j}`}><rect className="chart-frame" x={left} y={top} width={w} height={cell} />
                   {bins.map((count, b) => <rect key={b} className="chart-bar" x={left + 3 + b * bar} width={Math.max(1, bar - 1)} y={top + cell - 2 - (count / tall) * (cell - 26)} height={(count / tall) * (cell - 26)} />)}
-                  <text className="chart-mini-title" x={left + 4} y={top + 13}>{fit(columnName, w - 4)}</text></g>
+                  <text className="chart-mini-title" x={left + 4} y={top + 13} data-full={columnName} data-fit={w - 4}>{fit(columnName, w - 4)}</text></g>
               }
               return <g key={`${i}-${j}`}><rect className="chart-frame" x={left} y={top} width={w} height={cell} />
                 {points.map((p, k) => <circle key={k} className="chart-dot" cx={x(p.values[j])} cy={y(p.values[i])} r={2.5}><title>{`${p.name}: ${columnName} ${fmt(p.values[j])}, ${rowName} ${fmt(p.values[i])}`}</title></circle>)}</g>
@@ -78,9 +78,9 @@ export function Estimates({ items, label }: { items: { label: string; value: num
           {items.map((item, i) => {
             const cy = M.top + i * row + row / 2
             return <g key={item.label}>
-              <text className="chart-label" x={left - 8} y={cy + 4} textAnchor="end">{fit(item.label, left - 12)}</text>
+              <text className="chart-label" x={left - 8} y={cy + 4} textAnchor="end" data-full={item.label} data-fit={left - 12}>{fit(item.label, left - 12)}</text>
               <line className="chart-whisker" x1={x(item.low)} x2={x(item.high)} y1={cy} y2={cy} />
-              <circle cx={x(item.value)} cy={cy} r={5} fill={item.clear ? "var(--primary)" : "var(--card)"} stroke="var(--primary)" strokeWidth={2}><title>{`${item.label}: ${fmt(item.value, 2)} (${fmt(item.low, 2)} to ${fmt(item.high, 2)})`}</title></circle>
+              <circle cx={x(item.value)} cy={cy} r={5} fill={item.clear ? "var(--chart-main, var(--primary))" : "var(--card)"} stroke="var(--chart-main, var(--primary))" strokeWidth={2}><title>{`${item.label}: ${fmt(item.value, 2)} (${fmt(item.low, 2)} to ${fmt(item.high, 2)})`}</title></circle>
             </g>
           })}
           <g className="chart-axis"><line x1={left} x2={W - M.right} y1={H - M.bottom} y2={H - M.bottom} />
@@ -115,7 +115,7 @@ export function Interaction({ rows, columns, rowsLabel, columnsLabel, yLabel, me
                 {points.map(p => <g key={p.r}><Mark index={j} x={p.x} y={p.y} /><title>{`${p.r}, ${c}: ${fmt(p.v)}`}</title></g>)}
               </g>
             })}
-            <g className="chart-axis">{rows.map((r, i) => <text key={r} x={x(i)} y={H - M.bottom + 18} textAnchor="middle">{fit(r, step - 6)}</text>)}
+            <g className="chart-axis">{rows.map((r, i) => <text key={r} x={x(i)} y={H - M.bottom + 18} textAnchor="middle" data-full={r} data-fit={step - 6}>{fit(r, step - 6)}</text>)}
               <text className="chart-axis-title" x={(M.left + W - M.right) / 2} y={H - 4} textAnchor="middle">{rowsLabel}</text></g>
           </>
         }}
@@ -167,7 +167,7 @@ export function PeopleMap({ points, groups, arrows, xLabel, yLabel, label }: {
               while (placed.some(q => Math.abs(q.px - t.px) < 120 && Math.abs(q.py - at) < 13)) at += 13
               placed.push({ px: t.px, py: at })
               return <g key={t.label}><line className="chart-arrow" x1={x(0)} y1={y(0)} x2={t.px} y2={t.py} /><circle cx={t.px} cy={t.py} r={2.5} fill="var(--foreground)" />
-                <text className="chart-label" x={t.px} y={at} textAnchor={right ? "end" : "start"}>{fit(t.label, 170)}</text></g>
+                <text className="chart-label" x={t.px} y={at} textAnchor={right ? "end" : "start"} data-full={t.label} data-fit={170}>{fit(t.label, 170)}</text></g>
             })}
             <XAxis W={W} x={x} values={ticks(x0, x1)} y={H - M.bottom} label={xLabel} />
           </>

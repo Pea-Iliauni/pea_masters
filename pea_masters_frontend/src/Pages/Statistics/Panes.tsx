@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { categories, newId, nudge, place, VISUALS, type Agg, type Filter, type Measure, type Page, type Visual, type VisualType } from "@/lib/report-model"
 import { PLOT_LABELS, plotsOf } from "@/lib/plots"
 import type { Row, Variable } from "@/lib/statistics"
+import { ColourPicker } from "./ReportLook"
 
 type Data = { rows: Row[]; variables: Variable[]; measures: Measure[] }
 
@@ -133,6 +134,7 @@ export function FieldsPane({ visual, page, data, onChange, onRemove, onPlace }: 
         </div>
       )}
       {drawsMinimum && <label className="stats-include"><input type="checkbox" checked={visual.minimum} onChange={event => onChange({ ...visual, minimum: event.target.checked })} /><span>Draw the form's minimum (on scores)</span></label>}
+      {!["text", "card", "slicer", "table", "test", "stacked"].includes(visual.type) && <ColourPicker name="Colour of this block" value={visual.colour} none="same as the report" onChange={colour => onChange({ ...visual, colour })} />}
       {visual.type === "text" && (
         <div className="form-field">
           <label htmlFor="visual-text">Text</label>
