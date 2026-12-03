@@ -33,9 +33,11 @@ export function VideoPlayer({ url, title }: { url: string; title: string }) {
           <video src={source.fileUrl} controls autoPlay preload="metadata" aria-label={title} />
         )
       ) : (
-        <button type="button" className="video-poster" onClick={() => setPlaying(true)} aria-label={`Play “${title}”`}>
+        <button type="button" className="video-poster" onClick={() => setPlaying(true)}>
+          {/* Its name starts with what's written on it, then says which video: "Play · loads from YouTube “Title”" */}
           <span className="video-play" aria-hidden="true"><Play /></span>
           <span className="video-poster-text">Play {source.kind === "embed" ? `· loads from ${source.provider}` : "video"}</span>
+          <span className="sr-only"> “{title}”</span>
         </button>
       )}
       <figcaption>

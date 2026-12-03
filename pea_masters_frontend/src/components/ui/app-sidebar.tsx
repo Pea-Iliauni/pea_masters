@@ -42,6 +42,7 @@ const navigation: NavItem[] = [
 const administration: NavItem[] = [
   { label: "Evaluations", icon: "imgIconCheck", to: "/admin/evaluations" },
   { label: "Evaluation forms", icon: "imgIconFile2", to: "/admin/evaluation-forms" },
+  { label: "Statistics", icon: "imgIconChart", to: "/admin/statistics" },
 ]
 
 // Every page mounts its own sidebar, so whether "My profile" is open is remembered here between pages
@@ -184,10 +185,9 @@ export function AppSidebar({ onNavigate }: { onNavigate: (name: string) => void 
         <div className="user-card">
           <button
             className="user-card-profile"
-            aria-label="Open my profile"
             onClick={() => { rememberLook(); navigate("/profile"); if (isMobile) setOpenMobile(false) }}
           >
-            <div className="dashboard-avatar">{photo ? <img src={photo} alt="" /> : initials(displayName)}</div><div className="grow"><p>{displayName}</p><small>{session ? roleLabel(session) : ""}</small></div>
+            <div className="dashboard-avatar" aria-hidden="true">{photo ? <img src={photo} alt="" /> : initials(displayName)}</div><div className="grow"><p>{displayName}</p><small>{session ? roleLabel(session) : ""}</small><span className="sr-only"> (open my profile)</span></div>
           </button>
           <Button variant="ghost" size="icon-sm" aria-label="Sign out" onClick={handleSignOut}><DashboardIcon name="imgIconLogout" /></Button></div>
       </SidebarFooter>

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router"
-import { Check, CheckCircle2, ExternalLink, LoaderCircle, RotateCcw, SearchCheck, Undo2, X } from "lucide-react"
+import { Check, CheckCircle2, Download, ExternalLink, LoaderCircle, RotateCcw, SearchCheck, Undo2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { WorkspaceLayout } from "@/components/layout/WorkspaceLayout"
 import { ApiError } from "@/lib/api"
 import { peopleOrganizations, useSession } from "@/lib/auth"
 import { reviewApi, type EvaluationReview, type ReviewEntry } from "@/lib/evaluations"
+import { downloadEvaluation } from "@/lib/evaluation-export"
+import { useLanguage } from "@/lib/language-context"
 import type { WosArticle } from "@/lib/wos"
 import { ConfirmDialog } from "@/Pages/CvBuilder/cv-ui"
 import { EvaluationIcon as Icon } from "@/Pages/EvaluationForm/EvaluationModal"
@@ -116,6 +118,8 @@ export function ReviewEvaluationPage() {
   const [loadError, setLoadError] = useState("")
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState("")
+  const [downloading, setDownloading] = useState(false)
+  const { language } = useLanguage()
   const [comment, setComment] = useState("")
   const [confirmApprove, setConfirmApprove] = useState(false)
 
@@ -168,6 +172,13 @@ export function ReviewEvaluationPage() {
     <div className="page-heading">
       <div><h1>{review.person.display_name}</h1><p>{review.period.name} · {review.form_name.en} · submitted {formatWhen(review.submitted_at)}</p></div>
       <div className="evaluation-actions">
+        <Button variant="outline" className="dashboard-button" disabled={downloading} onClick={() => {
+          setDownloading(true)
+          setActionError("")
+          downloadEvaluation(review, language)
+            .catch(() => setActionError("The Excel file couldn't be made. Try again."))
+            .finally(() => setDownloading(false))
+        }}><Download />{downloading ? "Preparing…" : "Download (Excel)"}</Button>
         <span className={`status-badge ${approved ? "status-active" : review.review_state === "returned" ? "status-rejected" : "status-submitted"}`}>
           {approved ? "Approved" : review.review_state === "returned" ? "Returned" : review.state === "updating" ? "Being updated" : "Waiting for review"}
         </span>

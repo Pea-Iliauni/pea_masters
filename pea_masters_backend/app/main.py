@@ -8,6 +8,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app import (
     crossref,
     cv,
+    evaluation_results,
     evaluation_reviews,
     evaluations,
     notifications,
@@ -21,6 +22,11 @@ from app import (
     research_outputs,
     security,
     sent_evaluations,
+    statistics,
+    statistics_multi,
+    statistics_periods,
+    statistics_reports,
+    statistics_wos,
     units,
     wos,
 )
@@ -69,6 +75,12 @@ app.include_router(cv.router)
 app.include_router(evaluations.router)
 app.include_router(sent_evaluations.router)
 app.include_router(evaluation_reviews.router)
+app.include_router(evaluation_results.router)
+app.include_router(statistics.router)
+app.include_router(statistics_reports.router)
+app.include_router(statistics_multi.router)
+app.include_router(statistics_periods.router)
+app.include_router(statistics_wos.router)
 app.include_router(notifications.router)
 app.include_router(research_outputs.router)
 app.include_router(wos.router)

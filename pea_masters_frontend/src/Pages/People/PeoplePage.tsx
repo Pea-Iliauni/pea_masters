@@ -89,6 +89,7 @@ export function PeoplePage() {
     }
   }, [org])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- loads from the server when the page opens
   useEffect(() => { void load() }, [load])
   useEffect(() => () => window.clearTimeout(noticeTimer.current), [])
 
@@ -160,10 +161,10 @@ export function PeoplePage() {
 
           {(canManageRoles || staff) && (
             <div className="segmented people-tabs" role="tablist" aria-label="People sections">
-              <button type="button" role="tab" aria-selected={tab === "people"} aria-checked={tab === "people"} onClick={() => setTab("people")}>People ({people.length})</button>
-              {canManageRoles && <button type="button" role="tab" aria-selected={tab === "structure"} aria-checked={tab === "structure"} onClick={() => setTab("structure")}>Structure</button>}
-              {canManageRoles && <button type="button" role="tab" aria-selected={tab === "periods"} aria-checked={tab === "periods"} onClick={() => setTab("periods")}>Evaluation periods</button>}
-              {staff && <button type="button" role="tab" aria-selected={tab === "output"} aria-checked={tab === "output"} onClick={() => setTab("output")}>Research output</button>}
+              <button type="button" role="tab" aria-selected={tab === "people"} onClick={() => setTab("people")}>People ({people.length})</button>
+              {canManageRoles && <button type="button" role="tab" aria-selected={tab === "structure"} onClick={() => setTab("structure")}>Structure</button>}
+              {canManageRoles && <button type="button" role="tab" aria-selected={tab === "periods"} onClick={() => setTab("periods")}>Evaluation periods</button>}
+              {staff && <button type="button" role="tab" aria-selected={tab === "output"} onClick={() => setTab("output")}>Research output</button>}
             </div>
           )}
 

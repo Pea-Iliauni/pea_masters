@@ -1,5 +1,5 @@
 """General information end to end: an Admin sets up a position, gives themselves a department and position, then
-writes a biography and uploads a photo, which are saved on the server and shown across the app."""
+writes a biography and chooses a photo, which are saved on the server and shown across the app."""
 
 import re
 
@@ -52,14 +52,20 @@ def test_profile_is_saved_on_the_server_and_shown_everywhere(admin_page: Page, o
         expect(header).to_contain_text(text)
     expect(page.get_by_text("Nino Beridze")).to_have_count(0)
 
-    # 3. Writes a biography and uploads a photo, then saves
+    # 3. Chooses a photo by clicking the one in the header (there's no second one further down): saved straight away
+    expect(page.get_by_text("Photograph", exact=True)).to_have_count(0)
+    photo = tmp_path / "portrait.png"
+    Image.new("RGB", (640, 480), (140, 36, 51)).save(photo)
+    with page.expect_file_chooser() as chooser:
+        header.get_by_role("button", name="Add a photo").click()
+    chooser.value.set_files(photo)
+    expect(header.get_by_role("status")).to_have_text("Photo saved.")
+    expect(header.locator(".profile-photo img")).to_have_attribute("src", re.compile(r"^/api/v1/files/"))
+
+    # ...then writes a biography and saves it
     editor = page.get_by_role("textbox", name="Biography (English)")
     editor.click()
     page.keyboard.type("I study the molecular genetics of Caucasian wheat.")
-    photo = tmp_path / "portrait.png"
-    Image.new("RGB", (640, 480), (140, 36, 51)).save(photo)
-    page.locator('.photo-row input[type="file"]').set_input_files(photo)
-    expect(page.get_by_role("img", name="Your profile photo")).to_be_visible()
     page.get_by_role("button", name="Save changes").click()
     expect(page.get_by_role("status").filter(has_text="Changes saved")).to_be_visible()
     shot(page, "7-general-information")
@@ -68,8 +74,24 @@ def test_profile_is_saved_on_the_server_and_shown_everywhere(admin_page: Page, o
     page.reload()
     biography = page.get_by_role("textbox", name="Biography (English)")
     expect(biography).to_contain_text("molecular genetics of Caucasian wheat")
-    expect(page.get_by_role("img", name="Your profile photo")).to_have_attribute("src", re.compile(r"^/api/v1/files/"))
+    header = page.get_by_role("region", name="Your details")
+    expect(header.locator(".profile-photo img")).to_have_attribute("src", re.compile(r"^/api/v1/files/"))
     expect(page.locator(".dashboard-avatar img")).to_have_attribute("src", re.compile(r"^/api/v1/files/"))  # sidebar
+
+    # A photo that's too small is refused with a reason; the saved one stays
+    small = tmp_path / "small.png"
+    Image.new("RGB", (120, 120), (20, 20, 20)).save(small)
+    with page.expect_file_chooser() as chooser:
+        header.get_by_role("button", name="Change your photo").click()
+    chooser.value.set_files(small)
+    expect(header.get_by_role("status")).to_contain_text("Use one at least 400×400 px")
+    expect(header.locator(".profile-photo img")).to_have_attribute("src", re.compile(r"^/api/v1/files/"))
+
+    # Removing it goes back to the initials everywhere
+    header.get_by_role("button", name="Remove photo").click()
+    expect(header.get_by_role("status")).to_have_text("Photo removed.")
+    expect(header.get_by_role("button", name="Add a photo")).to_be_visible()
+    expect(page.locator(".dashboard-avatar img")).to_have_count(0)
 
     # 5. Settings → Account shows the same person
     page.goto("/settings/account")
@@ -114,16 +136,29 @@ def test_profile_is_one_page_with_contents(admin_page: Page, shot, tmp_path):
     expect(card).to_contain_text("1 document")
     expect(card.locator(".status-badge")).to_have_count(0)  # the profile isn't reviewed: saved means on it
 
-    # ...so it's on the public profile straight away
-    page.get_by_role("button", name="Preview public profile").click()
+    # ...so it's on the public profile straight away (the slim bar at the top, shown now the header has scrolled
+    # away, has the same button)
+    page.locator(".profile-sticky-bar").get_by_role("button", name="Preview public profile").click()
     expect(page.get_by_role("dialog")).to_contain_text("Young Scientist Award")
     page.get_by_role("dialog").get_by_role("button", name="Back to editing").click()
     shot(page, "9-profile-one-page")
 
-    # The contents jump to a part of the page
+    # The contents jump to a part of the page. The header has scrolled away, so a slim bar with the name stays at
+    # the top, without covering the heading jumped to
+    bar = page.locator(".profile-sticky-bar")
+    page.locator(".dashboard-content").evaluate("element => element.scrollTo(0, 0)")
+    expect(bar).to_be_hidden()  # the header itself is in view
     contents.get_by_role("button", name=re.compile("^Awards")).click()
     expect(page).to_have_url(re.compile(r"#awards$"))
-    expect(page.get_by_role("heading", name=re.compile("^Awards"), level=2)).to_be_in_viewport()
+    heading = page.get_by_role("heading", name=re.compile("^Awards"), level=2)
+    expect(heading).to_be_in_viewport()
+    expect(bar).to_be_visible()
+    expect(bar).to_contain_text("Test Admin")
+    page.wait_for_timeout(600)  # the smooth scroll settles
+    bar_box = bar.bounding_box()
+    assert heading.bounding_box()["y"] >= bar_box["y"] + bar_box["height"], "the bar covers the heading"
+    page.locator(".dashboard-content").evaluate("element => element.scrollTo(0, 0)")
+    expect(bar).to_be_hidden()
 
     # The Languages table is saved as a whole, also on the server
     add_more.get_by_role("button", name="Languages").click()
@@ -253,7 +288,7 @@ def test_video_lectures_play_on_the_profile(admin_page: Page, shot):
     expect(card.locator("iframe")).to_have_count(0)  # nothing from YouTube until play
     card.scroll_into_view_if_needed()
     shot(page, "profile-02-video-before-play")
-    card.get_by_role("button", name="Play “Drought genes in wheat: an introduction”").click()
+    card.get_by_role("button", name=re.compile("^Play .*“Drought genes in wheat: an introduction”$")).click()
     player = card.locator("iframe")
     expect(player).to_have_attribute(
         "src", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&start=90&autoplay=1")

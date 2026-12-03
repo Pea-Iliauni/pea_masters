@@ -75,7 +75,8 @@ RULES = [
     Rule("uploads", frozenset({"POST", "PUT"}), re.compile(r"^/api/v1/me/(documents|profile/photo)$"),
          60, 600, "Too many uploads"),
     Rule("lookups", frozenset({"GET", "POST"}),
-         re.compile(r"^/api/v1/(wos/|crossref/|orcid/me/works|orgs/[^/]+/research-output$|me/research-outputs/import$)"),
+         re.compile(r"^/api/v1/(wos/|crossref/|orcid/me/works|orgs/[^/]+/(research-output|statistics/web-of-science)$"
+                r"|me/research-outputs/import$)"),
          120, 600, "Too many lookups"),
     Rule("people-import", frozenset({"POST"}), re.compile(r"^/api/v1/orgs/[^/]+/people/import$"),
          60, 600, "Too many lists sent"),

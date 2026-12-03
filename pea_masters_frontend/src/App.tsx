@@ -26,6 +26,7 @@ const EvaluationFormsPage = page(() => import("./Pages/EvaluationForms/Evaluatio
 const FormEditorPage = page(() => import("./Pages/EvaluationForms/FormEditorPage"), "FormEditorPage")
 const SendEvaluationsPage = page(() => import("./Pages/Evaluations/SendEvaluationsPage"), "SendEvaluationsPage")
 const ReviewEvaluationPage = page(() => import("./Pages/Evaluations/ReviewEvaluationPage"), "ReviewEvaluationPage")
+const StatisticsPage = page(() => import("./Pages/Statistics/StatisticsPage"), "StatisticsPage")
 const PrivacyPage = page(() => import("./Pages/Privacy/PrivacyPage"), "PrivacyPage")
 
 /** People used to be under Administration; old links (and bookmarks) still work */
@@ -83,6 +84,7 @@ function App() {
         <Route path="/admin/evaluations" element={<SendEvaluationsPage />} />
         <Route path="/admin/evaluations/:evaluationId" element={<ReviewEvaluationPage />} />
         <Route path="/admin/evaluation-forms" element={<EvaluationFormsPage />} />
+        <Route path="/admin/statistics" element={<StatisticsPage />} />
         {/* "new" for a new form; ?copy=<id> starts it as a copy of another */}
         <Route path="/admin/evaluation-forms/:formId" element={<FormEditorPage />} />
         </Route>

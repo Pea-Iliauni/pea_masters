@@ -78,6 +78,16 @@ ssh pea-server
 `deploy.sh` backs up, pulls the code, rebuilds what changed, restarts and checks the API answers. Downtime is a few
 seconds. New migrations run on their own as the API starts.
 
+Afterwards, from your own computer, walk the live site as a signed-out visitor: the sign-in and privacy pages and
+their links must work and pass the accessibility checker, and every signed-in page must send visitors to sign in.
+It only reads pages (`pea_masters_backend/tests/e2e/test_live_site.py`; the signed-in pages are walked as every role
+on a local copy by `test_site_walk.py`, which runs with the other browser tests):
+
+```bash
+cd pea_masters_backend
+PEA_LIVE_URL=https://pea.iliauni.edu.ge uv run pytest tests/e2e/test_live_site.py
+```
+
 ## Backups
 
 `deploy/backup.sh` saves the database and the uploaded files to `/var/backups/pea` and keeps 14 days. To run it every

@@ -40,7 +40,7 @@
 .dashboard-brand p { font-size: 15px; line-height: 22px; font-weight: 600; white-space: nowrap; color: var(--foreground); }
 .dashboard-brand small, .user-card small { font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
 .dashboard-nav { padding: 0; }
-.workspace-label { padding: 4px 12px; margin-bottom: 4px; font-size: 11px; line-height: 16px; letter-spacing: .66px; font-weight: 600; color: var(--color-neutral-400); }
+.workspace-label { padding: 4px 12px; margin-bottom: 4px; font-size: 11px; line-height: 16px; letter-spacing: .66px; font-weight: 600; color: var(--color-neutral-500); }
 .dashboard-nav-link { height: 40px; padding: 9px 12px; gap: 12px; font-size: 14px; line-height: 22px; cursor: pointer; }
 .dashboard-sub-link { height: 34px; padding: 7px 12px 7px 42px; font-size: 13px; color: var(--color-neutral-600); }
 /* Parent of the current page (e.g. "My profile"): brand text, no background */
@@ -224,12 +224,12 @@
 .nowrap { white-space: nowrap; }
 .muted { color: var(--muted-foreground); }
 
-/* Two or three options side by side, one selected (role="tab" buttons with aria-checked) */
+/* Two or three options side by side, one selected: tabs (aria-selected) or radio-style buttons (aria-checked) */
 .segmented { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-md); background: var(--muted); }
 .segmented button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 6px; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--color-neutral-600); white-space: nowrap; cursor: pointer; }
 .segmented button svg { width: 14px; height: 14px; }
 .segmented button:hover { color: var(--foreground); }
-.segmented [aria-checked="true"] { background: var(--card); color: var(--foreground); box-shadow: 0 1px 2px rgb(31 26 26 / .08); }
+.segmented :is([aria-checked="true"], [aria-selected="true"]) { background: var(--card); color: var(--foreground); box-shadow: 0 1px 2px rgb(31 26 26 / .08); }
 
 /* A person's initials in a circle, next to their name */
 .researcher { display: inline-flex; align-items: center; gap: 12px; font-weight: 500; }

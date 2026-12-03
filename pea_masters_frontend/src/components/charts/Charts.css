@@ -1,0 +1,68 @@
+/* Charts (Charts.tsx): every colour is a theme variable, so charts follow the theme and custom palettes */
+.chart { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
+.chart svg { display: block; max-width: 100%; overflow: visible; font-family: inherit; } /* drawn at its real width */
+.chart figcaption { font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+
+.chart-axis line { stroke: var(--color-neutral-400); stroke-width: 1; }
+.chart-axis text, .chart-label, .chart-value { fill: var(--color-neutral-700); font-size: 11px; }
+.chart-axis-title { fill: var(--muted-foreground) !important; font-size: 11px; font-weight: 500; }
+.chart-grid { stroke: var(--border) !important; }
+
+.chart-bar { fill: var(--chart-main, var(--primary)); opacity: .85; }
+.chart-bar:hover { opacity: 1; }
+.chart-line { fill: none; stroke: var(--chart-deep, var(--color-brand-700)); stroke-width: 2; }
+.chart-dot { fill: var(--chart-main, var(--primary)); fill-opacity: .7; stroke: var(--card); stroke-width: 1; }
+.chart-box { fill: var(--chart-soft, var(--color-brand-100)); stroke: var(--chart-main, var(--primary)); stroke-width: 1.5; }
+.chart-whisker { stroke: var(--color-neutral-500); stroke-width: 1.5; }
+.chart-median { stroke: var(--chart-deep, var(--color-brand-700)); stroke-width: 3; }
+.chart-marker line, .chart-marker-line { stroke: var(--destructive); stroke-width: 2; stroke-dasharray: 4 3; }
+.chart-marker text { fill: var(--destructive); font-size: 11px; font-weight: 500; }
+.chart-cell { fill: var(--chart-main, var(--primary)); }
+.chart-cell-text { fill: var(--foreground); font-size: 12px; font-weight: 500; }
+
+.chart-numbers summary { width: fit-content; font-size: 12px; color: var(--primary); cursor: pointer; }
+.chart-numbers table { margin-top: 8px; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart-numbers th, .chart-numbers td { padding: 3px 10px 3px 0; text-align: left; border-bottom: 1px solid var(--border); }
+.chart-numbers th { font-weight: 600; color: var(--color-neutral-700); }
+
+/* Series: fixed colours in a fixed order, checked for colour blindness (light and dark each have their own steps).
+   The printed report is always light. Never only colour: there's always a legend, and the numbers in a table. */
+:root, .stats-report { --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+  --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647; }
+:root[data-theme-mode="dark"] { --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263; }
+.chart-with-legend { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 18px; color: var(--color-neutral-700); }
+.chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend span { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.chart-legend-title { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted-foreground); }
+.chart-area { fill: var(--chart-soft, var(--color-brand-100)); }
+.chart-slope line { stroke-width: 2; opacity: .75; }
+.chart-slope circle { stroke: var(--card); stroke-width: 1; }
+.chart-slope:hover line { stroke-width: 4; opacity: 1; }
+/* From one end (blue) through the card's own colour to the other (red); numbers are written in every cell */
+.chart-diverging { border-collapse: separate; border-spacing: 2px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--foreground); }
+.chart-diverging th { font-weight: 500; padding: 4px 8px; text-align: left; max-width: 190px; }
+.chart-diverging thead th { text-align: center; vertical-align: bottom; max-width: 110px; }
+.chart-diverging td { padding: 7px 8px; min-width: 62px; text-align: center; border-radius: 3px; }
+.chart-arrow { stroke: var(--foreground); stroke-width: 1.5; }
+.chart-mini-title { fill: var(--color-neutral-700); font-size: 10px; font-weight: 500; }
+.chart-frame { fill: none; stroke: var(--border); }
+
+/* Groups that can be chosen, and the ones that aren't while another is */
+.chart-pick { cursor: pointer; pointer-events: bounding-box; outline: none; }
+.chart-pick:hover .chart-label { text-decoration: underline; }
+.chart-pick:focus-visible .chart-label { fill: var(--ring); font-weight: 700; text-decoration: underline; }
+.chart-dimmed { opacity: .35; }
+
+/* A report's or block's own colour: light and dark follow from it */
+.chart-colour-blue { --chart-main: var(--series-1); }
+.chart-colour-orange { --chart-main: var(--series-2); }
+.chart-colour-aqua { --chart-main: var(--series-3); }
+.chart-colour-yellow { --chart-main: var(--series-4); }
+.chart-colour-magenta { --chart-main: var(--series-5); }
+.chart-colour-green { --chart-main: var(--series-6); }
+.chart-colour-violet { --chart-main: var(--series-7); }
+.chart-colour-red { --chart-main: var(--series-8); }
+:is(.chart-colour-blue, .chart-colour-orange, .chart-colour-aqua, .chart-colour-yellow, .chart-colour-magenta, .chart-colour-green, .chart-colour-violet, .chart-colour-red) {
+  --chart-soft: color-mix(in srgb, var(--chart-main) 20%, var(--card)); --chart-deep: color-mix(in srgb, var(--chart-main) 62%, var(--foreground)); }

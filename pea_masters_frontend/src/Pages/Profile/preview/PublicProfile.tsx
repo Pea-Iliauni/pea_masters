@@ -32,7 +32,9 @@ const period = (start: string, end: string) => `${start} - ${end || "present"}`
  * A researcher's profile as other people see it: read-only, without attachments or anything meant only for the
  * owner. Used by the owner's preview; meant for the public profile page too.
  */
-export function PublicProfile({ data }: { data: PublicProfileData }) {
+/** On someone's own page the name is the page's main heading (h1); inside the profile preview it's an h2 */
+export function PublicProfile({ data, nameLevel = 2 }: { data: PublicProfileData; nameLevel?: 1 | 2 }) {
+  const Name = nameLevel === 1 ? "h1" : "h2"
   const { teaching, research } = data
   const hasTeaching = teaching.interests.length > 0 || teaching.programmes.length > 0
   const hasResearch = research.interests.length > 0 || research.projects.length > 0 || research.collaborations.length > 0 || research.organisations.length > 0
@@ -44,7 +46,7 @@ export function PublicProfile({ data }: { data: PublicProfileData }) {
       <header className="public-profile-header">
         <div className="profile-header-avatar" aria-hidden="true">{data.photo ? <img src={data.photo} alt="" /> : data.initials}</div>
         <div className="public-profile-identity">
-          <h2>{data.name}</h2>
+          <Name>{data.name}</Name>
           {data.place.length > 0 && <p>{data.place.join(" · ")}</p>}
           {data.organization && <small><Building2 aria-hidden="true" />{data.organization}</small>}
           {data.email && <small><Mail aria-hidden="true" /><a href={`mailto:${data.email}`}>{data.email}</a></small>}

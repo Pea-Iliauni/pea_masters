@@ -10,7 +10,7 @@
 .notif-bell-badge,
 .notif-count {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
-  border-radius: 999px; background: var(--destructive); color: #fff;
+  border-radius: 999px; background: var(--destructive); color: var(--destructive-foreground);
   font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 /* Pill: a circle for one digit, wider for two and three */
