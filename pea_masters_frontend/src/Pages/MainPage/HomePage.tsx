@@ -9,7 +9,7 @@ import { api } from "@/lib/api"
 import { peopleOrganizations, useSession } from "@/lib/auth"
 import { myEvaluationsApi, type EntryRef, type EvaluationPeriod, type MyEvaluationBrief } from "@/lib/evaluations"
 import { openNotifications, timeAgo, toneOf, useNotifications } from "@/lib/notifications"
-import { useIdentity } from "@/lib/profile"
+import { useIdentity, useMyProfile } from "@/lib/profile"
 import { dayLabel, daysUntil, tbilisiToday, type EvaluationLinkState } from "@/Pages/EvaluationForm/evaluation-model"
 import "./HomePage.css"
 
@@ -85,6 +85,7 @@ export function HomePage() {
   const navigate = useNavigate()
   const session = useSession()
   const identity = useIdentity()
+  const { profile } = useMyProfile()
   const firstName = session?.name.split(/\s+/)[0] ?? ""
   const isStaff = session ? peopleOrganizations(session).length > 0 : false
   const [evaluations, setEvaluations] = useState<MyEvaluationBrief[] | null>(null)
@@ -121,6 +122,7 @@ export function HomePage() {
     for (const part of shortfalls) attention.push({ tone: "warning", title: `${part.name}: ${pts(part.score)} of the ${part.min} needed`, detail: "Add more entries to this part before you submit.", label: "Add entries", onClick: () => navigate("/evaluation-form") })
     if (editable && daysLeft <= 7) attention.push({ tone: "warning", title: daysLeft === 0 ? "Today is the last day" : `${plural(daysLeft, "day")} left`, detail: `${current.state === "updating" ? "Resubmit" : "Submit"} your form before the end of ${dayLabel(current.period.ends_on)}.`, label: "Open form", onClick: () => navigate("/evaluation-form") })
   }
+  if (profile?.identifiers.orcid && !profile.orcid_verified) attention.push({ tone: "warning", title: "Connect your ORCID iD", detail: "It was typed in. Sign in to ORCID to show it's really yours.", label: "Connect", onClick: () => navigate("/profile#identifiers") })
   if (toReview > 0) attention.push({ tone: "warning", title: `${plural(toReview, "form waits", "forms wait")} for your review`, detail: queue.filter(row => row.to_review).map(row => `${row.period.name}: ${row.to_review}`).join(" · "), label: "Review", onClick: () => navigate("/admin/evaluations") })
 
   return (

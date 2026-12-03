@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useLocation, useNavigate } from "react-router"
-import { BadgeCheck, Check, CircleCheck, ExternalLink, Link2, Save } from "lucide-react"
+import { BadgeCheck, Check, CircleCheck, ExternalLink, Link2, Save, TriangleAlert } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { ApiError } from "@/lib/api"
 import { CONNECT_ORCID_URL, disconnectOrcid, saveIdentifiers, type Identifiers, type MyProfile } from "@/lib/profile"
@@ -19,6 +19,10 @@ const ORCID_OUTCOMES: Record<string, { ok: boolean; text: string }> = {
   not_configured: { ok: false, text: "ORCID isn't set up on this server yet." },
 }
 
+/** The ORCID iD isn't typed: people connect it by signing in to ORCID */
+const TYPED = SERVER_IDENTIFIERS.filter(({ server }) => server !== "orcid")
+const ORCID = SERVER_IDENTIFIERS.find(({ server }) => server === "orcid")!
+
 const draftOf = (identifiers: Identifiers) =>
   Object.fromEntries(SERVER_IDENTIFIERS.map(({ server }) => [server, identifiers[server] ?? ""])) as Record<keyof Identifiers, string>
 
@@ -29,6 +33,12 @@ const draftOf = (identifiers: Identifiers) =>
 export function IdentifiersCard({ profile }: { profile: MyProfile }) {
   const saved = draftOf(profile.identifiers)
   const [draft, setDraft] = useState(saved)
+  // Saved somewhere else (importing a CV): fields the person hasn't changed follow
+  const [seen, setSeen] = useState(saved)
+  if (SERVER_IDENTIFIERS.some(({ server }) => seen[server] !== saved[server])) {
+    setSeen(saved)
+    setDraft(Object.fromEntries(SERVER_IDENTIFIERS.map(({ server }) => [server, draft[server] === seen[server] ? saved[server] : draft[server]])) as Record<keyof Identifiers, string>)
+  }
   const [touched, setTouched] = useState<Partial<Record<keyof Identifiers, boolean>>>({})
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState(false)
@@ -46,21 +56,21 @@ export function IdentifiersCard({ profile }: { profile: MyProfile }) {
   const disconnect = async () => {
     setDisconnecting(true)
     setError(null)
-    try { await disconnectOrcid() } catch (cause) { setError(cause instanceof ApiError ? cause.message : "Couldn't disconnect ORCID. Try again.") } finally { setDisconnecting(false) }
+    try { await disconnectOrcid() } catch (cause) { setError(cause instanceof ApiError ? cause.message : "Couldn't remove your ORCID iD. Try again.") } finally { setDisconnecting(false) }
   }
 
   const defOf = (key: ProfileKey) => PROFILE_DEFS.find(def => def.key === key)!
-  const problems = Object.fromEntries(SERVER_IDENTIFIERS.map(({ key, server }) => [server, draft[server] ? defOf(key).validate(defOf(key).normalise(draft[server])) : null]))
-  const dirty = SERVER_IDENTIFIERS.some(({ server }) => draft[server].trim() !== saved[server])
+  const problems = Object.fromEntries(TYPED.map(({ key, server }) => [server, draft[server] ? defOf(key).validate(defOf(key).normalise(draft[server])) : null]))
+  const dirty = TYPED.some(({ server }) => draft[server].trim() !== saved[server])
   const invalid = Object.values(problems).some(Boolean)
 
   const save = async () => {
-    setTouched({ orcid: true, researcher_id: true, scopus_id: true })
+    setTouched({ researcher_id: true, scopus_id: true })
     if (invalid) return
     setSaving(true)
     setError(null)
     try {
-      const body = Object.fromEntries(SERVER_IDENTIFIERS.map(({ key, server }) => [server, draft[server] ? defOf(key).normalise(draft[server]) : ""]))
+      const body = Object.fromEntries(TYPED.map(({ key, server }) => [server, draft[server] ? defOf(key).normalise(draft[server]) : ""]))
       const updated = await saveIdentifiers(body)
       setDraft(draftOf(updated.identifiers))
       setNotice(true)
@@ -70,6 +80,25 @@ export function IdentifiersCard({ profile }: { profile: MyProfile }) {
       setSaving(false)
     }
   }
+
+  const orcid = profile.identifiers.orcid
+  const orcidDef = defOf(ORCID.key)
+  const orcidField = (
+    <div key="orcid" className="form-field">
+      <span className="identifier-label">{orcidDef.label}</span>
+      {orcid && <p className="identifier-verified">
+        <a href={orcidDef.toUrl(orcid)} target="_blank" rel="noopener noreferrer">{orcid}<ExternalLink aria-hidden="true" /></a>
+        {profile.orcid_verified
+          ? <span className="identifier-badge"><BadgeCheck aria-hidden="true" />Verified with ORCID</span>
+          : <span className="identifier-badge unverified"><TriangleAlert aria-hidden="true" />Not verified</span>}
+      </p>}
+      <p className="field-hint">
+        {!orcid ? `Sign in to ORCID to add your iD. ${ORCID.use}` : profile.orcid_verified ? `Proven by signing in to ORCID. ${ORCID.use}` : "This iD was typed in. Connect it to show it's really yours."}
+        {orcid && <> <button type="button" className="text-action" disabled={disconnecting} onClick={() => void disconnect()}>Remove</button></>}
+      </p>
+      {!profile.orcid_verified && <a className={buttonVariants({ variant: "outline", className: "dashboard-button identifier-connect" })} href={CONNECT_ORCID_URL}><Link2 aria-hidden="true" />Connect ORCID iD</a>}
+    </div>
+  )
 
   return (
     <div id="identifiers" className="dashboard-card profile-card identifiers-card">
@@ -92,17 +121,7 @@ export function IdentifiersCard({ profile }: { profile: MyProfile }) {
           const problem = touched[server] ? problems[server] : null
           const value = draft[server]
           const valid = value && !problems[server]
-          const verified = server === "orcid" && profile.orcid_verified && !!profile.identifiers.orcid
-          if (verified) return (
-            <div key={server} className="form-field">
-              <span className="identifier-label">{def.label}</span>
-              <p className="identifier-verified">
-                <a href={def.toUrl(profile.identifiers.orcid!)} target="_blank" rel="noopener noreferrer">{profile.identifiers.orcid}<ExternalLink aria-hidden="true" /></a>
-                <span className="identifier-badge"><BadgeCheck aria-hidden="true" />Verified with ORCID</span>
-              </p>
-              <p className="field-hint">Proven by signing in to ORCID. {use} <button type="button" className="text-action" disabled={disconnecting} onClick={() => void disconnect()}>Disconnect to change it</button></p>
-            </div>
-          )
+          if (server === "orcid") return orcidField
           return (
             <div key={server} className="form-field">
               <label htmlFor={id}>{def.label}</label>
@@ -118,7 +137,6 @@ export function IdentifiersCard({ profile }: { profile: MyProfile }) {
                 {valid && <a className="cv-link-open" href={def.toUrl(def.normalise(value))} target="_blank" rel="noopener noreferrer" aria-label={`Open ${def.label} profile in a new tab`}><CircleCheck aria-hidden="true" className="cv-link-ok" /><ExternalLink aria-hidden="true" /></a>}
               </div>
               <p id={`${id}-hint`} className={problem ? "field-error" : "field-hint"}>{problem ?? `${def.hint} ${use}`}</p>
-              {server === "orcid" && <a className={buttonVariants({ variant: "outline", className: "dashboard-button identifier-connect" })} href={CONNECT_ORCID_URL}><Link2 aria-hidden="true" />Connect ORCID iD</a>}
             </div>
           )
         })}

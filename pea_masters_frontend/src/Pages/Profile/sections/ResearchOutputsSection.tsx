@@ -11,6 +11,7 @@ import {
 } from "@/lib/research-outputs"
 import { ConfirmDialog } from "@/Pages/CvBuilder/cv-ui"
 import { BibtexSheet } from "./BibtexSheet"
+import { CvImportSheet } from "./CvImportSheet"
 import { OutputImportSheet, type ImportSource } from "./OutputImportSheet"
 import { SectionLoading } from "./SectionLoading"
 import "../qualifications/QualificationsPage.css"
@@ -123,7 +124,7 @@ export function ResearchOutputsSection({ onEmptied, cv }: {
   const [editor, setEditor] = useState<Editor | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [choosingKind, setChoosingKind] = useState(false)
-  const [importFrom, setImportFrom] = useState<ImportSource | "bibtex" | null>(null)
+  const [importFrom, setImportFrom] = useState<ImportSource | "bibtex" | "cv" | null>(null)
   const [deleting, setDeleting] = useState<ResearchOutput | null>(null)
   const [notice, setNotice] = useState("")
   const session = useRef(0)
@@ -152,11 +153,13 @@ export function ResearchOutputsSection({ onEmptied, cv }: {
     }
   }
 
-  async function importDrafts(drafts: OutputDraft[]) {
-    const result = await outputsApi.import(drafts)
+  async function importDrafts(drafts: OutputDraft[], identifiers = 0) {
+    const result = drafts.length ? await outputsApi.import(drafts) : { added: [], skipped: 0 }
     storeOutputs(result.added)
     setImportFrom(null)
-    setNotice(`${result.added.length} ${result.added.length === 1 ? "output was" : "outputs were"} added to your profile.${result.skipped ? ` ${result.skipped} ${result.skipped === 1 ? "was" : "were"} already there.` : ""}`)
+    const ids = identifiers ? `${identifiers} research ${identifiers === 1 ? "identifier was" : "identifiers were"} added to your profile.` : ""
+    if (!drafts.length) { setNotice(ids); return }
+    setNotice(`${ids} ${result.added.length} ${result.added.length === 1 ? "output was" : "outputs were"} added to your profile.${result.skipped ? ` ${result.skipped} ${result.skipped === 1 ? "was" : "were"} already there.` : ""}`.trim())
   }
 
   const kind = editor?.draft.kind ?? "publication"
@@ -175,6 +178,7 @@ export function ResearchOutputsSection({ onEmptied, cv }: {
           <Button variant="outline" className="dashboard-button compact" onClick={() => setImportFrom("wos")}><Download />Import from Web of Science</Button>
           <Button variant="outline" className="dashboard-button compact" onClick={() => setImportFrom("orcid")}><Download />Import from ORCID</Button>
           <Button variant="outline" className="dashboard-button compact" onClick={() => setImportFrom("bibtex")}><FileUp />Import BibTeX</Button>
+          <Button variant="outline" className="dashboard-button compact" onClick={() => setImportFrom("cv")}><FileUp />Import from your CV</Button>
           <Button className="dashboard-button compact" aria-expanded={choosingKind} onClick={() => setChoosingKind(value => !value)}><Plus />Add by hand</Button>
         </div>
       </div>
@@ -196,7 +200,7 @@ export function ResearchOutputsSection({ onEmptied, cv }: {
         <div className="empty-state">
           <BookOpen aria-hidden="true" />
           <p>No research outputs yet</p>
-          <small>Look one up by DOI, import your publications from Web of Science or ORCID, or add one by hand.</small>
+          <small>Look one up by DOI, import your publications from your CV, Web of Science or ORCID, or add one by hand.</small>
         </div>
       ) : counts.filter(group => group.items.length).map(group => (
         <div key={group.kind} className="outputs-group">
@@ -226,7 +230,8 @@ export function ResearchOutputsSection({ onEmptied, cv }: {
       )}
 
       {importFrom === "bibtex" && <BibtexSheet existingKeys={keys} onImport={importDrafts} onClose={() => setImportFrom(null)} />}
-      {importFrom && importFrom !== "bibtex" && <OutputImportSheet source={importFrom} existingKeys={keys} onImport={importDrafts} onClose={() => setImportFrom(null)} />}
+      {importFrom === "cv" && <CvImportSheet existingKeys={keys} onImport={importDrafts} onClose={() => setImportFrom(null)} />}
+      {importFrom && importFrom !== "bibtex" && importFrom !== "cv" && <OutputImportSheet source={importFrom} existingKeys={keys} onImport={importDrafts} onClose={() => setImportFrom(null)} />}
 
       <ConfirmDialog
         open={deleting !== null}

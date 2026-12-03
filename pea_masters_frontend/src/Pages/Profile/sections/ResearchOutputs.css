@@ -29,6 +29,8 @@ p.outputs-import-status { flex-direction: row; align-items: center; }
 .outputs-import-title { font-size: 14px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
 .outputs-import-item small { font-size: 12px; line-height: 18px; color: var(--muted-foreground); }
 .outputs-import-item.done { cursor: default; opacity: .6; }
+.outputs-import-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.outputs-import-group legend { margin-bottom: 8px; font-size: 14px; line-height: 22px; font-weight: 600; }
 .outputs-import-warn { color: var(--color-warning-600) !important; }
 
 @media (max-width: 575.98px) {

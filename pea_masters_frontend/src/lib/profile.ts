@@ -134,7 +134,7 @@ export async function saveVisibility(change: VisibilityChange) {
   return saved(await api<MyProfile>("/me/profile/visibility", { method: "PUT", body: change }))
 }
 
-/** Keeps the ORCID iD but no longer marks it as proven, so it can be changed */
+/** Takes the ORCID iD off the profile. It comes back only by connecting (signing in to ORCID). */
 export async function disconnectOrcid() {
   return saved(await api<MyProfile>("/orcid/connection", { method: "DELETE" }))
 }

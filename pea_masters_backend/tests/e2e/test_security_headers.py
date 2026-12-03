@@ -110,6 +110,17 @@ def test_every_page_works_under_the_policy(preview, browser, organization):
     page.goto("/admin/people/import")
     with page.expect_download():
         page.get_by_role("button", name="Download template").click()
+    # Reading a CV (PDF) runs in a worker of its own
+    maker = browser.new_page()
+    maker.set_content("<p>ORCID 0000-0002-1825-0097</p>")
+    pdf = maker.pdf()
+    maker.close()
+    page.goto("/cv-builder")
+    page.get_by_role("tab", name="Research outputs").click()
+    page.get_by_role("button", name="Import from your CV").click()
+    page.get_by_role("dialog").locator("input[type=file]").set_input_files(
+        {"name": "cv.pdf", "mimeType": "application/pdf", "buffer": pdf})
+    expect(page.get_by_role("dialog")).to_contain_text("cv.pdf: no DOIs in it.")
     page.wait_for_timeout(500)
     assert blocked(page, console) == []
     context.close()
