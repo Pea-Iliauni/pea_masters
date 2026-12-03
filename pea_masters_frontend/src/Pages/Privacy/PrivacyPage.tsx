@@ -9,7 +9,7 @@ import "./PrivacyPage.css"
  * Every statement here describes what PEA actually does; change it when PEA changes.
  */
 
-const UPDATED = new Date(2026, 10, 20)
+const UPDATED = new Date(2026, 11, 3)
 
 export function PrivacyPage() {
   const t = useT()
@@ -61,10 +61,10 @@ export function PrivacyPage() {
             <li><strong>{t("You")}</strong> {t("see everything about yourself.")}</li>
             <li><strong>{t("Your Coordinator")}</strong> {t("sees your profile, supporting documents and evaluation forms, to review them.")}</li>
             <li><strong>{t("Your organization's Admins")}</strong> {t("see the same for everyone in the organization, to manage PEA.")}</li>
-            <li><strong>{t("Other people in your organization")}</strong> {t("may see your name and photo, for example where you are someone's coordinator.")}</li>
+            <li><strong>{t("Other people in your organization")}</strong> {t("see your name, role, department and position, and your email unless you hide it. If your profile is visible to the university, as it is at first, they can also open it and see your biography, photo (unless you hide it), qualifications, research and teaching. They never see your supporting documents or your evaluation forms. You choose who sees your profile in Settings.")}</li>
             <li><strong>{t("The people who maintain PEA")}</strong> {t("can reach the information when they need to keep PEA running.")}</li>
           </ul>
-          <p>{t("Nothing in PEA is public on the internet: every page needs signing in. (A CV you mark as \"public\" isn't published anywhere yet.)")}</p>
+          <p>{t("Nothing in PEA is public on the internet: every page needs signing in. (A CV you mark as \"public\" is shown on your profile page, to the people who can open it.)")}</p>
         </section>
 
         <section aria-labelledby="services">

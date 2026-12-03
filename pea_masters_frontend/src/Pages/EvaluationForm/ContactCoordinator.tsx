@@ -1,4 +1,4 @@
-import { msg, useT, type T } from "@/lib/i18n"
+import { useT, type T } from "@/lib/i18n"
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, ExternalLink, Mail, MessageSquare } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -9,15 +9,13 @@ import { EvaluationModal } from './EvaluationModal'
 /** The entry a question is about, e.g. a rejected one: pre-fills the subject and message */
 export type ContactTopic = { record: string; entry: string; comment?: string }
 
-const PERIOD = msg("Annual evaluation 2025-2026")
-
-function draftFor(topic: ContactTopic | undefined, coordinator: string, me: string, t: T) {
+function draftFor(topic: ContactTopic | undefined, period: string | undefined, coordinator: string, me: string, t: T) {
   const greeting = t("Dear {name},", { name: coordinator || t("colleague") })
   const signature = `${t("Kind regards,")}\n${me}`
-  if (!topic) return { subject: t("{period}: question about my evaluation form", { period: t(PERIOD) }), body: `${greeting}\n\n\n\n${signature}` }
+  if (!topic) return { subject: period ? t("{period}: question about my evaluation form", { period }) : t("Question about my evaluation form"), body: `${greeting}\n\n\n\n${signature}` }
   const about = `"${topic.entry}" (${topic.record})`
   return {
-    subject: t("{period}: question about {item}", { period: t(PERIOD), item: topic.record }),
+    subject: period ? t("{period}: question about {item}", { period, item: topic.record }) : t("Question about {item}", { item: topic.record }),
     body: `${greeting}\n\n${t("I have a question about my evaluation entry {entry}.", { entry: about })}${topic.comment ? `\n\n${t("Reviewer's comment: {comment}", { comment: topic.comment })}` : ''}\n\n\n\n${signature}`,
   }
 }
@@ -28,12 +26,12 @@ const q = encodeURIComponent
  * Write to your Coordinator from your own email: Gmail, Outlook on the web, or whatever mail app
  * the computer uses. Nothing is sent by PEA itself. Messages inside PEA come later.
  */
-export function ContactCoordinator({ onClose, topic }: { onClose: () => void; topic?: ContactTopic }) {
+export function ContactCoordinator({ onClose, topic, period }: { onClose: () => void; topic?: ContactTopic; /** The evaluation period's name; none before a form has come */ period?: string }) {
   const t = useT()
   const identity = useIdentity()
   const coordinator = identity.coordinator
   // Rendered only while open, so every opening starts a fresh draft for the entry it was opened from
-  const [draft] = useState(() => draftFor(topic, coordinator?.name ?? '', identity.fullName, t))
+  const [draft] = useState(() => draftFor(topic, period, coordinator?.name ?? '', identity.fullName, t))
   const [subject, setSubject] = useState(draft.subject)
   const [body, setBody] = useState(draft.body)
   const [copied, setCopied] = useState(false)
