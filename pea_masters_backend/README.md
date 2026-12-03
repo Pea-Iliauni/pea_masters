@@ -69,7 +69,7 @@ Related endpoints:
 
 ORCID (`app/orcid.py`, free Public API): **Connect ORCID iD** (My profile → Research identifiers) sends the person to
 ORCID to sign in; ORCID returns to `/api/v1/orcid/callback`, PEA checks the one-time state and stores the iD as verified
-(`profiles.orcid_verified_at`; changing the iD by hand drops it). `GET /api/v1/orcid/me/works` lists the record's public
+(`profiles.orcid_verified_at`; an iD can't be typed in; ones typed before this rule stay, marked "Not verified", until connected). `GET /api/v1/orcid/me/works` lists the record's public
 works for the CV builder's **Import from ORCID**. Settings: `ORCID_CLIENT_ID`, `ORCID_CLIENT_SECRET`, `ORCID_BASE_URL`
 (`https://sandbox.orcid.org` for testing, `https://orcid.org` for real use) and `ORCID_REDIRECT_URI`.
 

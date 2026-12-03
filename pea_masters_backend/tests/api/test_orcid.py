@@ -128,16 +128,30 @@ def test_an_orcid_id_proven_by_someone_else_is_refused(signed_in, make_user, orc
     assert other.get(ME).json()["identifiers"]["orcid"] is None
 
 
-def test_changing_or_disconnecting_drops_the_proof(researcher, orcid_service):
+def test_an_orcid_id_is_removed_but_never_typed_in(researcher, orcid_service):
     finish(researcher, code="a", state=start(researcher))
     profile = researcher.delete("/api/v1/orcid/connection").json()
-    assert profile["orcid_verified"] is False and profile["identifiers"]["orcid"] == ORCID_ID
+    assert profile["orcid_verified"] is False and profile["identifiers"]["orcid"] is None
 
     finish(researcher, code="a", state=start(researcher))
     researcher.put(f"{ME}/identifiers", json={"researcher_id": "ABC-1234-2020"})  # other fields: proof stays
     assert researcher.get(ME).json()["orcid_verified"] is True
-    researcher.put(f"{ME}/identifiers", json={"orcid": "0000-0001-5109-3700"})
-    assert researcher.get(ME).json()["orcid_verified"] is False
+    response = researcher.put(f"{ME}/identifiers", json={"orcid": "0000-0001-5109-3700", "scopus_id": "57190000000"})
+    assert response.status_code == 422 and error_code(response) == "orcid_not_connected"
+    profile = researcher.put(f"{ME}/identifiers", json={"orcid": ORCID_ID}).json()  # the same one: nothing changes
+    assert profile["orcid_verified"] is True and profile["identifiers"]["scopus_id"] is None
+    profile = researcher.put(f"{ME}/identifiers", json={"orcid": ""}).json()
+    assert profile["orcid_verified"] is False and profile["identifiers"]["orcid"] is None
+
+
+def test_an_orcid_id_typed_in_earlier_stays_until_connected_or_removed(researcher, orcid_service, typed_orcid):
+    typed_orcid(ORCID_ID)
+    profile = researcher.get(ME).json()
+    assert (profile["identifiers"]["orcid"], profile["orcid_verified"]) == (ORCID_ID, False)
+    assert researcher.delete("/api/v1/orcid/connection").json()["identifiers"]["orcid"] is None
+    typed_orcid(ORCID_ID)
+    finish(researcher, code="a", state=start(researcher))
+    assert researcher.get(ME).json()["orcid_verified"] is True
 
 
 def test_signed_out_callbacks_go_to_the_login_page(client, orcid_service):
@@ -153,8 +167,8 @@ def test_without_credentials_connect_is_off(researcher, orcid_service, monkeypat
 
 # --- works ---------------------------------------------------------------------------------------
 
-def test_public_works_are_listed_newest_first(researcher, orcid_service, db):
-    researcher.put(f"{ME}/identifiers", json={"orcid": ORCID_ID})
+def test_public_works_are_listed_newest_first(researcher, orcid_service, typed_orcid, db):
+    typed_orcid(ORCID_ID)
     result = researcher.get("/api/v1/orcid/me/works").json()
     assert (result["orcid"], result["verified"]) == (ORCID_ID, False)
     assert result["works"] == [
@@ -167,16 +181,16 @@ def test_public_works_are_listed_newest_first(researcher, orcid_service, db):
     assert orcid_service.calls == [f"works:{ORCID_ID}"]  # cached
 
 
-def test_works_need_an_orcid_id_that_exists(researcher, orcid_service):
+def test_works_need_an_orcid_id_that_exists(researcher, orcid_service, typed_orcid):
     assert error_code(researcher.get("/api/v1/orcid/me/works")) == "no_orcid"
-    researcher.put(f"{ME}/identifiers", json={"orcid": ORCID_ID})
+    typed_orcid(ORCID_ID)
     orcid_service.answers["works"] = None
     response = researcher.get("/api/v1/orcid/me/works")
     assert response.status_code == 404 and error_code(response) == "orcid_not_found"
 
 
-def test_works_failures_are_explained_and_not_cached(researcher, orcid_service):
-    researcher.put(f"{ME}/identifiers", json={"orcid": ORCID_ID})
+def test_works_failures_are_explained_and_not_cached(researcher, orcid_service, typed_orcid):
+    typed_orcid(ORCID_ID)
     orcid_service.answers["works"] = httpx.ConnectTimeout("timed out")
     response = researcher.get("/api/v1/orcid/me/works")
     assert response.status_code == 503 and error_code(response) == "orcid_unavailable"

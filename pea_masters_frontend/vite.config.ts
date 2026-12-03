@@ -16,6 +16,8 @@ export default defineConfig({
        "@": path.resolve(__dirname, "./src"),
     },
   },
+  // Loaded only when someone imports a CV; without this, the dev server reloads the page the first time
+  optimizeDeps: { include: ["pdfjs-dist/legacy/build/pdf.mjs", "fflate"] },
   server: {
     // The FastAPI backend (pea_masters_backend). Going through this dev server keeps the app and the API on one
     // origin, so the httpOnly login cookie just works and Google redirects back to http://localhost:5173.

@@ -15,7 +15,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import audit
@@ -145,12 +145,15 @@ def callback(request: Request, code: str | None = None, state: str | None = None
 
 @router.delete("/api/v1/orcid/connection", response_model=ProfileOut)
 def disconnect(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Keeps the ORCID iD but no longer marks it as proven, so it can be changed again."""
+    """Takes the ORCID iD, proven or typed in earlier, off the profile."""
     profile = profile_of(db, user.id)
-    if profile.orcid_verified_at is not None:
+    before = profile.identifiers.get("orcid")
+    if before:
+        profile.identifiers = {key: value for key, value in profile.identifiers.items() if key != "orcid"}
         profile.orcid_verified_at = None
+        profile.updated_at = func.now()
         audit.record(db, "profile.orcid_disconnected", entity_type="profile", entity_id=user.id, actor_user_id=user.id,
-                     before={"orcid": profile.identifiers.get("orcid")}, ip=client_ip(request))
+                     before={"orcid": before}, ip=client_ip(request))
         db.commit()
     return build_profile(db, user)
 
@@ -204,7 +207,7 @@ def my_works(user: User = Depends(current_user), db: Session = Depends(get_db)):
     profile = db.get(Profile, user.id)
     orcid = (profile.identifiers if profile else {}).get("orcid")
     if not orcid:
-        raise problem(status.HTTP_409_CONFLICT, "no_orcid", "Add or connect your ORCID iD on your profile first.")
+        raise problem(status.HTTP_409_CONFLICT, "no_orcid", "Connect your ORCID iD on your profile first.")
     if not configured():
         raise problem(status.HTTP_503_SERVICE_UNAVAILABLE, "orcid_not_configured",
                       "ORCID isn't set up on this server yet.")

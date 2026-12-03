@@ -195,9 +195,9 @@ def test_documents_need_an_identifier(researcher, author_search):
     assert author_search.queries == []
 
 
-def test_documents_are_found_by_researcher_id_and_orcid(researcher, author_search, clarivate):
-    researcher.put("/api/v1/me/profile/identifiers", json={"researcher_id": "ABC-1234-2020",
-                                                            "orcid": "0000-0002-1825-0097"})
+def test_documents_are_found_by_researcher_id_and_orcid(researcher, typed_orcid, author_search, clarivate):
+    researcher.put("/api/v1/me/profile/identifiers", json={"researcher_id": "ABC-1234-2020"})
+    typed_orcid("0000-0002-1825-0097")
     result = researcher.get(MY_DOCUMENTS, params={"from_year": 2020, "to_year": 2026}).json()
     assert author_search.queries == ["AI=(ABC-1234-2020 OR 0000-0002-1825-0097) AND PY=(2020-2026)"]
     assert (result["researcher_id"], result["orcid"], result["total"]) == ("ABC-1234-2020", "0000-0002-1825-0097", 5)

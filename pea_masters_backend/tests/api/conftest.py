@@ -1,5 +1,6 @@
 import os
 import tempfile
+import uuid
 from pathlib import Path
 
 # Configure before the app is imported: tests use their own database and never the real Google client
@@ -28,6 +29,7 @@ from app.auth import google  # noqa: E402
 from app.db import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Organization, OrganizationDomain, OrganizationMembership, RoleAssignment, User  # noqa: E402
+from app.profiles import profile_of  # noqa: E402
 from app.security import limiter
 
 TABLES = ", ".join([  # emptied before every test; child tables first
@@ -141,3 +143,14 @@ def as_admin(signed_in, admin):
 @pytest.fixture
 def base(org):
     return f"/api/v1/orgs/{org.id}"
+
+
+@pytest.fixture
+def typed_orcid(db, researcher):
+    """Puts an ORCID iD on the researcher's profile that isn't proven, as people could type in earlier."""
+    def put(orcid_id: str) -> None:
+        profile = profile_of(db, uuid.UUID(researcher.get("/api/v1/auth/me").json()["id"]))
+        profile.identifiers = {**profile.identifiers, "orcid": orcid_id}
+        profile.orcid_verified_at = None
+        db.commit()
+    return put

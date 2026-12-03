@@ -191,6 +191,9 @@ type DataciteAttributes = {
 
 const author = (family?: string, given?: string, name?: string) => (family ? shortAuthor(`${family}, ${given ?? ""}`) : name ?? "")
 
+/** The lookup worked, but nobody has registered this DOI */
+export class DoiNotFound extends Error {}
+
 /**
  * Looks a DOI up: Crossref first (journals, books, conferences), then DataCite (datasets, software, repositories
  * such as Zenodo). Both are public and need no key. Throws an Error with a message people can read.
@@ -229,7 +232,7 @@ export async function lookupDoi(input: string, signal?: AbortSignal): Promise<Ou
     if ((cause as Error).name === "AbortError") throw cause
     throw new Error(`Couldn't look the DOI up: ${(cause as Error).message || "check your connection and try again"}.`, { cause })
   }
-  throw new Error("Nothing was found for this DOI in Crossref or DataCite. Check it for typos.")
+  throw new DoiNotFound("Nothing was found for this DOI in Crossref or DataCite. Check it for typos.")
 }
 
 /**

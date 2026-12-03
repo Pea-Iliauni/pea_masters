@@ -84,13 +84,14 @@ export function CvBuilderPage() {
     profiles: { ...cv.profiles, ...Object.fromEntries(SERVER_IDENTIFIERS.map(({ key, server }) => [key, profile.identifiers[server] ?? ""])) },
   } : cv, [cv, profile])
 
-  // IDs typed into the CV builder before they moved to the profile: move them over once
+  // IDs typed into the CV builder before they moved to the profile: move them over once (an ORCID iD has to be
+  // connected instead)
   const moved = useRef(false)
   useEffect(() => {
     if (!profile || moved.current) return
     moved.current = true
     const local = Object.fromEntries(SERVER_IDENTIFIERS
-      .filter(({ key, server }) => cv.profiles[key] && !profile.identifiers[server])
+      .filter(({ key, server }) => server !== "orcid" && cv.profiles[key] && !profile.identifiers[server])
       .map(({ key, server }) => [server, cv.profiles[key]]))
     if (Object.keys(local).length) void saveIdentifiers(local).catch(() => { /* invalid or offline: they stay in the CV builder */ })
   }, [profile, cv.profiles])
