@@ -144,7 +144,7 @@ export const STATISTICS: Record<string, string> = {
   "Contains personal data from PEA. Keep it safe and delete it when it's no longer needed.": "შეიცავს პერსონალურ მონაცემებს PEA-დან. შეინახეთ უსაფრთხოდ და წაშალეთ, როცა აღარ დაგჭირდებათ.",
   "People (rows)": "თანამშრომლები (სტრიქონები)",
   "{numbers} numbers, {categories} categories": "{numbers} რიცხვითი, {categories} კატეგორიული",
-  "Groups under 5 people": "5 კაცზე მცირე ჯგუფები",
+  "Groups under 5 people": "5 თანამშრომელზე მცირე ჯგუფები",
   "Treat their figures with care": "მათ მაჩვენებლებს სიფრთხილით მოეკიდეთ",
   "Missing values": "გამოტოვებული მნიშვნელობები",
   "Missing": "აკლია",
