@@ -6,6 +6,8 @@ export const EVALUATION: Record<string, string> = {
   "colleague": "კოლეგა",
   "Kind regards,": "პატივისცემით,",
   "{period}: question about my evaluation form": "{period}: შეკითხვა ჩემი შეფასების ფორმის შესახებ",
+  "Question about my evaluation form": "შეკითხვა ჩემი შეფასების ფორმის შესახებ",
+  "Question about {item}": "შეკითხვა: {item}",
   "{period}: question about {item}": "{period}: შეკითხვა, {item}",
   "I have a question about my evaluation entry {entry}.": "მაქვს შეკითხვა ჩემი შეფასების ჩანაწერის შესახებ: {entry}.",
   "Reviewer's comment: {comment}": "შემფასებლის კომენტარი: {comment}",

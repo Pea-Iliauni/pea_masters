@@ -51,7 +51,7 @@ function GroupRows({ groups, xLabel, label, violin, ...pick }: Pickable & { grou
             const outline = curve && [...curve.map(p => `${x(p.x)},${cy - (p.y / top) * half}`), ...[...curve].reverse().map(p => `${x(p.x)},${cy + (p.y / top) * half}`)].join(" ")
             const seen = new Map<number, number>()
             return (
-              <g key={g.label} {...pickProps(g.label, pick)}>
+              <g key={g.label} {...pickProps(g.label, pick, ` (${g.n})`)}>
                 <text className="chart-label" x={left - 8} y={cy + 4} textAnchor="end" data-full={`${g.label} (${g.n})`} data-fit={left - 12}>{fit(`${g.label} (${g.n})`, left - 12)}</text>
                 {!outline && <line className="chart-median" x1={x(median)} x2={x(median)} y1={cy - half * 0.7} y2={cy + half * 0.7} />}
                 {outline ? <polygon className="chart-box" points={outline}><title>{`${g.label}: median ${fmt(median)}`}</title></polygon>
@@ -124,13 +124,13 @@ export function SeriesBars({ data, mode, label, columnsLabel, caption, ...pick }
               const top = M.top + i * row
               const sizes = counts[i].map(c => (mode === "shares" ? (totals[i] ? (100 * c) / totals[i] : 0) : c))
               return (
-                <g key={r} {...pickProps(r, pick)}>
-                  <text className="chart-label" x={left - 8} y={top + row / 2 + 4} textAnchor="end" data-full={`${r} (${totals[i]})`} data-fit={left - 12}>{fit(`${r} (${totals[i]})`, left - 12)}</text>
+                <g key={r} {...pickProps(r, pick, ` (${totals[i]})${mode === "grouped" ? `: ${counts[i].join(", ")}` : ""}`)}>
+                  <text className="chart-label" x={left - 8} y={top + row / 2 + 4} textAnchor="end" data-full={`${r} (${totals[i]})`} data-fit={left - 12}>{fit(`${r} (${totals[i]})`, left - 12)}</text>{" "}
                   {sizes.map((size, j) => {
                     const width = x(size) - left
                     if (mode === "grouped") {
                       return <g key={j}><rect x={left} y={top + 7 + j * (thick + 2)} height={thick} width={Math.max(0, width)} rx={2} fill={series(j)}><title>{said(i, j)}</title></rect>
-                        <text className="chart-value" x={x(size) + 4} y={top + 7 + j * (thick + 2) + 11}>{counts[i][j]}</text></g>
+                        <text className="chart-value" x={x(size) + 4} y={top + 7 + j * (thick + 2) + 11}>{counts[i][j]}</text>{" "}</g>
                     }
                     const start = x(sizes.slice(0, j).reduce((a, b) => a + b, 0))
                     // A gap of the card's colour between neighbours keeps them apart without relying on colour

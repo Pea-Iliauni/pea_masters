@@ -15,7 +15,7 @@ ENGLISH = re.compile(
 NAMES = re.compile(r"Annual evaluation|Last year|statistics tests|Web of Science", re.I)
 
 
-def georgian(page: Page, check: bool = True) -> None:
+def georgian(page: Page) -> None:
     """No English sentence is left on the page or in what screen readers say; it's accessible and fits"""
     content = page.locator(".dashboard-content")
     texts = content.locator("h1,h2,h3,p,label,button,th,dt,dd,legend,summary,figcaption,svg text").all_text_contents()
@@ -23,8 +23,7 @@ def georgian(page: Page, check: bool = True) -> None:
         .map(e => e.getAttribute('aria-label'))""")
     left = [text for text in texts if ENGLISH.search(NAMES.sub("", text)) and not re.search("Faculty of", text)]
     assert left == [], left
-    if check:
-        accessible(page)
+    accessible(page)
     for width in (1100, 360):
         page.set_viewport_size({"width": width, "height": 800})
         fits(page)
@@ -88,7 +87,7 @@ def test_statistics_in_georgian(admin_page: Page, organization, google_sign_in, 
     expect(block).to_contain_text("ქულის მედიანა")
     page.locator(".report-kind").filter(has_text="სვეტები").first.click()
     expect(page.get_by_label("ჯგუფები", exact=True)).to_be_visible()
-    georgian(page, check=False)  # in both languages, a bar that can be chosen isn't named by its number (axe)
+    georgian(page)
     shot(page, "georgian-17-report")
     # An English report on the Georgian site shows English
     page.get_by_label("ანგარიშის ენა").select_option("en")

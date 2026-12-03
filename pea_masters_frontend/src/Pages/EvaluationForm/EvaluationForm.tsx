@@ -348,7 +348,7 @@ export function EvaluationForm() {
     {editing && <EntryModal record={editing.record} entry={editing.entry} initial={editing.initial} itemChoices={editing.choices} usedDois={usedDois(editing.entry?.id)}
       profileOutputs={editing.entry || editing.initial ? undefined : outputsNotInForm}
       recordName={id => form.items.get(id)?.name ?? t("another item")} onClose={() => setEditing(null)} onSave={saveEntry} />}
-    {contact && <ContactCoordinator topic={contact.topic} onClose={() => setContact(null)} />}
+    {contact && <ContactCoordinator period={period.name} topic={contact.topic} onClose={() => setContact(null)} />}
     <EvaluationModal open={review} onClose={() => setReview(false)}
       title={updating ? t("Resubmit evaluation?") : t("Submit evaluation for review?")}
       description={updating && submittedAt ? t("This replaces the version you sent on {date}. New and changed entries go to review; approved entries you didn't change stay approved.", { date: formatWhen(submittedAt) }) : t("Your form goes to your coordinator for review. You can still update and resubmit it until {deadline}.", { deadline })}>
