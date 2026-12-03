@@ -12,6 +12,8 @@
 .people-search .form-control { padding-left: 36px; }
 
 .people-table { min-width: 760px; }
+.people-table :is(th, td) { padding-inline: 12px; }
+.people-table .role-chip { white-space: normal; }
 .people-table tr[data-inactive] td { color: var(--muted-foreground); }
 .people-table tr[data-inactive] .researcher-avatar { background: var(--muted); color: var(--muted-foreground); }
 .person-name { display: flex; flex-direction: column; min-width: 0; }
@@ -88,8 +90,8 @@
 .import-summary-problems { color: var(--destructive); font-weight: 500; }
 .import-filter { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .import-table { min-width: 1000px; table-layout: fixed; }
-.import-table col.c-number { width: 40px; } .import-table col.c-roles { width: 124px; } .import-table col.c-deactivate { width: 92px; } .import-table col.c-remove { width: 52px; }
-.import-table col.c-email { width: 26%; } .import-table col.c-name { width: 18%; }
+.import-table col.c-number { width: 40px; } .import-table col.c-roles { width: 156px; } .import-table col.c-deactivate { width: 92px; } .import-table col.c-remove { width: 52px; }
+.import-table col.c-email { width: 24%; } .import-table col.c-name { width: 18%; }
 .import-table td { padding: 8px; vertical-align: top; }
 .import-table th { padding: 10px 8px; }
 .import-table .form-control { min-height: 36px; padding: 6px 10px; font-size: 13px; line-height: 20px; }
@@ -107,7 +109,7 @@
 .import-done h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
 .import-done p { font-size: 14px; line-height: 22px; color: var(--color-neutral-600); }
 .import-done-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.import-table th .optional { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.import-table th .optional { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; }
 .import-table tr[data-deactivate]:not([data-problem]) td { background: var(--color-neutral-25, var(--muted)); }
 .import-table tr[data-deactivate] .form-control:disabled { opacity: .45; }
 .import-table .field-hint { margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--muted-foreground); }

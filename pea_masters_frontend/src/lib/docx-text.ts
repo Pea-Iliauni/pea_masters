@@ -1,6 +1,7 @@
 /** The text and links of a Word file (.docx: XML files in a zip), read in this browser: the file isn't sent anywhere. */
 import { strFromU8, unzipSync } from "fflate"
 import type { CvText } from "./cv-import"
+import { msg } from "./i18n"
 
 const MAX_UNPACKED = 30 * 1024 * 1024 // a small zip can hold a huge file
 const PARTS = /^word\/(document|footnotes|endnotes|header\d*|footer\d*)\.xml$/
@@ -51,10 +52,10 @@ export function readDocx(bytes: Uint8Array): CvText {
       return !tooLarge
     } })
   } catch (cause) {
-    throw new Error("This Word file couldn't be read. It may be damaged: save it again and try once more.", { cause })
+    throw new Error(msg("This Word file couldn't be read. It may be damaged: save it again and try once more."), { cause })
   }
-  if (tooLarge) throw new Error("This Word file is too large. Save it as a PDF and try again.")
-  if (!files["word/document.xml"]) throw new Error("This isn't a PDF or a Word file (.docx). Save your CV as one of them and try again.")
+  if (tooLarge) throw new Error(msg("This Word file is too large. Save it as a PDF and try again."))
+  if (!files["word/document.xml"]) throw new Error(msg("This isn't a PDF or a Word file (.docx). Save your CV as one of them and try again."))
   const lines: string[] = [], links: string[] = []
   try {
     for (const [name, content] of Object.entries(files)) {
@@ -65,7 +66,7 @@ export function readDocx(bytes: Uint8Array): CvText {
       }
     }
   } catch (cause) {
-    throw new Error("This Word file couldn't be read. It may be damaged: save it again and try once more.", { cause })
+    throw new Error(msg("This Word file couldn't be read. It may be damaged: save it again and try once more."), { cause })
   }
   return { lines: lines.map(l => l.replaceAll("\u00ad", "")), links }
 }

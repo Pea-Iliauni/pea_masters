@@ -83,5 +83,3 @@ export function videoSource(raw: string): VideoSource | null {
   return { kind: "link", provider: url.hostname.replace(/^www\./, ""), watchUrl }
 }
 
-/** Sites whose videos play on PEA, for hints */
-export const PLAYABLE_SITES = "YouTube, Vimeo, Google Drive, Dailymotion, TED and video files (.mp4, .webm)"

@@ -1,4 +1,7 @@
 .evaluation-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+/* Georgian words are longer: the buttons go under the title when they need the room */
+.evaluation-page .page-heading { flex-wrap: wrap; }
+.evaluation-page .page-heading > div:first-child { flex: 1 1 300px; }
 .evaluation-icon { display: block; flex-shrink: 0; max-width: none; }
 .evaluation-banner { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 12px; background: var(--danger-soft); }
 .evaluation-banner p { font-weight: 500; }
@@ -150,8 +153,8 @@
 .evaluation-record-empty .evaluation-subtotal strong { color: var(--color-neutral-500); }
 .evaluation-parts { display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 20px; }
 .evaluation-parts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.evaluation-parts dt .text-action { font-weight: 500; }
-.evaluation-parts dd { display: flex; align-items: baseline; gap: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.evaluation-parts dt .text-action { font-weight: 500; text-align: left; }
+.evaluation-parts dd { display: flex; flex-shrink: 0; white-space: nowrap; align-items: baseline; gap: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .evaluation-parts dd small { font-weight: 400; }
 .evaluation-parts-total { padding-top: 8px; border-top: 1px solid var(--border); font-weight: 600; }
 .evaluation-short { color: var(--color-warning-600); }

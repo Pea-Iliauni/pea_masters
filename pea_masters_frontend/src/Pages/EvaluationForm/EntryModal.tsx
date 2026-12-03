@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n"
 import { useState, type FormEvent } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -38,6 +39,7 @@ export function EntryModal({ record: startRecord, entry, initial, itemChoices, p
   recordName: (id: string) => string
   onClose: () => void; onSave: (input: EntryInput) => Promise<string | null>
 }) {
+  const t = useT()
   const [record, setRecord] = useState(startRecord)
   const [description, setDescription] = useState(entry?.description ?? initial?.description ?? '')
   const [points, setPoints] = useState(entry?.points !== null && entry?.points !== undefined ? String(entry.points) : '')
@@ -58,8 +60,8 @@ export function EntryModal({ record: startRecord, entry, initial, itemChoices, p
     if (!selected) return
     const problems: string[] = []
     const chosen = Array.from(selected).filter(file => {
-      if (!ACCEPTED.includes(file.type)) problems.push(`${file.name}: choose a PDF, JPG or PNG file.`)
-      else if (file.size > MAX_BYTES) problems.push(`${file.name}: files must be 10 MB or smaller.`)
+      if (!ACCEPTED.includes(file.type)) problems.push(t("{file}: choose a PDF, JPG or PNG file.", { file: file.name }))
+      else if (file.size > MAX_BYTES) problems.push(t("{file}: files must be 10 MB or smaller.", { file: file.name }))
       else return true
       return false
     })
@@ -70,7 +72,7 @@ export function EntryModal({ record: startRecord, entry, initial, itemChoices, p
         const uploaded = await entriesApi.uploadDocument(file)
         setFiles(current => [...current, uploaded])
       } catch (cause) {
-        setError(current => [current, `${file.name}: ${cause instanceof ApiError ? cause.message : "couldn't be uploaded."}`].filter(Boolean).join(' '))
+        setError(current => [current, cause instanceof ApiError ? `${file.name}: ${t(cause.message)}` : t("{file}: couldn't be uploaded.", { file: file.name })].filter(Boolean).join(' '))
       } finally {
         setUploading(count => count - 1)
       }
@@ -81,11 +83,11 @@ export function EntryModal({ record: startRecord, entry, initial, itemChoices, p
     event.preventDefault()
     if (saving || uploading) return
     const withoutEvidence = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'draft'
-    if (!description.trim()) { setError('Description is required.'); return }
-    if (sameItem) { setError(`This article is already in this item as “${used?.description}”. An article counts once.`); return }
+    if (!description.trim()) { setError(t("Description is required.")); return }
+    if (sameItem) { setError(t("This article is already in this item as “{description}”. An article counts once.", { description: used?.description ?? '' })); return }
     const claimed = Number(points)
-    if (record.variablePoints && (points.trim() === '' || !Number.isFinite(claimed) || claimed < 0)) { setError('Enter the points for this entry (0 or more).'); return }
-    if (!withoutEvidence && files.length === 0) { setError('Attach an evidence file, or save this entry as a draft.'); return }
+    if (record.variablePoints && (points.trim() === '' || !Number.isFinite(claimed) || claimed < 0)) { setError(t("Enter the points for this entry (0 or more).")); return }
+    if (!withoutEvidence && files.length === 0) { setError(t("Attach an evidence file, or save this entry as a draft.")); return }
     // Keep the check that matches the DOI being saved: the fresh one, or the one saved before if it's still running
     const check = wos.check && wos.check.article.doi === doi ? toWosCheck(wos.check) : entry?.wos?.doi === doi ? entry?.wos ?? null : null
     setSaving(true)
@@ -97,56 +99,56 @@ export function EntryModal({ record: startRecord, entry, initial, itemChoices, p
     if (failure) { setError(failure); setSaving(false) }
   }
 
-  const scoring = record.variablePoints ? 'Points stated per entry' : `${record.points} points per approved entry`
-  return <EvaluationModal open onClose={onClose} wide title={`${entry ? 'Edit' : 'Add'} entry - ${label(record)}`} description={[scoring, record.georgian].filter(Boolean).join(' · ')}>
+  const scoring = record.variablePoints ? t("Points stated per entry") : t("{n} points per approved entry", { n: record.points })
+  return <EvaluationModal open onClose={onClose} wide title={t(entry ? "Edit entry - {item}" : "Add entry - {item}", { item: label(record) })} description={[scoring, record.georgian].filter(Boolean).join(' · ')}>
     <form onSubmit={save} aria-busy={saving}>
       <div className="evaluation-modal-body evaluation-entry-fields">
         {itemChoices && itemChoices.length > 1 && (
           <div className="form-field">
-            <label htmlFor="evaluation-item">Form item</label>
+            <label htmlFor="evaluation-item">{t("Form item")}</label>
             <select id="evaluation-item" className="form-control" value={record.id} onChange={event => setRecord(itemChoices.find(item => item.id === event.target.value) ?? record)}>
               {itemChoices.map(item => <option key={item.id} value={item.id}>{label(item)}</option>)}
             </select>
-            <p className="field-hint">Which item of the form this article counts for.</p>
+            <p className="field-hint">{t("Which item of the form this article counts for.")}</p>
           </div>
         )}
         {profileOutputs && profileOutputs.length > 0 && (
           <div className="form-field">
-            <label htmlFor="evaluation-from-profile">Fill in from my profile</label>
+            <label htmlFor="evaluation-from-profile">{t("Fill in from my profile")}</label>
             <select id="evaluation-from-profile" className="form-control" defaultValue="" onChange={event => {
               const output = profileOutputs.find(item => item.id === event.target.value)
               if (output) { setDescription(outputCitation(output)); setDetail(output.doi || output.url) }
             }}>
-              <option value="" disabled>Choose one of your research outputs…</option>
+              <option value="" disabled>{t("Choose one of your research outputs…")}</option>
               {profileOutputs.map(output => <option key={output.id} value={output.id}>{output.title}{output.year ? ` (${output.year})` : ''}</option>)}
             </select>
-            <p className="field-hint">From My profile → Research outputs. You can still change the text below.</p>
+            <p className="field-hint">{t("From My profile → Research outputs. You can still change the text below.")}</p>
           </div>
         )}
-        <FormField idPrefix="evaluation" field={{ name: 'description', label: record.code ? 'Performance indicator' : 'Description', type: 'textarea', required: true, hint: record.hint ?? 'Describe the activity and include the relevant year and details.' }} value={description} onChange={setDescription} />
-        {record.variablePoints && <FormField idPrefix="evaluation" field={{ name: 'points', label: 'Points for this entry', type: 'text', required: true, hint: record.variablePoints }} value={points} onChange={setPoints} />}
-        <FormField idPrefix="evaluation" field={{ name: 'detail', label: 'DOI or other details', type: 'text', hint: 'A DOI is checked in Web of Science as you type, e.g. 10.1038/nature14539.' }} value={detail} onChange={setDetail} />
+        <FormField idPrefix="evaluation" field={{ name: 'description', label: record.code ? t("Performance indicator") : t("Description"), type: 'textarea', required: true, hint: record.hint || t("Describe the activity and include the relevant year and details.") }} value={description} onChange={setDescription} />
+        {record.variablePoints && <FormField idPrefix="evaluation" field={{ name: 'points', label: t("Points for this entry"), type: 'text', required: true, hint: record.variablePoints }} value={points} onChange={setPoints} />}
+        <FormField idPrefix="evaluation" field={{ name: 'detail', label: t("DOI or other details"), type: 'text', hint: t("A DOI is checked in Web of Science as you type, e.g. 10.1038/nature14539.") }} value={detail} onChange={setDetail} />
         <WosPanel doi={doi} checking={wos.checking} check={wos.check} error={wos.error} familyName={familyName}
           onUseCitation={description.trim() ? undefined : setDescription} />
         {used && <p className={sameItem ? 'field-error' : 'evaluation-duplicate'} role="status">
-          {sameItem ? `This DOI is already in this item: “${used.description}”. An article counts once.` : `This DOI is also in “${recordName(used.recordId)}”: “${used.description}”. That's fine only if both items count it.`}
+          {sameItem ? t("This DOI is already in this item: “{description}”. An article counts once.", { description: used.description }) : t("This DOI is also in “{item}”: “{description}”. That's fine only if both items count it.", { item: recordName(used.recordId), description: used.description })}
         </p>}
         <div className="form-field">
-          <label htmlFor="evaluation-evidence">Evidence file *</label>
+          <label htmlFor="evaluation-evidence">{t("Evidence file *")}</label>
           <label className={`evaluation-dropzone${dragging ? ' dragging' : ''}`} onDragOver={event => { event.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); void addFiles(event.dataTransfer.files) }}>
-            <Icon name="imgIconUpload" /><span>Drag &amp; drop or <span className="text-action">browse</span></span><small>PDF, JPG or PNG · max 10 MB</small>
+            <Icon name="imgIconUpload" /><span>{t("Drag & drop or")} <span className="text-action">{t("browse")}</span></span><small>{t("PDF, JPG or PNG · max 10 MB")}</small>
             <input id="evaluation-evidence" type="file" accept="application/pdf,image/jpeg,image/png" multiple onChange={event => { void addFiles(event.target.files); event.target.value = '' }} />
           </label>
-          {files.map(file => <div className="evaluation-file" key={file.id}><span className="evaluation-file-icon"><Icon name="imgIconFile2" /></span><div><p><a href={file.url} target="_blank" rel="noreferrer">{file.name}</a></p><small>{Math.max(1, Math.round(file.size / 1024))} KB · uploaded</small></div><Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${file.name}`} onClick={() => setFiles(files.filter(other => other.id !== file.id))}><Icon name="imgIconX" /></Button></div>)}
-          {uploading > 0 && <p className="evaluation-uploading" role="status"><LoaderCircle className="wos-spin" aria-hidden="true" />Uploading {uploading === 1 ? 'a file' : `${uploading} files`}…</p>}
+          {files.map(file => <div className="evaluation-file" key={file.id}><span className="evaluation-file-icon"><Icon name="imgIconFile2" /></span><div><p><a href={file.url} target="_blank" rel="noreferrer">{file.name}</a></p><small>{t("{n} KB · uploaded", { n: Math.max(1, Math.round(file.size / 1024)) })}</small></div><Button type="button" variant="ghost" size="icon-sm" aria-label={t("Remove {name}", { name: file.name })} onClick={() => setFiles(files.filter(other => other.id !== file.id))}><Icon name="imgIconX" /></Button></div>)}
+          {uploading > 0 && <p className="evaluation-uploading" role="status"><LoaderCircle className="wos-spin" aria-hidden="true" />{t(uploading === 1 ? "Uploading a file…" : "Uploading {n} files…", { n: uploading })}</p>}
         </div>
         {error && <p className="field-error" role="alert">{error}</p>}
-        <div className="evaluation-entry-note"><Icon name="imgIconInfo" /><p>Entries are saved as you save them here, and you can change them until you submit. After that, use “Update submission” to add or change entries and resubmit before the deadline.</p></div>
+        <div className="evaluation-entry-note"><Icon name="imgIconInfo" /><p>{t("Entries are saved as you save them here, and you can change them until you submit. After that, use “Update submission” to add or change entries and resubmit before the deadline.")}</p></div>
       </div>
       <div className="evaluation-modal-footer">
-        <Button type="button" variant="outline" className="dashboard-button" onClick={onClose}>Cancel</Button>
-        <Button type="submit" value="draft" variant="outline" className="dashboard-button" disabled={saving || uploading > 0}>Save as draft</Button>
-        <Button type="submit" value="save" className="dashboard-button" disabled={saving || uploading > 0}>{saving ? 'Saving…' : 'Save entry'}</Button>
+        <Button type="button" variant="outline" className="dashboard-button" onClick={onClose}>{t("Cancel")}</Button>
+        <Button type="submit" value="draft" variant="outline" className="dashboard-button" disabled={saving || uploading > 0}>{t("Save as draft")}</Button>
+        <Button type="submit" value="save" className="dashboard-button" disabled={saving || uploading > 0}>{saving ? t("Saving…") : t("Save entry")}</Button>
       </div>
     </form>
   </EvaluationModal>

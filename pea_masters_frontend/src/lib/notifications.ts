@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react"
 import { api } from "./api"
+import type { T } from "./i18n"
 
 /**
  * Notifications under the bell, from the server (app/notifications.py). They're fetched when something first shows
@@ -95,13 +96,13 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 /** "10 min ago", "3 hr ago", "2 days ago" */
-export function timeAgo(at: number, now = Date.now()) {
+export function timeAgo(at: number, t: T, now = Date.now()) {
   const diff = Math.max(0, now - at)
-  if (diff < MINUTE) return "Just now"
-  if (diff < HOUR) return `${Math.floor(diff / MINUTE)} min ago`
-  if (diff < DAY) return `${Math.floor(diff / HOUR)} hr ago`
+  if (diff < MINUTE) return t("Just now")
+  if (diff < HOUR) return t("{n} min ago", { n: Math.floor(diff / MINUTE) })
+  if (diff < DAY) return t("{n} hr ago", { n: Math.floor(diff / HOUR) })
   const days = Math.floor(diff / DAY)
-  return days === 1 ? "Yesterday" : `${days} days ago`
+  return days === 1 ? t("Yesterday") : t("{n} days ago", { n: days })
 }
 
 export const isToday = (at: number, now = Date.now()) => new Date(at).toDateString() === new Date(now).toDateString()

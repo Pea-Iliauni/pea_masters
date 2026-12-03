@@ -1,14 +1,15 @@
 /** Several variables at once: the methods, and which variables each takes (app/statistics_multi.py) */
+import { msg } from "@/lib/i18n/msg"
 import type { Variable } from "@/lib/statistics"
 
 export type Method = "correlation" | "regression" | "anova" | "pca" | "clusters"
 
 export const METHODS: { value: Method; title: string; hint: string }[] = [
-  { value: "correlation", title: "Correlation matrix", hint: "How every number relates to every other" },
-  { value: "regression", title: "What explains a number (regression)", hint: "How much each variable matters while the others stay the same" },
-  { value: "anova", title: "Two categories together (two-way ANOVA)", hint: "Whether two categories make a difference, and whether one depends on the other" },
-  { value: "pca", title: "Main patterns (PCA)", hint: "The few patterns behind many numbers, and a map of people" },
-  { value: "clusters", title: "Similar people (clusters)", hint: "Groups of people with similar numbers" },
+  { value: "correlation", title: msg("Correlation matrix"), hint: msg("How every number relates to every other") },
+  { value: "regression", title: msg("What explains a number (regression)"), hint: msg("How much each variable matters while the others stay the same") },
+  { value: "anova", title: msg("Two categories together (two-way ANOVA)"), hint: msg("Whether two categories make a difference, and whether one depends on the other") },
+  { value: "pca", title: msg("Main patterns (PCA)"), hint: msg("The few patterns behind many numbers, and a map of people") },
+  { value: "clusters", title: msg("Similar people (clusters)"), hint: msg("Groups of people with similar numbers") },
 ]
 
 export type SeveralChoice = { method: Method; variables: string[]; outcome: string; clusters: number | null; impute: boolean }

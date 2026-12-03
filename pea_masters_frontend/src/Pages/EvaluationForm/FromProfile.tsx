@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n"
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { BookOpen, ChevronDown, Plus, X } from 'lucide-react'
@@ -24,6 +25,7 @@ export function FromProfile({ entries, years: { from, to }, locked, onAdd }: {
   locked: boolean
   onAdd: (output: ResearchOutput) => void
 }) {
+  const t = useT()
   const { status, outputs } = useOutputs()
   const [dismissed, setDismissed] = useState(readDismissed)
   const [expanded, setExpanded] = useState(false)
@@ -31,7 +33,7 @@ export function FromProfile({ entries, years: { from, to }, locked, onAdd }: {
   if (status !== 'ready') return null
   const years = from === to ? String(from) : `${from}–${to}`
   if (outputs.length === 0) {
-    return <p className="missing-card missing-quiet"><BookOpen aria-hidden="true" /><span>Keep your publications, datasets and software in <Link to="/profile#outputs" className="text-action">My profile → Research outputs</Link>, and add them to forms like this in one click.</span></p>
+    return <p className="missing-card missing-quiet"><BookOpen aria-hidden="true" /><span>{t("Keep your publications, datasets and software on your profile, and add them to forms like this in one click:")} <Link to="/profile#outputs" className="text-action">{t("My profile → Research outputs")}</Link></span></p>
   }
 
   const missing = outputs.filter(output => output.year !== null && output.year >= from && output.year <= to
@@ -48,24 +50,24 @@ export function FromProfile({ entries, years: { from, to }, locked, onAdd }: {
     <div className="missing-heading">
       <BookOpen aria-hidden="true" />
       <div>
-        <h2 id="from-profile-heading">{missing.length} {missing.length === 1 ? 'research output' : 'research outputs'} from {years} on your profile {missing.length === 1 ? "isn't" : "aren't"} in your form</h2>
-        <p>From My profile → Research outputs. Add the ones that count for this evaluation{locked ? ' (use “Update submission” first)' : ''}.</p>
+        <h2 id="from-profile-heading">{t(missing.length === 1 ? "{n} research output from {years} on your profile isn't in your form" : "{n} research outputs from {years} on your profile aren't in your form", { n: missing.length, years })}</h2>
+        <p>{t(locked ? "From My profile → Research outputs. Add the ones that count for this evaluation (use “Update submission” first)." : "From My profile → Research outputs. Add the ones that count for this evaluation.")}</p>
       </div>
     </div>
     <ul className="missing-list">
       {shown.map(output => <li key={output.id}>
         <div>
           <p>{output.title}</p>
-          <small>{[output.kind === 'publication' ? output.subtype : OUTPUT_KINDS[output.kind].label, output.venue, output.year, output.doi].filter(Boolean).join(' · ')}</small>
+          <small>{[t(output.kind === 'publication' ? output.subtype : OUTPUT_KINDS[output.kind].label), output.venue, output.year, output.doi].filter(Boolean).join(' · ')}</small>
         </div>
         <div className="missing-actions">
-          {!locked && <Button variant="outline" size="sm" aria-label={`Add ${output.title}`} onClick={() => onAdd(output)}><Plus aria-hidden="true" />Add</Button>}
-          <Button variant="ghost" size="sm" aria-label={`Not for this form: hide ${output.title}`} title="Doesn't count for this evaluation: hide it" onClick={() => dismiss(output)}><X aria-hidden="true" />Not for this form</Button>
+          {!locked && <Button variant="outline" size="sm" aria-label={t("Add {title}", { title: output.title })} onClick={() => onAdd(output)}><Plus aria-hidden="true" />{t("Add")}</Button>}
+          <Button variant="ghost" size="sm" aria-label={t("Not for this form: hide {title}", { title: output.title })} title={t("Doesn't count for this evaluation: hide it")} onClick={() => dismiss(output)}><X aria-hidden="true" />{t("Not for this form")}</Button>
         </div>
       </li>)}
     </ul>
     {missing.length > SHOWN && <button type="button" className="text-action missing-more" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
-      <ChevronDown aria-hidden="true" className={expanded ? 'missing-chevron-open' : undefined} />{expanded ? 'Show fewer' : `Show all ${missing.length}`}
+      <ChevronDown aria-hidden="true" className={expanded ? 'missing-chevron-open' : undefined} />{expanded ? t("Show fewer") : t("Show all {n}", { n: missing.length })}
     </button>}
   </section>
 }

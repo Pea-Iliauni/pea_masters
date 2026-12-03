@@ -122,7 +122,8 @@ def servers(database):
     if bun is None:
         pytest.exit("Bun isn't on PATH; it's needed to run the frontend.")
     clarivate = fake_clarivate.start(CLARIVATE_PORT)
-    env = {**os.environ, "DATABASE_URL": E2E_DB, "PUBLIC_URL": APP_URL, "PEA_API_URL": f"http://127.0.0.1:{API_PORT}"}
+    env = {**os.environ, "DATABASE_URL": E2E_DB, "PUBLIC_URL": APP_URL, "PEA_API_URL": f"http://127.0.0.1:{API_PORT}",
+           "VITE_DEFAULT_LANGUAGE": "EN"}
     logs = Path(__file__).parent / "logs"
     logs.mkdir(exist_ok=True)
     api = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",

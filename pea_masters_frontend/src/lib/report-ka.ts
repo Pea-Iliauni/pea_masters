@@ -6,6 +6,18 @@
  */
 
 const WORDS: Record<string, string> = {
+  // Where a variable comes from, what it counts, and how variables are grouped in lists
+  "University": "უნივერსიტეტი", "Scores": "ქულები", "Parts": "ნაწილები", "Timing": "ვადები", "Research": "კვლევა",
+  "Approved entries, within the form's limits": "დამტკიცებული ჩანაწერები, ფორმის ლიმიტების ფარგლებში", "Set when the form is approved": "დგინდება ფორმის დამტკიცებისას",
+  "Every entry sent, approved or not, within the form's limits": "ყველა გაგზავნილი ჩანაწერი, დამტკიცებული თუ არა, ფორმის ლიმიტების ფარგლებში", "Approved entries in this part": "ამ ნაწილის დამტკიცებული ჩანაწერები",
+  "Rejected among the entries decided": "უარყოფილების წილი იმ ჩანაწერებში, რომლებზეც გადაწყვეტილება მიღებულია", "From the Web of Science check saved with each entry": "თითოეულ ჩანაწერთან შენახული Web of Science-ის შემოწმებიდან",
+  "Web of Science citations at the time of the check": "Web of Science-ის ციტირებები შემოწმების მომენტისთვის", "Publications, datasets and software on the profile": "პუბლიკაციები, მონაცემთა ნაკრებები და პროგრამები პროფილზე",
+  "Published in the period's publication years. Missing for people not checked yet, or without a ResearcherID or ORCID": "გამოქვეყნებულია პერიოდის პუბლიკაციის წლებში. აკლია მათ, ვინც ჯერ არ შემოწმებულა ან არ აქვს ResearcherID ან ORCID",
+  "Of the documents from the publication years, up to the day they were checked": "პუბლიკაციის წლების დოკუმენტებისა, შემოწმების დღემდე",
+  "Of the documents from the publication years only, so it's lower than for a whole career": "მხოლოდ პუბლიკაციის წლების დოკუმენტებისა, ამიტომ მთელი კარიერის ინდექსზე დაბალია",
+  "entered by the researcher": "მკვლევრის შეტანილი მონაცემები", "the researcher's profile": "მკვლევრის პროფილი", "recorded by PEA": "PEA-ს ჩანაწერები",
+  "Web of Science, only for entries that were checked": "Web of Science, მხოლოდ შემოწმებული ჩანაწერებისთვის", "Web of Science, found by the ResearcherID or ORCID on the researcher's profile": "Web of Science, მკვლევრის პროფილზე მითითებული ResearcherID-ით ან ORCID-ით",
+  "university records": "უნივერსიტეტის მონაცემები", "the coordinator's review": "კოორდინატორის შეფასება",
   // Values and measures
   "Score (approved entries)": "ქულა (დამტკიცებული ჩანაწერები)", "Final score": "საბოლოო ქულა", "Points claimed": "მოთხოვნილი ქულები", "Score": "ქულა", "Points": "ქულები",
   "Entries sent": "გაგზავნილი ჩანაწერები", "Entries approved": "დამტკიცებული ჩანაწერები", "Entries rejected": "უარყოფილი ჩანაწერები", "Rejection rate (%)": "უარყოფის წილი (%)", "Rejection rate": "უარყოფის წილი",
@@ -20,6 +32,9 @@ const WORDS: Record<string, string> = {
   "Not submitted yet": "ჯერ არ ჩაბარებულა", "Waiting for review": "განხილვის მოლოდინში", "Being updated": "მუშავდება", "Returned": "დაბრუნებული", "Approved": "დამტკიცებული", "Yes": "დიახ", "No": "არა", "(none)": "(არ არის)", "Other": "სხვა",
   "Other (small groups)": "სხვა (მცირე ჯგუფები)", "Everyone": "ყველა", "Your researchers": "თქვენი მკვლევრები", "No faculty": "ფაკულტეტის გარეშე", "No department": "დეპარტამენტის გარეშე", "No position": "თანამდებობის გარეშე", "All": "ყველა",
   // Sections and analyses
+  "Every value in both periods": "ყველა მნიშვნელობა ორივე პერიოდში", "Forms by status": "ფორმები სტატუსის მიხედვით", "Median points in each part, with each part's minimum": "ქულების მედიანა თითოეულ ნაწილში და ნაწილის მინიმუმი",
+  "Items: what people enter, and what gets rejected": "პუნქტები: რას წარადგენენ და რა უარიყოფა", "Items: entries, approvals and rejections": "პუნქტები: ჩანაწერები, დამტკიცებები და უარყოფები", "Scores compared with the department and everyone": "ქულები დეპარტამენტსა და ყველასთან შედარებით", "Share of each row": "თითოეული სტრიქონის წილი", "Every pair": "ყველა წყვილი", "Correlation matrix (Spearman \u03c1)": "კორელაციის მატრიცა (სპირმენის ρ)", "Scatter plots of every pair (scrolls sideways)": "ყველა წყვილის წერტილოვანი დიაგრამა (გადაადგილდება გვერდულად)", "Average of each group": "თითოეული ჯგუფის საშუალო", "Averages": "საშუალოები", "Effects": "ეფექტები", "Errors against expected values": "ცდომილებები მოსალოდნელ მნიშვნელობებთან", "Estimates": "შეფასებები", "Map of people on the two main patterns": "პირების რუკა ორი მთავარი კანონზომიერების მიხედვით", "Patterns": "კანონზომიერებები", "People in each combination": "პირები თითოეულ კომბინაციაში", "People with a big effect on the result": "პირები, რომლებიც შედეგზე ძლიერ მოქმედებს", "Share of the differences in each pattern": "განსხვავებების წილი თითოეულ კანონზომიერებაში", "Who is in each group": "ვინ არის თითოეულ ჯგუფში",
+  "The errors": "ცდომილებები", "Map of the groups": "ჯგუფების რუკა", "Profile of each group": "თითოეული ჯგუფის პროფილი", "What each pattern is made of": "რისგან შედგება თითოეული კანონზომიერება",
   "Key figures": "ძირითადი მაჩვენებლები", "Score distribution": "ქულების განაწილება", "Groups compared": "ჯგუფების შედარება", "Parts of the form": "ფორმის ნაწილები", "Where the forms are": "ფორმების მდგომარეობა", "Items": "პუნქტები",
   "Person compared": "პირის შედარება", "Person against the department": "პირი დეპარტამენტთან შედარებით", "Correlation matrix": "კორელაციის მატრიცა", "What explains a number (regression)": "რა ხსნის მაჩვენებელს (რეგრესია)",
   "Two categories together (two-way ANOVA)": "ორი კატეგორია ერთად (ორფაქტორიანი ANOVA)", "Main patterns (PCA)": "ძირითადი კანონზომიერებები (PCA)", "Similar people (clusters)": "მსგავსი პირები (კლასტერები)", "Groups of similar people": "მსგავს პირთა ჯგუფები", "Text": "ტექსტი", "another period": "სხვა პერიოდი",
@@ -75,7 +90,13 @@ const WORDS: Record<string, string> = {
 
 type T = (text: string) => string
 /** Sentences with something in them. What's in brackets is passed on, to be translated in turn where that makes sense. */
+const CHARTS: Record<string, string> = {
+  "Histogram": "ჰისტოგრამა", "Box plot": "ყუთის დიაგრამა", "Box plots": "ყუთის დიაგრამები", "Violin plot": "ვიოლინოს დიაგრამა", "Density curve": "სიმკვრივის მრუდი", "Cumulative curve": "კუმულატიური მრუდი",
+  "Bars": "სვეტები", "Line chart": "ხაზოვანი დიაგრამა", "Heat map": "სითბური რუკა", "Q–Q plot": "Q–Q დიაგრამა", "Dots": "წერტილები", "Scatter plot": "წერტილოვანი დიაგრამა",
+}
+
 const RULES: [RegExp, (m: string[], t: T) => string][] = [
+  [/^(.+): distribution$/, (m, t) => `${t(m[1])}: განაწილება`],
   [/^(.+) \((\d+)\)$/, (m, t) => `${t(m[1])} (${m[2]})`],
   [/^((?:\d+(?:\.\d+)+|[IVX]+)) (.+)$/, (m, t) => `${m[1]} ${t(m[2])}`],
   [/^(minimum) (-?[\d.]+)$/, m => `მინიმუმი ${m[2]}`],
@@ -94,6 +115,7 @@ const RULES: [RegExp, (m: string[], t: T) => string][] = [
   [/^(.+) · (.+)$/, (m, t) => `${t(m[1])} · ${t(m[2])}`],
   [/^Meets the minimum of (.+?)( \(%\))?$/, (m, t) => `აკმაყოფილებს მინიმუმს: ${t(m[1])}${m[2] ?? ""}`],
   [/^(Mean|Median): (.+)$/, (m, t) => `${t(m[1])}: ${t(m[2])}`],
+  [/^Change in (.+) per person$/, (m, t) => `ცვლილება თითოეული პირისთვის: ${t(m[1])}`],
   [/^Change in (.+)$/, (m, t) => `ცვლილება: ${t(m[1])}`],
   // "Department: compared with Physics. Position: compared with Professor."
   [/^(?:.+?: compared with .+?\. )*.+?: compared with .+\.$/, (m, t) => `${m[0].slice(0, -1).split(/\. (?=[^.]+: compared with )/).map(part => { const [a, b] = part.split(": compared with "); return `${t(a)}: შედარებულია, ${t(b)}` }).join(". ")}.`],
@@ -159,6 +181,20 @@ const RULES: [RegExp, (m: string[], t: T) => string][] = [
   [/^Only (\d+) people have all these values; (?:with (\d+) things to estimate, )?at least (\d+) are needed\.$/, m => `ყველა ეს მნიშვნელობა მხოლოდ ${m[1]} პირს აქვს; საჭიროა მინიმუმ ${m[3]}.`],
   [/^Showing (.+)\.$/, (m, t) => `ნაჩვენებია: ${m[1].split("; ").map(t).join("; ")}.`],
   [/^(.+) by everyone$/, (m, t) => t(m[1])],
+  // What a chart shows, for screen readers
+  [/^Histogram of (.+) for (\d+) people: median (.+), mean (.+)$/, (m, t) => `ჰისტოგრამა: ${t(m[1])}, ${m[2]} პირი, მედიანა ${m[3]}, საშუალო ${m[4]}`],
+  [/^(Histogram|Box plots?|Violin plot|Density curve|Cumulative curve|Bars|Line chart|Heat map|Q–Q plot|Dots|Scatter plot) of (.+?)(?: (by|and|against) (?!a normal)(.+?)| in both periods, the same people)?( \(in bands\)|, one per person| against a normal distribution)?$/, (m, t) => `${CHARTS[m[1]]}: ${t(m[2])}${m[4] ? (m[3] === "by" ? ` (${t(m[4])})` : ` და ${t(m[4])}`) : / in both periods/.test(m[0]) ? " ორივე პერიოდში" : ""}`],
+  [/^Scatter plots of every pair of (.+)$/, (m, t) => `ყველა წყვილის წერტილოვანი დიაგრამა: ${m[1].split(", ").map(t).join(", ")}`],
+  [/^(.+) of each person in both periods$/, (m, t) => `${t(m[1])} თითოეული პირისთვის ორივე პერიოდში`],
+  [/^Change by (.+)$/, (m, t) => `ცვლილება (${t(m[1])})`],
+  [/^Average (.+) by (.+) and (.+)$/, (m, t) => `საშუალო: ${t(m[1])} (${t(m[2])}, ${t(m[3])})`],
+  [/^Standardized estimates for (.+)$/, (m, t) => `სტანდარტიზებული შეფასებები: ${t(m[1])}`],
+  [/^People by (.+) and (.+)$/, (m, t) => `პირები (${t(m[1])}, ${t(m[2])})`],
+  [/^(.+): (share of )?people per category$/, (m, t) => `${t(m[1])}: ${m[2] ? "პირთა წილი" : "პირები"} კატეგორიების მიხედვით`],
+  [/^(.+)'s scores, with the department median marked$/, m => `ქულები: ${m[1]}, დეპარტამენტის მედიანის აღნიშვნით`],
+  [/^By (faculty|department|position)$/i, m => ({ faculty: "ფაკულტეტების მიხედვით", department: "დეპარტამენტების მიხედვით" })[m[1].toLowerCase()] ?? "თანამდებობების მიხედვით"],
+  // "Final score: 2025 and 2026": the periods keep their names
+  [/^([^:.]+): ([^:]+) and ([^:]+)$/, (m, t) => `${t(m[1])}: ${t(m[2])} და ${t(m[3])}`],
   // Titles made from fields; last, since they match a lot
   [/^([^:]+): (.+)$/, (m, t) => `${t(m[1])}: ${m[2].split(", ").map(t).join(", ")}`],
 ]

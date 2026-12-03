@@ -3,9 +3,11 @@
  * and (while editing) the panes. It shows the people chosen at the top of the page. See lib/report-model.ts for how
  * filters and the layout work, and report-draft.ts for changes and undo.
  */
+import { useT } from "@/lib/i18n"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Download, FileText, PanelRight, Pencil, Plus, Redo2, Save, Trash2, Undo2, X } from "lucide-react"
+import { msg } from "@/lib/i18n/msg"
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/lib/api"
 import { useSession } from "@/lib/auth"
@@ -24,9 +26,12 @@ import { InGeorgian } from "./InGeorgian"
 import type { ReportDraft, SetFields } from "./report-draft"
 import { LookPane } from "./ReportLook"
 import { VisualView } from "./VisualView"
+import { useWords } from "./words"
 import "./Reports.css"
 
 const message = (cause: unknown, fallback: string) => (cause instanceof ApiError ? cause.message : fallback)
+/** What goes one level down from a field */
+const SHOW_BY: Partial<Record<string, string>> = { faculty: msg("Show by department"), department: msg("Show by person") }
 const NEXT: Partial<Record<string, Drill>> = { faculty: "department", department: "person" }
 type Down = Record<string, { field: Drill; filter: Filter }>
 
@@ -38,6 +43,8 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
   answers: Record<string, Shown>; ask: (key: string) => Promise<Shown>
   periodName: string; formName: string; onReports: (report: Report) => void; onDeleted: (id: string) => void
 }) {
+  const t = useT()
+  const g = useWords()
   const session = useSession()
   const { doc, page, report, editing } = draft
   const mine = !report || report.mine
@@ -91,12 +98,12 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
   const rowsFor = (p: Page, v: Visual) => keep(rows, filtersFor(definition, p, shape(v), choices[p.id] ?? [], carried[p.id] ?? []))
   // In Georgian, the report's own words change; what people wrote themselves stays
   const ka = doc.language === "ka"
-  const t = ka ? georgian(data?.names_ka ?? {}) : (text: string) => text
+  const tr = ka ? georgian(data?.names_ka ?? {}) : (text: string) => text
   const nameOf = (v: Visual) => {
     const title = titleOf(shape(v), variables, measures, id => sets.find(s => s.period.id === id)?.period.name)
-    return v.title ? title : t(title)
+    return v.title ? title : tr(title)
   }
-  const words = (content: React.ReactNode) => (ka ? <InGeorgian key={data ? "ka" : "loading"} t={t}>{content}</InGeorgian> : content)
+  const words = (content: React.ReactNode) => (ka ? <InGeorgian key={data ? "ka" : "loading"} t={tr}>{content}</InGeorgian> : content)
 
   /** What the server has to work out for a visual, as text; "" when it's drawn from the rows (or the overview has it) */
   const keyOf = (v: Visual, people: Row[]): string => {
@@ -110,12 +117,12 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
   const run = async (what: string, action: () => Promise<void>) => {
     setBusy(what)
     setError("")
-    try { await action() } catch (cause) { setError(message(cause, "That didn't work. Please try again.")) } finally { setBusy("") }
+    try { await action() } catch (cause) { setError(message(cause, msg("That didn't work. Please try again."))) } finally { setBusy("") }
   }
   const save = async (): Promise<Report | null> => {
     const name = doc.name.trim()
     if (!name) {
-      setError("Give the report a name to save it.")
+      setError(msg("Give the report a name to save it."))
       draft.setEditing(true)
       nameInput.current?.focus()
       return null
@@ -149,14 +156,14 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
     const found = new Map(await Promise.all([...new Set(keys)].map(async key => [key, await ask(key)] as const)))
     await statisticsApi.reportDownloaded(orgId, set, level, format, doc.pages.map(p => p.name), draft.visuals.length)
     if (format === "pdf") { setPrinting(true); return }
-    await downloadReport({ name: doc.name.trim() || "PEA statistics report", period: periodName, form: formName, people: levelName || board.person?.name || "Everyone", downloadedBy: session?.name ?? "" },
+    await downloadReport({ name: doc.name.trim() || tr("PEA statistics report"), period: periodName, form: formName, people: levelName || board.person?.name || "Everyone", downloadedBy: session?.name ?? "" },
       { ...definition, pages: doc.pages.map(p => ({ ...p, visuals: p.visuals.map(shape) })) }, rows, variables, measures,
       p => ({ choices: choices[p.id] ?? [], carried: carried[p.id] ?? [] }),
-      (v, people) => { const key = keyOf(v, people); return v.type === "section" && !key ? { dashboard: board } : found.get(key) }, nameOf, t)
+      (v, people) => { const key = keyOf(v, people); return v.type === "section" && !key ? { dashboard: board } : found.get(key) }, nameOf, tr)
   }
 
   const addPage = () => {
-    const made = { ...template("blank").pages[0], name: `Page ${doc.pages.length + 1}` }
+    const made = { ...template("blank").pages[0], name: t("Page {n}", { n: doc.pages.length + 1 }) }
     draft.change({ pages: [...doc.pages, made] })
     draft.setPageId(made.id)
     setSelectedId("")
@@ -193,87 +200,87 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
     return key ? <Asks key={key} ask={() => void ask(key)}>{view}</Asks> : view
   }
 
-  const state = !mine ? `By ${report!.owner_name}. You see only the people you may see.` : !report ? (draft.visuals.length ? "Not saved yet" : "") : dirty ? "Unsaved changes"
-    : !report.published_at ? "Saved. Only you see it." : report.changed_since ? "Saved. Others see the version you published before." : "Published"
+  const state = !mine ? t("By {name}. You see only the people you may see.", { name: report!.owner_name }) : !report ? (draft.visuals.length ? t("Not saved yet") : "") : dirty ? t("Unsaved changes")
+    : !report.published_at ? t("Saved. Only you see it.") : report.changed_since ? t("Saved. Others see the version you published before.") : t("Published")
   const extras = [...pageCarried.length ? pageCarried : [], ...pageChoices]
   const blank = draft.visuals.length === 0 && doc.pages.length === 1
   return (
     <div className="report-page">
       <div className="report-toolbar">
         {editing && mine ? (
-          <div className="form-field report-name"><label htmlFor="report-title">Report name</label><input ref={nameInput} id="report-title" className="form-control" maxLength={120} placeholder="Needed only to save it" value={doc.name} onChange={event => draft.change({ name: event.target.value }, "name")} /></div>
-        ) : <h2 className="report-heading">{doc.name || "Report"}</h2>}
+          <div className="form-field report-name"><label htmlFor="report-title">{t("Report name")}</label><input ref={nameInput} id="report-title" className="form-control" maxLength={120} placeholder={t("Needed only to save it")} value={doc.name} onChange={event => draft.change({ name: event.target.value }, "name")} /></div>
+        ) : <h2 className="report-heading">{doc.name || t("Report")}</h2>}
         <div className="page-actions">
           {editing && <>
-            <Button variant="outline" size="icon" aria-label="Undo" title="Undo" disabled={!draft.canUndo} onClick={draft.undo}><Undo2 /></Button>
-            <Button variant="outline" size="icon" aria-label="Redo" title="Redo" disabled={!draft.canRedo} onClick={draft.redo}><Redo2 /></Button>
-            {!blank && <Button variant="outline" className="dashboard-button" aria-pressed={!panes} onClick={() => setPanes(!panes)}><PanelRight />{panes ? "Hide panels" : "Show panels"}</Button>}
+            <Button variant="outline" size="icon" aria-label={t("Undo")} title={t("Undo")} disabled={!draft.canUndo} onClick={draft.undo}><Undo2 /></Button>
+            <Button variant="outline" size="icon" aria-label={t("Redo")} title={t("Redo")} disabled={!draft.canRedo} onClick={draft.redo}><Redo2 /></Button>
+            {!blank && <Button variant="outline" className="dashboard-button" aria-pressed={!panes} onClick={() => setPanes(!panes)}><PanelRight />{panes ? t("Hide panels") : t("Show panels")}</Button>}
           </>}
-          {mine && !blank && <Button variant="outline" className="dashboard-button" onClick={() => { draft.setEditing(!editing); setSelectedId("") }}>{editing ? "Look at it" : <><Pencil />Edit</>}</Button>}
-          {mine && <Button className="dashboard-button" disabled={!dirty || busy !== ""} onClick={() => void run("save", async () => { await save() })}><Save />{busy === "save" ? "Saving…" : "Save"}</Button>}
-          {mine && !blank && (!report?.published_at || report.changed_since || dirty) && <Button variant="outline" className="dashboard-button" disabled={busy !== ""} onClick={() => void run("publish", publish)}>{report?.published_at ? "Publish changes" : "Publish"}</Button>}
-          {mine && report?.published_at && <Button variant="outline" className="dashboard-button" disabled={busy !== ""} onClick={() => void run("unpublish", unpublish)}>Take back</Button>}
-          {!mine && <Button variant="outline" className="dashboard-button" onClick={draft.copy}>Make my own copy</Button>}
+          {mine && !blank && <Button variant="outline" className="dashboard-button" onClick={() => { draft.setEditing(!editing); setSelectedId("") }}>{editing ? t("Look at it") : <><Pencil />{t("Edit")}</>}</Button>}
+          {mine && <Button className="dashboard-button" disabled={!dirty || busy !== ""} onClick={() => void run("save", async () => { await save() })}><Save />{busy === "save" ? t("Saving…") : t("Save")}</Button>}
+          {mine && !blank && (!report?.published_at || report.changed_since || dirty) && <Button variant="outline" className="dashboard-button" disabled={busy !== ""} onClick={() => void run("publish", publish)}>{report?.published_at ? t("Publish changes") : t("Publish")}</Button>}
+          {mine && report?.published_at && <Button variant="outline" className="dashboard-button" disabled={busy !== ""} onClick={() => void run("unpublish", unpublish)}>{t("Take back")}</Button>}
+          {!mine && <Button variant="outline" className="dashboard-button" onClick={draft.copy}>{t("Make my own copy")}</Button>}
           <Button variant="outline" className="dashboard-button" disabled={!data || busy !== "" || draft.visuals.length === 0} onClick={() => void run("excel", () => download("excel"))}><Download />Excel</Button>
           <Button variant="outline" className="dashboard-button" disabled={!data || busy !== "" || draft.visuals.length === 0} onClick={() => void run("pdf", () => download("pdf"))}><FileText />PDF</Button>
-          {report?.mine && <Button variant="outline" size="icon" className="stats-delete" aria-label="Delete this report" title="Delete this report" onClick={() => setAsking("report")}><Trash2 /></Button>}
+          {report?.mine && <Button variant="outline" size="icon" className="stats-delete" aria-label={t("Delete this report")} title={t("Delete this report")} onClick={() => setAsking("report")}><Trash2 /></Button>}
         </div>
       </div>
       <p role="status" className="report-state">{state}</p>
-      {(error || dataError) && <p className="form-error-summary" role="alert">{error || dataError}</p>}
+      {(error || dataError) && <p className="form-error-summary" role="alert">{t(error || dataError)}</p>}
 
       {blank && editing ? (
         <section className="dashboard-card report-start" aria-labelledby="report-start-heading">
-          <h2 id="report-start-heading" className="stats-card-title">Your report is empty</h2>
-          <p className="stats-muted">Click “Add to report” on anything in Overview, Analyse or Compare periods, or start with:</p>
+          <h2 id="report-start-heading" className="stats-card-title">{t("Your report is empty")}</h2>
+          <p className="stats-muted">{t("Click “Add to report” on anything in Overview, Analyse or Compare periods, or start with:")}</p>
           <div className="stats-report-actions">
-            <Button className="dashboard-button" disabled={sections.length === 0} onClick={() => draft.add(sections.map(sectionVisual))}>The whole overview</Button>
-            <Button variant="outline" className="dashboard-button" onClick={() => { const made = template("levels"); draft.change({ pages: made.pages }); draft.setPageId(made.pages[0].id) }}>Ready-made pages</Button>
-            <Button variant="outline" className="dashboard-button" disabled={!data} onClick={() => { const made = newVisual("text", variables, []); draft.add([{ ...made, text: "" }]); setSelectedId(made.id) }}>A blank page</Button>
+            <Button className="dashboard-button" disabled={sections.length === 0} onClick={() => draft.add(sections.map(sectionVisual))}>{t("The whole overview")}</Button>
+            <Button variant="outline" className="dashboard-button" onClick={() => { const made = template("levels", g); draft.change({ pages: made.pages }); draft.setPageId(made.pages[0].id) }}>{t("Ready-made pages")}</Button>
+            <Button variant="outline" className="dashboard-button" disabled={!data} onClick={() => { const made = newVisual("text", variables, []); draft.add([{ ...made, text: "" }]); setSelectedId(made.id) }}>{t("A blank page")}</Button>
           </div>
         </section>
       ) : <>
         <div className="report-tabs-row">
-          <div className="stats-tabs" role="tablist" aria-label="Pages">
-            {doc.pages.map(p => <button key={p.id} type="button" role="tab" aria-selected={p.id === page.id} className="stats-tab" onClick={() => { draft.setPageId(p.id); setSelectedId("") }}>{p.name || "Page"}</button>)}
+          <div className="stats-tabs" role="tablist" aria-label={t("Pages")}>
+            {doc.pages.map(p => <button key={p.id} type="button" role="tab" aria-selected={p.id === page.id} className="stats-tab" onClick={() => { draft.setPageId(p.id); setSelectedId("") }}>{p.name || t("Page")}</button>)}
           </div>
-          {editing && doc.pages.length < 12 && <Button variant="outline" className="dashboard-button" onClick={addPage}><Plus />Add page</Button>}
+          {editing && doc.pages.length < 12 && <Button variant="outline" className="dashboard-button" onClick={addPage}><Plus />{t("Add page")}</Button>}
           {doc.bookmarks.length > 0 && (
-            <select className="form-control report-bookmarks" aria-label="Bookmarks" value="" onChange={event => {
+            <select className="form-control report-bookmarks" aria-label={t("Bookmarks")} value="" onChange={event => {
               const b = doc.bookmarks.find(x => x.id === event.target.value)
               if (!b || !doc.pages.some(p => p.id === b.page)) return
               draft.setPageId(b.page)
               setChoices(current => ({ ...current, [b.page]: b.choices }))
               setCarried(current => ({ ...current, [b.page]: b.carried }))
-            }}><option value="">Open a bookmark…</option>{doc.bookmarks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+            }}><option value="">{t("Open a bookmark…")}</option>{doc.bookmarks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
           )}
         </div>
 
         {extras.length > 0 && (
-          <div className="report-chosen" role="group" aria-label="Chosen on this page">
-            {pageCarried.map((f, i) => <span key={`c${i}`} className="report-chip">{filterText(f, variables)}<button type="button" aria-label={`Clear ${filterText(f, variables)}`} onClick={() => setCarried(current => ({ ...current, [page.id]: pageCarried.filter((_, j) => j !== i) }))}><X aria-hidden="true" /></button></span>)}
+          <div className="report-chosen" role="group" aria-label={t("Chosen on this page")}>
+            {pageCarried.map((f, i) => <span key={`c${i}`} className="report-chip">{g(filterText(f, variables))}<button type="button" aria-label={t("Clear {filter}", { filter: g(filterText(f, variables)) })} onClick={() => setCarried(current => ({ ...current, [page.id]: pageCarried.filter((_, j) => j !== i) }))}><X aria-hidden="true" /></button></span>)}
             {pageChoices.map(c => {
               const v = page.visuals.find(x => x.id === c.visual)
               return (
-                <span key={c.visual} className="report-chip">{filterText(c, variables)}
-                  <button type="button" aria-label={`Clear ${filterText(c, variables)}`} onClick={() => clear(c.visual)}><X aria-hidden="true" /></button>
-                  {v && v.type !== "slicer" && NEXT[c.field] && shape(v).x === c.field && <button type="button" className="text-action" onClick={() => goDown(c)}>Show by {NEXT[c.field]}</button>}
-                  {doc.pages.filter(p => p.drill === c.field && p.id !== page.id).map(p => <button key={p.id} type="button" className="text-action" onClick={() => drillTo(p, c)}>Open {p.name}</button>)}
+                <span key={c.visual} className="report-chip">{g(filterText(c, variables))}
+                  <button type="button" aria-label={t("Clear {filter}", { filter: g(filterText(c, variables)) })} onClick={() => clear(c.visual)}><X aria-hidden="true" /></button>
+                  {v && v.type !== "slicer" && NEXT[c.field] && shape(v).x === c.field && <button type="button" className="text-action" onClick={() => goDown(c)}>{t(SHOW_BY[c.field] ?? "")}</button>}
+                  {doc.pages.filter(p => p.drill === c.field && p.id !== page.id).map(p => <button key={p.id} type="button" className="text-action" onClick={() => drillTo(p, c)}>{t("Open {name}", { name: p.name })}</button>)}
                 </span>
               )
             })}
-            <button type="button" className="text-action" onClick={() => { clear(); setCarried(current => ({ ...current, [page.id]: [] })) }}>Clear all</button>
-            {editing && bookmarking === null && doc.bookmarks.length < 20 && <button type="button" className="text-action" onClick={() => setBookmarking("")}>Save as a bookmark</button>}
+            <button type="button" className="text-action" onClick={() => { clear(); setCarried(current => ({ ...current, [page.id]: [] })) }}>{t("Clear all")}</button>
+            {editing && bookmarking === null && doc.bookmarks.length < 20 && <button type="button" className="text-action" onClick={() => setBookmarking("")}>{t("Save as a bookmark")}</button>}
             {bookmarking !== null && (
               <span className="report-range">
-                <input className="form-control" aria-label="Bookmark name" autoFocus maxLength={60} value={bookmarking} onChange={event => setBookmarking(event.target.value)} />
-                <Button variant="outline" className="dashboard-button" disabled={!bookmarking.trim()} onClick={() => { draft.change({ bookmarks: [...doc.bookmarks, { id: newId(), name: bookmarking.trim(), page: page.id, choices: pageChoices, carried: pageCarried }] }); setBookmarking(null) }}>Add bookmark</Button>
+                <input className="form-control" aria-label={t("Bookmark name")} autoFocus maxLength={60} value={bookmarking} onChange={event => setBookmarking(event.target.value)} />
+                <Button variant="outline" className="dashboard-button" disabled={!bookmarking.trim()} onClick={() => { draft.change({ bookmarks: [...doc.bookmarks, { id: newId(), name: bookmarking.trim(), page: page.id, choices: pageChoices, carried: pageCarried }] }); setBookmarking(null) }}>{t("Add bookmark")}</Button>
               </span>
             )}
           </div>
         )}
 
-        {!data && !dataError && <p role="status">Working out the figures…</p>}
+        {!data && !dataError && <p role="status">{t("Working out the figures…")}</p>}
         {data && (
           <div className={editing && panes ? "report-workspace editing" : "report-workspace"}>
             <Canvas page={page} editing={editing} selectedId={selectedId} onSelect={id => { setSelectedId(id); if (id) setPanes(true) }} titleOf={nameOf}
@@ -281,7 +288,7 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
               onUp={id => { setDown(current => Object.fromEntries(Object.entries(current).filter(([key]) => key !== id))); clear(id) }}
               bodies={Object.fromEntries(page.visuals.map(v => [v.id, draw(page, v, (field, value) => pick(v, field, value))]))} />
             {editing && panes && (
-              <aside className="report-panes" aria-label="Editing">
+              <aside className="report-panes" aria-label={t("Editing")}>
                 <VisualsPane full={draft.full} onAdd={type => {
                   const made = newVisual(type, variables, page.visuals)
                   draft.changePage({ visuals: [...page.visuals, made] })
@@ -290,23 +297,23 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
                 <FieldsPane visual={selected} page={page} data={{ rows, variables, measures }} onChange={updateVisual} onPlace={visuals => draft.changePage({ visuals })}
                   onRemove={() => { if (selected) removeVisual(selected) }} />
                 <section className="report-pane" aria-labelledby="filters-heading">
-                  <h2 id="filters-heading" className="stats-card-title">Filters</h2>
-                  <FilterList name="This page" filters={page.filters} data={{ rows, variables, measures }} onChange={filters => draft.changePage({ filters }, `page filters ${page.id}`)} />
-                  <FilterList name="The whole report" filters={doc.filters} data={{ rows, variables, measures }} onChange={filters => draft.change({ filters }, "report filters")} />
+                  <h2 id="filters-heading" className="stats-card-title">{t("Filters")}</h2>
+                  <FilterList name={t("This page")} filters={page.filters} data={{ rows, variables, measures }} onChange={filters => draft.changePage({ filters }, `page filters ${page.id}`)} />
+                  <FilterList name={t("The whole report")} filters={doc.filters} data={{ rows, variables, measures }} onChange={filters => draft.change({ filters }, "report filters")} />
                 </section>
                 <LookPane colour={doc.colour} language={doc.language} onColour={colour => draft.change({ colour })} onLanguage={language => draft.change({ language })} />
                 <MeasuresPane measures={doc.measures} data={{ rows, variables, measures }} onChange={next => draft.change({ measures: next })} />
                 <section className="report-pane" aria-labelledby="page-heading">
-                  <h2 id="page-heading" className="stats-card-title">Page</h2>
-                  <div className="form-field"><label htmlFor="page-name">Page name</label><input id="page-name" className="form-control" maxLength={60} value={page.name} onChange={event => draft.changePage({ name: event.target.value }, `page ${page.id}`)} /></div>
-                  <div className="form-field"><label htmlFor="page-drill">Open it from a chosen</label>
-                    <select id="page-drill" className="form-control" value={page.drill ?? ""} onChange={event => draft.changePage({ drill: (event.target.value || null) as Drill | null })}><option value="">Nothing</option><option value="faculty">Faculty</option><option value="department">Department</option><option value="person">Person</option></select></div>
+                  <h2 id="page-heading" className="stats-card-title">{t("Page")}</h2>
+                  <div className="form-field"><label htmlFor="page-name">{t("Page name")}</label><input id="page-name" className="form-control" maxLength={60} value={page.name} onChange={event => draft.changePage({ name: event.target.value }, `page ${page.id}`)} /></div>
+                  <div className="form-field"><label htmlFor="page-drill">{t("Open it from a chosen")}</label>
+                    <select id="page-drill" className="form-control" value={page.drill ?? ""} onChange={event => draft.changePage({ drill: (event.target.value || null) as Drill | null })}><option value="">{t("Nothing")}</option><option value="faculty">{t("Faculty")}</option><option value="department">{t("Department")}</option><option value="person">{t("Person")}</option></select></div>
                   <div className="stats-report-actions">
-                    <Button variant="outline" className="dashboard-button" disabled={doc.pages[0].id === page.id} onClick={() => movePage(-1)}>Move left</Button>
-                    <Button variant="outline" className="dashboard-button" disabled={doc.pages.at(-1)?.id === page.id} onClick={() => movePage(1)}>Move right</Button>
-                    <Button variant="outline" className="dashboard-button stats-delete" disabled={doc.pages.length === 1} onClick={() => setAsking("page")}>Remove page</Button>
+                    <Button variant="outline" className="dashboard-button" disabled={doc.pages[0].id === page.id} onClick={() => movePage(-1)}>{t("Move left")}</Button>
+                    <Button variant="outline" className="dashboard-button" disabled={doc.pages.at(-1)?.id === page.id} onClick={() => movePage(1)}>{t("Move right")}</Button>
+                    <Button variant="outline" className="dashboard-button stats-delete" disabled={doc.pages.length === 1} onClick={() => setAsking("page")}>{t("Remove page")}</Button>
                   </div>
-                  {doc.bookmarks.length > 0 && <><p className="stats-checks-group">Bookmarks</p><ul className="report-measures">{doc.bookmarks.map(b => <li key={b.id}>{b.name}<button type="button" className="text-action" aria-label={`Remove the bookmark ${b.name}`} onClick={() => draft.change({ bookmarks: doc.bookmarks.filter(x => x.id !== b.id) })}>Remove</button></li>)}</ul></>}
+                  {doc.bookmarks.length > 0 && <><p className="stats-checks-group">{t("Bookmarks")}</p><ul className="report-measures">{doc.bookmarks.map(b => <li key={b.id}>{b.name}<button type="button" className="text-action" aria-label={t("Remove the bookmark {name}", { name: b.name })} onClick={() => draft.change({ bookmarks: doc.bookmarks.filter(x => x.id !== b.id) })}>{t("Remove")}</button></li>)}</ul></>}
                 </section>
               </aside>
             )}
@@ -314,9 +321,9 @@ export function ReportTab({ orgId, set, level, levelName, personId, board, secti
         )}
       </>}
 
-      <ConfirmDialog open={asking === "page"} title={`Remove “${page.name}”?`} confirmLabel="Remove page" danger description="Its blocks go too. You can undo this." onCancel={() => setAsking("")} onConfirm={removePage} />
-      <ConfirmDialog open={asking === "report"} title={`Delete “${report?.name ?? ""}”?`} confirmLabel="Delete report" danger
-        description={report?.published_at ? "It's gone for everyone, not just you. The evaluations aren't touched." : "The evaluations aren't touched."}
+      <ConfirmDialog open={asking === "page"} title={t("Remove “{name}”?", { name: page.name })} confirmLabel={t("Remove page")} danger description={t("Its blocks go too. You can undo this.")} onCancel={() => setAsking("")} onConfirm={removePage} />
+      <ConfirmDialog open={asking === "report"} title={t("Delete “{name}”?", { name: report?.name ?? "" })} confirmLabel={t("Delete report")} danger
+        description={report?.published_at ? t("It's gone for everyone, not just you. The evaluations aren't touched.") : t("The evaluations aren't touched.")}
         onCancel={() => setAsking("")} onConfirm={() => void run("delete", remove)} />
       {printing && data && createPortal(
         <div className="stats-report" aria-hidden="true">

@@ -1,3 +1,4 @@
+import { msg } from "./i18n"
 import { useSyncExternalStore } from "react"
 
 /*
@@ -121,11 +122,11 @@ export function peopleOrganizations(session: Session) {
   return session.organizations.filter(org => session.isRoot || org.roles.includes("admin") || org.roles.includes("coordinator"))
 }
 
-const roleLabels: Record<Role, string> = { admin: "Admin", coordinator: "Coordinator", member: "Researcher" }
+const roleLabels: Record<Role, string> = { admin: msg("Admin"), coordinator: msg("Coordinator"), member: msg("Researcher") }
 
 /** The person's highest role, for display, e.g. "Admin" */
 export function roleLabel(session: Session) {
-  if (session.isRoot) return "Root"
+  if (session.isRoot) return msg("Root")
   const roles = new Set(session.organizations.flatMap(org => org.roles))
   const top = (["admin", "coordinator", "member"] as const).find(role => roles.has(role))
   return top ? roleLabels[top] : "Researcher"

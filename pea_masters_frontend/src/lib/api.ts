@@ -1,6 +1,6 @@
 import { refreshSession } from "./auth"
 
-/** An error the backend explained; `message` is written for people and can be shown as is. */
+/** An error the backend explained; `message` is written for people, in English: show it with t(), which knows its Georgian (lib/i18n/ka-server.ts). */
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
@@ -19,7 +19,7 @@ function toError(status: number, detail: Detail): ApiError {
   }
   if (Array.isArray(detail)) {
     // FastAPI's field validation errors
-    const reasons = detail.map(item => (typeof item.msg === "string" ? item.msg : "")).filter(Boolean)
+    const reasons = detail.map(item => (typeof item.msg === "string" ? item.msg.replace(/^Value error, /, "") : "")).filter(Boolean)
     return new ApiError(status, "invalid", `Please check the form: ${reasons.join("; ") || "some fields are invalid"}.`)
   }
   if (status === 401) return new ApiError(status, "signed_out", "Your session has ended. Please sign in again.")

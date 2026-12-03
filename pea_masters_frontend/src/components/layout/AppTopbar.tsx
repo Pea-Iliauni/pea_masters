@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { useNavigate } from "react-router"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { DashboardIcon as Icon } from "@/components/ui/app-sidebar"
+import { useT } from "@/lib/i18n"
 import { useLanguage, type Language } from "@/lib/language-context"
 import { useIdentity } from "@/lib/profile"
 import { NotificationsMenu } from "./NotificationsMenu"
@@ -11,6 +12,7 @@ const languages: Language[] = ["KA", "EN"]
 
 /** Top bar shared by every workspace page. `children` is the page title or breadcrumb. */
 export function AppTopbar({ children }: { children: ReactNode }) {
+  const t = useT()
   const { language, setLanguage } = useLanguage()
   const { faculty, organization } = useIdentity()
   const place = faculty || organization
@@ -19,7 +21,7 @@ export function AppTopbar({ children }: { children: ReactNode }) {
       <div className="topbar-title"><SidebarTrigger />{children}</div>
       <div className="topbar-actions">
         {place && <span className="faculty-pill"><Icon name="imgIconBuilding" />{place}</span>}
-        <div className="language-switch" aria-label="Language">
+        <div className="language-switch" role="group" aria-label={t("Language")}>
           {languages.map(lang => <button key={lang} aria-pressed={language === lang} onClick={() => setLanguage(lang)}>{lang}</button>)}
         </div>
         <NotificationsMenu />
@@ -30,9 +32,10 @@ export function AppTopbar({ children }: { children: ReactNode }) {
 
 /** "My profile / General information" style breadcrumb for the top bar. */
 export function Breadcrumb({ items }: { items: { label: string; to?: string }[] }) {
+  const t = useT()
   const navigate = useNavigate()
   return (
-    <nav aria-label="Breadcrumb">
+    <nav aria-label={t("Breadcrumb")}>
       <ol className="breadcrumb">
         {items.map((item, index) => {
           const last = index === items.length - 1

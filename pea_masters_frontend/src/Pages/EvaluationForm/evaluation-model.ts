@@ -1,4 +1,7 @@
-import type { EntryStatus, EvaluationEntry, FormStructure, SubmittedEntry } from '@/lib/evaluations'
+import { shortDate } from '@/lib/i18n/dates'
+import { localName } from '@/lib/people'
+import type { Language } from '@/lib/language-context'
+import type { EntryStatus, EvaluationEntry, FormStructure, Localized, SubmittedEntry } from '@/lib/evaluations'
 
 /*
  * The evaluation page works on the form the coordinator sent (a copy of it, kept with the evaluation on the server)
@@ -12,7 +15,10 @@ export type RecordDef = {
   id: string
   /** Item number, e.g. "2.1" */
   code?: string
+  /** In the language being read */
   name: string
+  english: string
+  /** The Georgian name, shown under an English one */
   georgian: string
   /** Points per entry */
   points: number
@@ -44,12 +50,14 @@ export type Form = { parts: Part[]; totalMinimum?: number; items: Map<string, Re
 
 const optional = <T,>(value: T | null) => value ?? undefined
 
-export function toForm(structure: FormStructure): Form {
+/** The form in one language; an untranslated name stays in the other */
+export function toForm(structure: FormStructure, language: Language = 'EN'): Form {
+  const names = (name: Localized) => ({ name: localName(name, language), english: name.en, georgian: language === 'KA' ? '' : name.ka })
   const parts = structure.parts.map(part => ({
-    id: part.id, numeral: part.numeral, name: part.name.en, georgian: part.name.ka, rule: part.rule,
+    id: part.id, numeral: part.numeral, ...names(part.name), rule: part.rule,
     min: optional(part.min), cap: optional(part.cap),
     items: part.items.map(item => ({
-      id: item.id, code: item.code || undefined, name: item.name.en, georgian: item.name.ka, points: item.points,
+      id: item.id, code: item.code || undefined, ...names(item.name), points: item.points,
       icon: item.icon, maxEntries: optional(item.max_entries), maxPoints: optional(item.max_points),
       variablePoints: optional(item.variable_points), hint: item.hint || undefined,
     })),
@@ -109,7 +117,7 @@ export function changesSince(submitted: SubmittedEntry[], current: EvaluationEnt
 }
 
 /** "1 Sep 2026" from an ISO date */
-export const dayLabel = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+export const dayLabel = (iso: string, language: Language = 'EN') => shortDate(new Date(`${iso}T12:00:00`), language)
 
 /** Today's date in Tbilisi, where deadlines are set (YYYY-MM-DD) */
 export const tbilisiToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tbilisi' }).format(new Date())

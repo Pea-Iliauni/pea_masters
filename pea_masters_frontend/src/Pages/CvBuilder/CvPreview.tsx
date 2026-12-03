@@ -1,4 +1,6 @@
 import { Fragment, type ReactNode } from "react"
+import { useLanguage } from "@/lib/language-context"
+import { useT } from "@/lib/i18n"
 import { Globe, Mail, Phone } from "lucide-react"
 import type { CitationPart } from "./citations"
 import type { CvSection } from "./cv-content"
@@ -71,6 +73,8 @@ function Section({ section, cv }: { section: CvSection; cv: CvData }) {
 
 /** The CV document itself. The same markup is used on screen and when printing to PDF. */
 export function CvPreview({ cv, sections, person, asVisitor }: Props) {
+  const t = useT()
+  const { language } = useLanguage()
   const profiles = validProfiles(cv.profiles)
   const showEmail = !asVisitor || cv.publicFields.email
   const showPhone = (!asVisitor || cv.publicFields.phone) && cv.personal.phone.trim()
@@ -78,7 +82,7 @@ export function CvPreview({ cv, sections, person, asVisitor }: Props) {
   const identifiers = profiles.filter(profile => profile.key !== "website")
 
   return (
-    <article className={`cv-paper template-${cv.template}`} aria-label="CV preview">
+    <article className={`cv-paper template-${cv.template}`} lang="en" aria-label={t("CV preview")}>
       <header className="cv-header">
         <h1 className="cv-name">{person.fullName}</h1>
         <p className="cv-headline">{cv.personal.headline || person.position}</p>
@@ -103,7 +107,7 @@ export function CvPreview({ cv, sections, person, asVisitor }: Props) {
         )}
       </header>
       {sections.length === 0
-        ? <p className="cv-empty">{asVisitor ? "There's nothing in this CV yet." : <>Turn on a few sections in “Sections &amp; layout” to fill your CV.</>}</p>
+        ? <p className="cv-empty" lang={language.toLowerCase()}>{asVisitor ? t("There's nothing in this CV yet.") : t("Turn on a few sections in “Sections & layout” to fill your CV.")}</p>
         : sections.map(section => <Section key={section.id} section={section} cv={cv} />)}
     </article>
   )

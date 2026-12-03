@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
+import { msg, useT } from "@/lib/i18n";
 import { googleSignInUrl, useAuth } from "@/lib/auth";
 
 const GoogleIcon = () => (
@@ -14,23 +15,24 @@ const GoogleIcon = () => (
 // Codes the backend puts in /login?error=… when it refuses a sign-in
 const errorMessages: Record<string, { title: string; text: string }> = {
   not_organization_account: {
-    title: "Not an organization account",
-    text: "Sign in with your university Google account, for example name.surname@iliauni.edu.ge. Personal Gmail accounts can't be used.",
+    title: msg("Not an organization account"),
+    text: msg("Sign in with your university Google account, for example name.surname@iliauni.edu.ge. Personal Gmail accounts can't be used."),
   },
   not_registered: {
-    title: "Account not registered",
-    text: "Your email isn't registered in PEA yet. Ask your organization's PEA administrator to add you.",
+    title: msg("Account not registered"),
+    text: msg("Your email isn't registered in PEA yet. Ask your organization's PEA administrator to add you."),
   },
-  account_disabled: { title: "Account deactivated", text: "This account has been deactivated. Contact your organization's PEA administrator." },
-  organization_inactive: { title: "Organization unavailable", text: "Your organization's access to PEA is currently turned off." },
-  email_not_verified: { title: "Email not verified", text: "Google hasn't verified this email address, so it can't be used to sign in." },
-  cancelled: { title: "Sign-in cancelled", text: "You closed Google's sign-in. Try again when you're ready." },
-  google_failed: { title: "Google sign-in didn't finish", text: "Something went wrong while talking to Google. Please try again." },
+  account_disabled: { title: msg("Account deactivated"), text: msg("This account has been deactivated. Contact your organization's PEA administrator.") },
+  organization_inactive: { title: msg("Organization unavailable"), text: msg("Your organization's access to PEA is currently turned off.") },
+  email_not_verified: { title: msg("Email not verified"), text: msg("Google hasn't verified this email address, so it can't be used to sign in.") },
+  cancelled: { title: msg("Sign-in cancelled"), text: msg("You closed Google's sign-in. Try again when you're ready.") },
+  google_failed: { title: msg("Google sign-in didn't finish"), text: msg("Something went wrong while talking to Google. Please try again.") },
 };
-const unknownError = { title: "Cannot sign in", text: "Something went wrong. Please try again." };
-const offlineError = { title: "Server unavailable", text: "PEA's server can't be reached right now. Please try again in a moment." };
+const unknownError = { title: msg("Cannot sign in"), text: msg("Something went wrong. Please try again.") };
+const offlineError = { title: msg("Server unavailable"), text: msg("PEA's server can't be reached right now. Please try again in a moment.") };
 
 export function LoginForm() {
+  const t = useT();
   const [params] = useSearchParams();
   const { status } = useAuth();
   const [pending, setPending] = useState(false);
@@ -46,19 +48,19 @@ export function LoginForm() {
 
   return (
     <div className="card">
-      <h2 id="form-heading">Sign in</h2>
-      <p className="lead">Use your university Google account, for example name.surname@iliauni.edu.ge.</p>
+      <h2 id="form-heading">{t("Sign in")}</h2>
+      <p className="lead">{t("Use your university Google account, for example name.surname@iliauni.edu.ge.")}</p>
 
-      {error && <div className="banner" role="alert"><div><strong>{error.title}</strong><p>{error.text}</p></div></div>}
+      {error && <div className="banner" role="alert"><div><strong>{t(error.title)}</strong><p>{t(error.text)}</p></div></div>}
 
       <button className="submit google-submit" id="submit" type="button" onClick={continueWithGoogle} disabled={pending} aria-busy={pending}>
         <GoogleIcon />
-        {pending ? "Redirecting to Google…" : "Continue with Google"}
+        {pending ? t("Redirecting to Google…") : t("Continue with Google")}
       </button>
 
       <div className="note">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
-        <span>Only members of a registered organization can sign in. Your administrator adds new accounts.</span>
+        <span>{t("Only members of a registered organization can sign in. Your administrator adds new accounts.")}</span>
       </div>
     </div>
   );

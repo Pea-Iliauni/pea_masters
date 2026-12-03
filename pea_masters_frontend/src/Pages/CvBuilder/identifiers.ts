@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n"
 import type { ProfileLinks } from "./cv-model"
 
 /**
@@ -14,6 +15,8 @@ export type ProfileDef = {
   badge: string
   placeholder: string
   hint: string
+  /** The {site} in hint and in the error */
+  site: string
   /** Cleans pasted values, e.g. strips "https://orcid.org/" */
   normalise: (value: string) => string
   /** Error message, or null when valid */
@@ -52,11 +55,12 @@ export function isHttpUrl(value: string) {
 
 const urlProfile = (key: ProfileKey, label: string, badge: string, hosts: string[] | null, placeholder: string): ProfileDef => ({
   key, label, badge, placeholder,
-  hint: hosts ? `Paste your profile link from ${hosts[0]}.` : "Any web address starting with https://",
+  site: hosts?.[0] ?? "",
+  hint: hosts ? msg("Paste your profile link from {site}.") : msg("Any web address starting with https://"),
   normalise: value => value.trim(),
   validate: value => {
-    if (hosts) return isUrlOn(value, hosts) ? null : `Enter a link to your profile on ${hosts[0]}.`
-    return isHttpUrl(value) ? null : "Enter a full web address starting with https://"
+    if (hosts) return isUrlOn(value, hosts) ? null : msg("Enter a link to your profile on {site}.")
+    return isHttpUrl(value) ? null : msg("Enter a full web address starting with https://")
   },
   toUrl: value => value,
 })
@@ -67,6 +71,7 @@ export const PROFILE_DEFS: ProfileDef[] = [
     label: "ORCID iD",
     badge: "ORCID",
     placeholder: "0000-0002-1825-0097",
+    site: "",
     hint: "16 characters in four groups. You can paste the full orcid.org link.",
     normalise: value => {
       const match = value.trim().toUpperCase().match(/(\d{4})-?(\d{4})-?(\d{4})-?(\d{3}[\dX])/)
@@ -83,9 +88,10 @@ export const PROFILE_DEFS: ProfileDef[] = [
     label: "Scopus Author ID",
     badge: "Scopus",
     placeholder: "57190000000",
-    hint: "The number in your Scopus author profile link (authorId=…).",
+    site: "",
+    hint: msg("The number in your Scopus author profile link (authorId=…)."),
     normalise: value => value.trim().match(/authorId=(\d+)/i)?.[1] ?? value.trim(),
-    validate: value => /^\d{8,12}$/.test(value) ? null : "A Scopus Author ID is a number of 8-12 digits.",
+    validate: value => /^\d{8,12}$/.test(value) ? null : msg("A Scopus Author ID is a number of 8-12 digits."),
     toUrl: value => `https://www.scopus.com/authid/detail.uri?authorId=${value}`,
   },
   {
@@ -93,15 +99,16 @@ export const PROFILE_DEFS: ProfileDef[] = [
     label: "Web of Science ResearcherID",
     badge: "Web of Science",
     placeholder: "ABC-1234-2020",
-    hint: "Letters, four digits and a year, e.g. ABC-1234-2020.",
+    site: "",
+    hint: msg("Letters, four digits and a year, e.g. ABC-1234-2020."),
     normalise: value => value.trim().toUpperCase(),
-    validate: value => /^[A-Z]{1,3}-\d{4}-(19|20)\d{2}$/.test(value) ? null : "A ResearcherID looks like ABC-1234-2020.",
+    validate: value => /^[A-Z]{1,3}-\d{4}-(19|20)\d{2}$/.test(value) ? null : msg("A ResearcherID looks like ABC-1234-2020."),
     toUrl: value => `https://www.webofscience.com/wos/author/record/${value}`,
   },
   urlProfile("scholar", "Google Scholar", "Google Scholar", ["scholar.google.com"], "https://scholar.google.com/citations?user=…"),
   urlProfile("researchGate", "ResearchGate", "ResearchGate", ["researchgate.net"], "https://www.researchgate.net/profile/…"),
   urlProfile("semanticScholar", "Semantic Scholar", "Semantic Scholar", ["semanticscholar.org"], "https://www.semanticscholar.org/author/…"),
-  urlProfile("website", "Lab or personal website", "Website", null, "https://"),
+  urlProfile("website", msg("Lab or personal website"), "Website", null, "https://"),
   urlProfile("github", "GitHub", "GitHub", ["github.com"], "https://github.com/…"),
 ]
 

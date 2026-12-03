@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react"
 import { api } from "./api"
+import { msg } from "./i18n"
 import { shortAuthor, type OrcidWork, type WosArticle } from "./wos"
 
 /*
@@ -37,11 +38,11 @@ export type ResearchOutput = {
 export type OutputDraft = Omit<ResearchOutput, "id" | "created_at" | "updated_at">
 
 export const OUTPUT_KINDS: Record<OutputKind, { label: string; plural: string; subtypes: string[] }> = {
-  publication: { label: "Publication", plural: "Publications", subtypes: ["Journal article", "Conference paper", "Book", "Book chapter", "Preprint", "Thesis", "Report"] },
-  dataset: { label: "Dataset", plural: "Datasets", subtypes: ["Dataset", "Database"] },
-  software: { label: "Software or code", plural: "Software and code", subtypes: ["Software", "Code", "Model"] },
+  publication: { label: msg("Publication"), plural: msg("Publications"), subtypes: [msg("Journal article"), msg("Conference paper"), msg("Book"), msg("Book chapter"), msg("Preprint"), msg("Thesis"), msg("Report")] },
+  dataset: { label: msg("Dataset"), plural: msg("Datasets"), subtypes: [msg("Dataset"), msg("Database")] },
+  software: { label: msg("Software or code"), plural: msg("Software and code"), subtypes: [msg("Software"), msg("Code"), msg("Model")] },
 }
-export const STATUSES = ["Published", "In press", "Under review", "Preprint"]
+export const STATUSES = [msg("Published"), msg("In press"), msg("Under review"), msg("Preprint")]
 
 export function emptyDraft(kind: OutputKind): OutputDraft {
   return {
@@ -173,7 +174,7 @@ function plain(text: string) {
 async function getJson(url: string, signal?: AbortSignal): Promise<unknown | null> {
   const response = await fetch(url, { signal, headers: { Accept: "application/json" } })
   if (response.status === 404) return null
-  if (!response.ok) throw new Error(`the lookup answered with an error (${response.status})`)
+  if (!response.ok) throw new Error(`The lookup answered with an error (${response.status})`)
   return response.json()
 }
 
@@ -230,9 +231,9 @@ export async function lookupDoi(input: string, signal?: AbortSignal): Promise<Ou
     }
   } catch (cause) {
     if ((cause as Error).name === "AbortError") throw cause
-    throw new Error(`Couldn't look the DOI up: ${(cause as Error).message || "check your connection and try again"}.`, { cause })
+    throw new Error(msg("The DOI couldn't be looked up. Check your connection and try again."), { cause })
   }
-  throw new DoiNotFound("Nothing was found for this DOI in Crossref or DataCite. Check it for typos.")
+  throw new DoiNotFound(msg("Nothing was found for this DOI in Crossref or DataCite. Check it for typos."))
 }
 
 /**

@@ -105,6 +105,8 @@ export type Analysis = (Univariate | Frequencies | Correlation | Comparison | Cr
 export type WosStatus = { available: boolean; people: number; searchable: number; checked: number; oldest: string | null }
 
 export type Dashboard = {
+  /** English name -> Georgian: departments, positions, form items */
+  names_ka: Record<string, string>
   period: EvaluationPeriod
   web_of_science: WosStatus
   form_name: Localized | null

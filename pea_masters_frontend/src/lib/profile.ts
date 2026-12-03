@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react"
 import { api } from "./api"
 import { initials, useSession } from "./auth"
-import { useLanguage } from "./language-context"
+import { useLanguage, type Language } from "./language-context"
 import { localName } from "./people"
 
 /*
@@ -89,11 +89,12 @@ export function useProfile() {
   return { photo: useMyProfile().profile?.photo_url ?? null }
 }
 
-/** Name, email and institutional details, in the interface language, for headers and the CV */
-export function useIdentity() {
+/** Name, email and institutional details, in the interface language (or the one given: the CV is always in English) */
+export function useIdentity(only?: Language) {
   const session = useSession()
   const { profile } = useMyProfile()
-  const { language } = useLanguage()
+  const { language: shown } = useLanguage()
+  const language = only ?? shown
   const place = profile?.affiliations[0]
   const name = (ref: Ref | null | undefined) => (ref ? localName(ref.name, language) : "")
   const fullName = profile?.display_name ?? session?.name ?? ""

@@ -3,6 +3,7 @@
  * pdf.js is large.
  */
 import type { CvText } from "./cv-import"
+import { msg } from "./i18n"
 
 const MAX_PAGES = 150
 
@@ -35,8 +36,8 @@ export async function readPdf(bytes: Uint8Array, signal: AbortSignal): Promise<C
     return { lines: lines.map(l => l.replaceAll("\u00ad", "")), links }
   } catch (cause) {
     if ((cause as Error).name === "AbortError") throw cause
-    if ((cause as Error).name === "PasswordException") throw new Error("This PDF has a password. Save a copy without one and try again.", { cause })
-    throw new Error("This PDF couldn't be read. It may be damaged: save it again and try once more.", { cause })
+    if ((cause as Error).name === "PasswordException") throw new Error(msg("This PDF has a password. Save a copy without one and try again."), { cause })
+    throw new Error(msg("This PDF couldn't be read. It may be damaged: save it again and try once more."), { cause })
   } finally {
     void task.destroy()
   }

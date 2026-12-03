@@ -1,3 +1,4 @@
+import { msg } from "./i18n"
 import { api } from "./api"
 
 /** GET /api/v1/wos/lookup: an article as Web of Science Core Collection knows it (app/wos.py) */
@@ -87,11 +88,11 @@ export const lookupCrossref = (doi: string) => api<CrossrefWork>(`/crossref/look
 export const lookupJournal = (issn: string) => api<WosJournal>(`/wos/journal?issn=${encodeURIComponent(issn)}`)
 
 const CROSSREF_TYPES: Record<string, string> = {
-  "journal-article": "Journal article", "book-chapter": "Book chapter", "book": "Book", "monograph": "Book",
-  "edited-book": "Edited book", "proceedings-article": "Conference paper", "posted-content": "Preprint",
-  "dissertation": "Thesis", "report": "Report",
+  "journal-article": msg("Journal article"), "book-chapter": msg("Book chapter"), "book": msg("Book"), "monograph": msg("Book"),
+  "edited-book": msg("Edited book"), "proceedings-article": msg("Conference paper"), "posted-content": msg("Preprint"),
+  "dissertation": msg("Thesis"), "report": msg("Report"),
 }
-export const crossrefType = (type: string | null) => (type && CROSSREF_TYPES[type]) || "Publication"
+export const crossrefType = (type: string | null) => (type && CROSSREF_TYPES[type]) || msg("Publication")
 
 export function crossrefCitation(work: CrossrefWork) {
   const names = work.authors.slice(0, 6)
