@@ -189,6 +189,7 @@ export type PartScore = {
   id: string
   numeral: string
   name: string
+  name_ka: string
   /** Entries not rejected, within the item's and the part's limits */
   score: number
   min: number | null

@@ -12,7 +12,7 @@
  *
  * Colours are mixed in Oklab, like the CSS that builds the colour scales (color-mix(in oklab, ...) in index.css),
  * so the checks here are made on the colours the browser will show.
- */
+ */import { msg } from "./i18n/msg"
 
 export type PaletteMode = "light" | "dark"
 
@@ -243,16 +243,16 @@ export function derivePalette(picked: PaletteInput): DerivedPalette {
 
   const adjustments: PaletteAdjustment[] = []
   if (accent !== input.accent) {
-    adjustments.push({ label: "Accent", from: input.accent, to: accent,
-      why: `${away < 0 ? "Darkened" : "Lightened"} so it reads as text on the page and button text on it stays readable.` })
+    adjustments.push({ label: msg("Accent"), from: input.accent, to: accent,
+      why: away < 0 ? msg("Darkened so it reads as text on the page and button text on it stays readable.") : msg("Lightened so it reads as text on the page and button text on it stays readable.") })
   }
   if (accentText !== accent) {
-    adjustments.push({ label: "Links", from: accent, to: accentText,
-      why: `Links and active menu items use a ${away < 0 ? "darker" : "lighter"} shade of the accent, so they read as text.` })
+    adjustments.push({ label: msg("Links"), from: accent, to: accentText,
+      why: away < 0 ? msg("Links and active menu items use a darker shade of the accent, so they read as text.") : msg("Links and active menu items use a lighter shade of the accent, so they read as text.") })
   }
   if (input.highlight && ring !== input.highlight) {
-    adjustments.push({ label: "Highlight", from: input.highlight, to: ring,
-      why: `${away < 0 ? "Darkened" : "Lightened"} so focus rings stay visible on the page.` })
+    adjustments.push({ label: msg("Highlight"), from: input.highlight, to: ring,
+      why: away < 0 ? msg("Darkened so focus rings stay visible on the page.") : msg("Lightened so focus rings stay visible on the page.") })
   }
 
   return { tokens, checks: checksOf(tokens), adjustments }
@@ -268,16 +268,16 @@ export function checksOf(t: PaletteTokens): PaletteCheck[] {
     return [[strong, t.surface], [strong, t.canvas], [strong, soft]] as [string, string][]
   })
   return [
-    { label: "Text on cards and the page", ratio: worst([[t.text, t.surface], [t.text, t.canvas]]), needed: TEXT_CONTRAST },
-    { label: "Secondary text", ratio: worst([[muted, t.surface], [muted, t.canvas]]), needed: TEXT_CONTRAST },
-    { label: "Button text on the accent", ratio: contrast(t.onAccent, t.accent), needed: TEXT_CONTRAST },
-    { label: "Accent as text, and against the page", ratio: worst([[t.accent, t.surface], [t.accent, t.canvas],
+    { label: msg("Text on cards and the page"), ratio: worst([[t.text, t.surface], [t.text, t.canvas]]), needed: TEXT_CONTRAST },
+    { label: msg("Secondary text"), ratio: worst([[muted, t.surface], [muted, t.canvas]]), needed: TEXT_CONTRAST },
+    { label: msg("Button text on the accent"), ratio: contrast(t.onAccent, t.accent), needed: TEXT_CONTRAST },
+    { label: msg("Accent as text, and against the page"), ratio: worst([[t.accent, t.surface], [t.accent, t.canvas],
       [t.accent, mix(t.accent, t.surface, 0.1)], [t.accent, mix(t.accent, t.surface, 0.18)]]), needed: TEXT_CONTRAST },
-    { label: "Links and active menu items", ratio: worst([[t.accentText, t.surface], [t.accentText, t.canvas],
+    { label: msg("Links and active menu items"), ratio: worst([[t.accentText, t.surface], [t.accentText, t.canvas],
       [t.accentText, mix(t.accent, t.surface, 0.1)], [t.accentText, mix(t.accent, t.surface, 0.18)]]), needed: TEXT_CONTRAST },
-    { label: "Focus ring", ratio: worst([[t.ring, t.surface], [t.ring, t.canvas]]), needed: UI_CONTRAST },
-    { label: "Success, warning, error and info messages", ratio: worst(statusPairs), needed: TEXT_CONTRAST },
-    { label: "Delete buttons", ratio: contrast(t.onDanger, t.danger), needed: TEXT_CONTRAST },
+    { label: msg("Focus ring"), ratio: worst([[t.ring, t.surface], [t.ring, t.canvas]]), needed: UI_CONTRAST },
+    { label: msg("Success, warning, error and info messages"), ratio: worst(statusPairs), needed: TEXT_CONTRAST },
+    { label: msg("Delete buttons"), ratio: contrast(t.onDanger, t.danger), needed: TEXT_CONTRAST },
   ]
 }
 

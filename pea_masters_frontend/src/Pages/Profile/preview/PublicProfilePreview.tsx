@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n"
 import { useMemo } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { Eye, X } from "lucide-react"
@@ -16,6 +17,7 @@ type Props = { open: boolean; onClose: () => void; profile: MyProfile; entries: 
  * "Preview public profile": the owner's saved profile exactly as other people see it.
  */
 export function PublicProfilePreview({ open, onClose, profile, entries }: Props) {
+  const t = useT()
   const identity = useIdentity()
   const { language } = useLanguage()
   const interests = useStore(savedTeachingInterests)
@@ -50,12 +52,12 @@ export function PublicProfilePreview({ open, onClose, profile, entries }: Props)
         <Dialog.Popup className="public-preview">
           <div className="public-preview-header">
             <div>
-              <Dialog.Title className="public-preview-title"><Eye aria-hidden="true" />Preview of your public profile</Dialog.Title>
+              <Dialog.Title className="public-preview-title"><Eye aria-hidden="true" />{t("Preview of your public profile")}</Dialog.Title>
               <Dialog.Description className="public-preview-description">
-                This is how colleagues see your profile. It shows saved information only.
+                {t("This is how colleagues see your profile. It shows saved information only.")}
               </Dialog.Description>
             </div>
-            <Dialog.Close render={<Button variant="outline" size="icon" className="icon-button" aria-label="Close preview" />}><X /></Dialog.Close>
+            <Dialog.Close render={<Button variant="outline" size="icon" className="icon-button" aria-label={t("Close preview")} />}><X /></Dialog.Close>
           </div>
 
           <div className="public-preview-body">
@@ -63,7 +65,7 @@ export function PublicProfilePreview({ open, onClose, profile, entries }: Props)
           </div>
 
           <div className="public-preview-footer">
-            <Dialog.Close render={<Button className="dashboard-button" />}>Back to editing</Dialog.Close>
+            <Dialog.Close render={<Button className="dashboard-button" />}>{t("Back to editing")}</Dialog.Close>
           </div>
         </Dialog.Popup>
       </Dialog.Portal>

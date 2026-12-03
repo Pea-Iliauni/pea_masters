@@ -2,6 +2,7 @@
  * Which plots suit which values in Statistics, and the small sums behind them. A number can be cut into bands, so
  * numbers can also be drawn the way categories are: that's what makes every sensible plot available for every pair.
  */
+import { msg } from "./i18n/msg"
 import type { AnalysisSource, Box, Point, Variable } from "./statistics"
 
 export type Plot =
@@ -10,13 +11,13 @@ export type Plot =
   | "matrix" | "pairs" | "coefficients" | "residuals" | "interaction" | "biplot" | "scree" | "loadings" | "clusters" | "profiles"
 
 export const PLOT_LABELS: Record<Plot, string> = {
-  histogram: "Histogram", density: "Density curve", box: "Box plot", violin: "Violin plot", strip: "Dots, one per person",
-  cumulative: "Cumulative curve", qq: "Q–Q plot", bars: "Bar chart", shares: "Shares (100% bars)", scatter: "Scatter plot",
-  line: "Line chart", means: "Means (bars)", medians: "Medians (bars)", heatmap: "Heat map", grouped: "Grouped bars (counts)",
-  stacked: "Stacked bars", slope: "A line per person", change: "Change per person",
-  matrix: "Colour table", pairs: "Scatter plot of every pair", coefficients: "Estimates with their range", residuals: "Errors",
-  interaction: "Lines of the averages", biplot: "Map of people", scree: "Share of each pattern", loadings: "What each pattern is made of",
-  clusters: "Map of the groups", profiles: "Profile of each group",
+  histogram: msg("Histogram"), density: msg("Density curve"), box: msg("Box plot"), violin: msg("Violin plot"), strip: msg("Dots, one per person"),
+  cumulative: msg("Cumulative curve"), qq: msg("Q–Q plot"), bars: msg("Bar chart"), shares: msg("Shares (100% bars)"), scatter: msg("Scatter plot"),
+  line: msg("Line chart"), means: msg("Means (bars)"), medians: msg("Medians (bars)"), heatmap: msg("Heat map"), grouped: msg("Grouped bars (counts)"),
+  stacked: msg("Stacked bars"), slope: msg("A line per person"), change: msg("Change per person"),
+  matrix: msg("Colour table"), pairs: msg("Scatter plot of every pair"), coefficients: msg("Estimates with their range"), residuals: msg("Errors"),
+  interaction: msg("Lines of the averages"), biplot: msg("Map of people"), scree: msg("Share of each pattern"), loadings: msg("What each pattern is made of"),
+  clusters: msg("Map of the groups"), profiles: msg("Profile of each group"),
 }
 
 export const PERIOD_PLOTS: Plot[] = ["slope", "change", "box"]

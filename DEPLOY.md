@@ -31,7 +31,7 @@ Connect to the VPN, then `ssh pea-server`:
 ```bash
 git clone https://github.com/Pea-Iliauni/pea_masters.git ~/pea_masters
 cd ~/pea_masters
-git switch backup_test_branch      # the branch the server runs; deploy.sh pulls this branch
+git switch main      # the branch the server runs; deploy.sh pulls this branch
 sudo ./deploy/install.sh           # Docker, firewall, automatic security updates, backups folder
 exit                               # sign out and back in, so you can use docker without sudo
 ```

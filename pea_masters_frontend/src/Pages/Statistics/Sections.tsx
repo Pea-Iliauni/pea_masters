@@ -2,9 +2,12 @@
 import { Minus, Plus } from "lucide-react"
 import { Bars, Histogram } from "@/components/charts/Charts"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/lib/i18n"
 import { fmt, pText, type Comparison, type Dashboard, type Univariate } from "@/lib/statistics"
 import { SECTION_TITLES } from "@/lib/statistics-report"
+import { InWords } from "./InGeorgian"
 import { ComparisonView } from "./Results"
+import { useWords } from "./words"
 
 /** A table that may scroll sideways: focusable and named, so it can be scrolled from the keyboard */
 export function TableWrap({ children, label = "Table" }: { children: React.ReactNode; label?: string }) {
@@ -20,6 +23,8 @@ export function Section({ id, board, levelName, report, bare }: {
   /** Just what's in it: a report's block has its own frame and title */
   bare?: boolean
 }) {
+  const t = useT()
+  const g = useWords()
   const scoreLabel = board.score_key === "final_score" ? "Final score" : "Score (approved entries)"
   const heading = `${id}-heading`
   const k = board.kpis
@@ -79,17 +84,18 @@ export function Section({ id, board, levelName, report, bare }: {
     </>
   )
   if (bare) return content
+  const named = g(title)
   return (
     <section className={`dashboard-card stats-section${WIDE.has(id) ? " stats-wide" : ""}`} aria-labelledby={heading}>
       <div className="stats-section-head">
-        <h2 id={heading} className="stats-card-title">{title}</h2>
+        <h2 id={heading} className="stats-card-title">{named}</h2>
         {report && (
-          <Button variant="outline" size="sm" aria-label={`${report.included ? "Remove from report" : "Add to report"}: ${title}`} onClick={report.onToggle}>
-            {report.included ? <><Minus />Remove from report</> : <><Plus />Add to report</>}
+          <Button variant="outline" size="sm" aria-label={t(report.included ? "Remove from report: {title}" : "Add to report: {title}", { title: named })} onClick={report.onToggle}>
+            {report.included ? <><Minus />{t("Remove from report")}</> : <><Plus />{t("Add to report")}</>}
           </Button>
         )}
       </div>
-      {content}
+      <InWords>{content}</InWords>
     </section>
   )
 }

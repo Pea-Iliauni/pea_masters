@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n"
 import { useEffect, useRef, useState } from "react"
 import { FileUp, LoaderCircle, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -27,6 +28,7 @@ type State = { status: "choose"; error?: string } | { status: "reading" } | { st
 export function CvImportSheet({ existingKeys, onImport, onClose }: {
   existingKeys: Set<string>; onImport: (drafts: OutputDraft[], identifiers: number) => Promise<void>; onClose: () => void
 }) {
+  const t = useT()
   const { familyName } = useIdentity()
   const { profile } = useMyProfile()
   const [state, setState] = useState<State>({ status: "choose" })
@@ -78,7 +80,7 @@ export function CvImportSheet({ existingKeys, onImport, onClose }: {
       const text = await readCvFile(file, control.signal)
       if (control.signal.aborted) return
       if (!text.lines.some(line => /\p{L}{3}/u.test(line))) {
-        setState({ status: "choose", error: `This ${text.kind === "pdf" ? "PDF" : "Word file"} has no text in it: it's probably a scan (a picture). Save your CV as a PDF from Word or Google Docs and try again.` })
+        setState({ status: "choose", error: t(text.kind === "pdf" ? "This PDF has no text in it: it's probably a scan (a picture). Save your CV as a PDF from Word or Google Docs and try again." : "This Word file has no text in it: it's probably a scan (a picture). Save your CV as a PDF from Word or Google Docs and try again.") })
         return
       }
       const all = findDois(text)
@@ -121,7 +123,7 @@ export function CvImportSheet({ existingKeys, onImport, onClose }: {
       if (chosenIds.length) await saveIdentifiers(Object.fromEntries(chosenIds.map(i => [i.server, i.value])))
       await onImport(chosen, chosenIds.length)
     } catch (cause) {
-      setFailure(cause instanceof ApiError ? cause.message : "They couldn't be added. Try again.")
+      setFailure(cause instanceof ApiError ? t(cause.message) : t("They couldn't be added. Try again."))
       setAdding(false)
     }
   }
@@ -131,61 +133,64 @@ export function CvImportSheet({ existingKeys, onImport, onClose }: {
       <SheetContent className="form-sheet" showCloseButton={false}>
         <div className="form-sheet-header">
           <div>
-            <SheetTitle>Import from your CV</SheetTitle>
-            <SheetDescription>Finds the DOIs in your CV, and your ResearcherID and Scopus Author ID. You choose what to add. The file is read on this computer and isn't uploaded; only the DOIs are looked up.</SheetDescription>
+            <SheetTitle>{t("Import from your CV")}</SheetTitle>
+            <SheetDescription>{t("Finds the DOIs in your CV, and your ResearcherID and Scopus Author ID. You choose what to add. The file is read on this computer and isn't uploaded; only the DOIs are looked up.")}</SheetDescription>
           </div>
-          <SheetClose render={<Button variant="outline" size="icon" className="icon-button" aria-label="Close" />}><X /></SheetClose>
+          <SheetClose render={<Button variant="outline" size="icon" className="icon-button" aria-label={t("Close")} />}><X /></SheetClose>
         </div>
         <div className="form-sheet-body outputs-import-body">
           {failure && <p className="form-error-summary" role="alert">{failure}</p>}
           {state.status === "choose" && <>
             <label className="outputs-dropzone">
               <FileUp aria-hidden="true" />
-              <span className="outputs-dropzone-title">Choose your CV (PDF or Word)</span>
-              <span className="outputs-dropzone-hint">Up to 15 MB</span>
+              <span className="outputs-dropzone-title">{t("Choose your CV (PDF or Word)")}</span>
+              <span className="outputs-dropzone-hint">{t("Up to 15 MB")}</span>
               <input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" onChange={event => { void read(event.target.files?.[0]); event.target.value = "" }} />
             </label>
-            {state.error && <p className="field-error" role="alert">{state.error}</p>}
+            {state.error && <p className="field-error" role="alert">{t(state.error)}</p>}
           </>}
-          {state.status === "reading" && <p className="outputs-import-status" role="status"><LoaderCircle className="wos-spin" aria-hidden="true" />Reading your CV…</p>}
+          {state.status === "reading" && <p className="outputs-import-status" role="status"><LoaderCircle className="wos-spin" aria-hidden="true" />{t("Reading your CV…")}</p>}
           {found && state.status === "found" && <>
             <p className="outputs-import-status" role="status">
               {found.waiting > 0 && <LoaderCircle className="wos-spin" aria-hidden="true" />}
-              <span>{state.name}: {found.dois === 0 ? "no DOIs in it. Publications listed without a DOI can't be found this way: try Web of Science, ORCID or BibTeX." : `${found.dois} ${found.dois === 1 ? "DOI" : "DOIs"} in it${found.already ? `, ${found.already} already on your profile` : ""}.${found.waiting > 0 ? ` Looking up ${found.waiting} more…` : ""}`}
-                {found.tooMany > 0 && ` Only the first ${MAX_DOIS} are looked up: add these, then import again for the rest.`}</span>
+              <span>{state.name}: {found.dois === 0 ? t("no DOIs in it. Publications listed without a DOI can't be found this way: try Web of Science, ORCID or BibTeX.")
+                : found.already ? t(found.dois === 1 ? "{n} DOI in it, {already} already on your profile." : "{n} DOIs in it, {already} already on your profile.", { n: found.dois, already: found.already })
+                  : t(found.dois === 1 ? "{n} DOI in it." : "{n} DOIs in it.", { n: found.dois })}
+                {found.waiting > 0 && ` ${t("Looking up {n} more…", { n: found.waiting })}`}
+                {found.tooMany > 0 && ` ${t("Only the first {n} are looked up: add these, then import again for the rest.", { n: MAX_DOIS })}`}</span>
             </p>
-            {identifiers.length > 0 && <fieldset className="outputs-import-group"><legend>Research identifiers</legend><ul className="outputs-import-list">
+            {identifiers.length > 0 && <fieldset className="outputs-import-group"><legend>{t("Research identifiers")}</legend><ul className="outputs-import-list">
               {identifiers.map(i => (
                 <li key={i.server}><label className="outputs-import-item">
                   <input type="checkbox" checked={ticked(i.server, true)} onChange={() => flip(i.server)} />
-                  <span><span className="outputs-import-title">{i.value}</span><small>{i.label}</small></span>
+                  <span><span className="outputs-import-title">{i.value}</span><small>{t(i.label)}</small></span>
                 </label></li>
               ))}
             </ul></fieldset>}
-            {found.drafts.length > 0 && <fieldset className="outputs-import-group"><legend>Research outputs</legend><ul className="outputs-import-list">
+            {found.drafts.length > 0 && <fieldset className="outputs-import-group"><legend>{t("Research outputs")}</legend><ul className="outputs-import-list">
               {found.drafts.map(draft => (
                 <li key={draft.doi}><label className="outputs-import-item">
                   <input type="checkbox" checked={ticked(draft.doi, !notMine(draft))} onChange={() => flip(draft.doi)} />
                   <span>
                     <span className="outputs-import-title">{draft.title}</span>
-                    <small>{[draft.kind === "publication" ? draft.subtype : OUTPUT_KINDS[draft.kind].label, draft.venue, draft.year, draft.doi].filter(Boolean).join(" · ")}</small>
-                    {notMine(draft) && <small className="outputs-import-warn">Your family name isn't among the authors. Tick it only if it's yours.</small>}
+                    <small>{[t(draft.kind === "publication" ? draft.subtype : OUTPUT_KINDS[draft.kind].label), draft.venue, draft.year, draft.doi].filter(Boolean).join(" · ")}</small>
+                    {notMine(draft) && <small className="outputs-import-warn">{t("Your family name isn't among the authors. Tick it only if it's yours.")}</small>}
                   </span>
                 </label></li>
               ))}
             </ul></fieldset>}
-            {found.missing.length > 0 && <div className="outputs-import-status"><p>Not registered anywhere, so check them for typos: {found.missing.join(", ")}</p></div>}
+            {found.missing.length > 0 && <div className="outputs-import-status"><p>{t("Not registered anywhere, so check them for typos: {dois}", { dois: found.missing.join(", ") })}</p></div>}
             {found.failed.length > 0 && <div className="outputs-import-status" role="alert">
-              <p>{found.failed.length} couldn't be looked up right now.</p>
-              {found.waiting === 0 && <button type="button" className="text-action" onClick={again}>Try them again</button>}
+              <p>{t("{n} couldn't be looked up right now.", { n: found.failed.length })}</p>
+              {found.waiting === 0 && <button type="button" className="text-action" onClick={again}>{t("Try them again")}</button>}
             </div>}
-            {found.waiting === 0 && <button type="button" className="text-action" onClick={() => setState({ status: "choose" })}>Choose another file</button>}
+            {found.waiting === 0 && <button type="button" className="text-action" onClick={() => setState({ status: "choose" })}>{t("Choose another file")}</button>}
           </>}
         </div>
         <div className="form-sheet-footer">
-          <Button variant="outline" className="dashboard-button" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" className="dashboard-button" onClick={onClose}>{t("Cancel")}</Button>
           <Button className="dashboard-button" disabled={count === 0 || adding || Boolean(found?.waiting)} onClick={() => void add()}>
-            {adding ? "Adding…" : count ? `Add ${count} to my profile` : "Add"}
+            {adding ? t("Adding…") : count ? t("Add {n} to my profile", { n: count }) : t("Add")}
           </Button>
         </div>
       </SheetContent>

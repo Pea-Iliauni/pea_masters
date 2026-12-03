@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react"
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar"
 import { Button } from "@/components/ui/button"
 import { initials, peopleOrganizations, roleLabel, signOut, useSession } from "@/lib/auth"
+import { msg, useT } from "@/lib/i18n"
 import { useProfile } from "@/lib/profile"
 import "@/components/layout/app-shell.css"
 
@@ -28,21 +29,21 @@ type NavItem = {
 }
 
 const navigation: NavItem[] = [
-  { label: "Dashboard", icon: "imgIconHome", to: "/home" },
+  { label: msg("Dashboard"), icon: "imgIconHome", to: "/home" },
   // One page with every part of the profile (Pages/Profile/ProfilePage.tsx)
-  { label: "My profile", icon: "imgIconUser", to: "/profile" },
-  { label: "Evaluation form", icon: "imgIconFile", to: "/evaluation-form" },
-  { label: "CV builder", icon: "imgIconBook", to: "/cv-builder" },
+  { label: msg("My profile"), icon: "imgIconUser", to: "/profile" },
+  { label: msg("Evaluation form"), icon: "imgIconFile", to: "/evaluation-form" },
+  { label: msg("CV builder"), icon: "imgIconBook", to: "/cv-builder" },
   // Everyone: colleagues and their profiles. Admins also manage people there.
-  { label: "People", icon: "imgIconUser1", to: "/people" },
-  { label: "Settings", icon: "imgIconSettings", to: "/settings" },
+  { label: msg("People"), icon: "imgIconUser1", to: "/people" },
+  { label: msg("Settings"), icon: "imgIconSettings", to: "/settings" },
 ]
 
 /** Shown to Admins and Coordinators only. The backend enforces the same rule. */
 const administration: NavItem[] = [
-  { label: "Evaluations", icon: "imgIconCheck", to: "/admin/evaluations" },
-  { label: "Evaluation forms", icon: "imgIconFile2", to: "/admin/evaluation-forms" },
-  { label: "Statistics", icon: "imgIconChart", to: "/admin/statistics" },
+  { label: msg("Evaluations"), icon: "imgIconCheck", to: "/admin/evaluations" },
+  { label: msg("Evaluation forms"), icon: "imgIconFile2", to: "/admin/evaluation-forms" },
+  { label: msg("Statistics"), icon: "imgIconChart", to: "/admin/statistics" },
 ]
 
 // Every page mounts its own sidebar, so whether "My profile" is open is remembered here between pages
@@ -70,6 +71,7 @@ function clearHandoff() {
 }
 
 export function AppSidebar({ onNavigate }: { onNavigate: (name: string) => void }) {
+  const t = useT()
   const { setOpenMobile, isMobile } = useSidebar()
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -124,7 +126,7 @@ export function AppSidebar({ onNavigate }: { onNavigate: (name: string) => void 
             if (isMobile) setOpenMobile(false)
           }}
         >
-          {item.icon && <NavIcon name={item.icon} />}<span>{item.label}</span>
+          {item.icon && <NavIcon name={item.icon} />}<span>{t(item.label)}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
     )
@@ -140,7 +142,7 @@ export function AppSidebar({ onNavigate }: { onNavigate: (name: string) => void 
           className={sectionActive ? "dashboard-nav-link is-section-active" : "dashboard-nav-link"}
           onClick={toggleProfile}
         >
-          {item.icon && <NavIcon name={item.icon} />}<span>{item.label}</span>
+          {item.icon && <NavIcon name={item.icon} />}<span>{t(item.label)}</span>
           {/* Points down while closed, flips up while open (app-shell.css) */}
           <ChevronDown className="nav-chevron" aria-hidden="true" />
         </SidebarMenuButton>
@@ -163,19 +165,19 @@ export function AppSidebar({ onNavigate }: { onNavigate: (name: string) => void 
     <Sidebar className="dashboard-sidebar" collapsible="icon" data-popout={popout || undefined} onMouseEnter={startPopout} onMouseLeave={endPopout}>
       <SidebarHeader className="dashboard-brand">
         <div className="brand-mark">PEA</div>
-        <div><p>Personnel Evaluation</p><small>Ilia State University</small></div>
+        <div><p>{t("Personnel Evaluation")}</p><small>{t("Ilia State University")}</small></div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup className="dashboard-nav">
-          <p className="workspace-label">RESEARCHER WORKSPACE</p>
-          <SidebarMenu className="gap-1" aria-label="Researcher workspace">
+          <p className="workspace-label">{t("RESEARCHER WORKSPACE")}</p>
+          <SidebarMenu className="gap-1" aria-label={t("Researcher workspace")}>
             {navigation.map(item => item.children ? group({ ...item, children: item.children }) : link(item))}
           </SidebarMenu>
         </SidebarGroup>
         {session && peopleOrganizations(session).length > 0 && (
           <SidebarGroup className="dashboard-nav">
-            <p className="workspace-label">ADMINISTRATION</p>
-            <SidebarMenu className="gap-1" aria-label="Administration">
+            <p className="workspace-label">{t("ADMINISTRATION")}</p>
+            <SidebarMenu className="gap-1" aria-label={t("Administration")}>
               {administration.map(link)}
             </SidebarMenu>
           </SidebarGroup>
@@ -187,9 +189,9 @@ export function AppSidebar({ onNavigate }: { onNavigate: (name: string) => void 
             className="user-card-profile"
             onClick={() => { rememberLook(); navigate("/profile"); if (isMobile) setOpenMobile(false) }}
           >
-            <div className="dashboard-avatar" aria-hidden="true">{photo ? <img src={photo} alt="" /> : initials(displayName)}</div><div className="grow"><p>{displayName}</p><small>{session ? roleLabel(session) : ""}</small><span className="sr-only"> (open my profile)</span></div>
+            <div className="dashboard-avatar" aria-hidden="true">{photo ? <img src={photo} alt="" /> : initials(displayName)}</div><div className="grow"><p>{displayName}</p><small>{session ? t(roleLabel(session)) : ""}</small><span className="sr-only"> {t("(open my profile)")}</span></div>
           </button>
-          <Button variant="ghost" size="icon-sm" aria-label="Sign out" onClick={handleSignOut}><DashboardIcon name="imgIconLogout" /></Button></div>
+          <Button variant="ghost" size="icon-sm" aria-label={t("Sign out")} onClick={handleSignOut}><DashboardIcon name="imgIconLogout" /></Button></div>
       </SidebarFooter>
     </Sidebar>
   )

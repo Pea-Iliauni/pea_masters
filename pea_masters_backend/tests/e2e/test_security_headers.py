@@ -43,7 +43,8 @@ def preview(servers):
     if not port_free(PREVIEW_PORT):  # an old preview would answer with an old policy
         pytest.exit(f"Port {PREVIEW_PORT} is in use. Stop whatever runs there and try again.")
     bun = shutil.which("bun")
-    built = subprocess.run([bun, "run", "build"], cwd=FRONTEND, capture_output=True, text=True)
+    built = subprocess.run([bun, "run", "build"], cwd=FRONTEND, capture_output=True, text=True,
+                           env={**os.environ, "VITE_DEFAULT_LANGUAGE": "EN"})
     assert built.returncode == 0, built.stdout[-2000:] + built.stderr[-2000:]
     env = {**os.environ, "PEA_API_URL": f"http://127.0.0.1:{API_PORT}", "PEA_CSP": policy()}
     process = subprocess.Popen([bun, "x", "vite", "preview", "--port", str(PREVIEW_PORT), "--strictPort"],

@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n"
 import { useEffect, useState } from 'react'
 import { ApiError } from '@/lib/api'
 import { lookupCrossref, lookupDoi, lookupJournal, type CrossrefWork, type WosArticle, type WosJournal } from '@/lib/wos'
@@ -34,7 +35,7 @@ export function useDoiCheck(doi: string | null) {
     const timer = window.setTimeout(() => {
       run()
         .then(check => { if (!cancelled) setResult({ doi, check }) })
-        .catch((cause: unknown) => { if (!cancelled) setResult({ doi, error: cause instanceof ApiError ? cause.message : "Web of Science couldn't be checked." }) })
+        .catch((cause: unknown) => { if (!cancelled) setResult({ doi, error: cause instanceof ApiError ? cause.message : msg("Web of Science couldn't be checked.") }) })
     }, WAIT_MS)
     return () => { cancelled = true; window.clearTimeout(timer) }
   }, [doi])

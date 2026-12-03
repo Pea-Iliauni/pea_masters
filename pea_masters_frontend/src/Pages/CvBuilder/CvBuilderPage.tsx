@@ -1,3 +1,4 @@
+import { msg, useT } from "@/lib/i18n"
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { flushSync } from "react-dom"
 import { useBlocker, useLocation, useNavigate } from "react-router"
@@ -9,6 +10,7 @@ import { saveIdentifiers, useIdentity, useMyProfile } from "@/lib/profile"
 import { SERVER_IDENTIFIERS } from "@/Pages/Profile/sections/server-identifiers"
 import { savedResearch, useProfileData } from "@/Pages/Profile/profile-data"
 import { useStore } from "@/lib/store"
+import { timeAgo } from "@/lib/notifications"
 import { buildCvSections, sectionCounts } from "./cv-content"
 import { loadOutputs, useOutputs } from "@/lib/research-outputs"
 import { browserCv, cvApi, forgetBrowserCv, initialCv, normaliseCv, type CvData, type Visibility } from "./cv-model"
@@ -26,10 +28,10 @@ import "./CvBuilderPage.css"
 
 
 const TABS = [
-  { id: "profile", label: "Profile & links" },
-  { id: "publications", label: "Research outputs" },
-  { id: "talks", label: "Talks" },
-  { id: "layout", label: "Sections & layout" },
+  { id: "profile", label: msg("Profile & links") },
+  { id: "publications", label: msg("Research outputs") },
+  { id: "talks", label: msg("Talks") },
+  { id: "layout", label: msg("Sections & layout") },
 ] as const
 type TabId = typeof TABS[number]["id"]
 
@@ -44,19 +46,12 @@ function useNow(intervalMs: number) {
   return now
 }
 
-function timeAgo(timestamp: number, now: number) {
-  const minutes = Math.floor((now - timestamp) / 60000)
-  if (minutes < 1) return "just now"
-  if (minutes < 60) return `${minutes} min ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} h ago`
-  return new Date(timestamp).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
-}
-
 
 /** /cv-builder */
 export function CvBuilderPage() {
-  const person = useIdentity()
+  const t = useT()
+  // The CV itself is in English, whatever the site's language
+  const person = useIdentity("EN")
   const { profile } = useMyProfile()
   useProfileData()
   const research = useStore(savedResearch)
@@ -136,7 +131,7 @@ export function CvBuilderPage() {
       setLoadState("ready")
       if (fromBrowser) {
         // A CV this browser kept before CVs moved to the server: move it over once, then forget the browser copy
-        await cvApi.save(legacy!).then(saved => { setSavedCv(fromBrowser); setSavedAt(Date.parse(saved.updated_at)); forgetBrowserCv(); void loadOutputs(); flash("Your CV from this browser is now saved on the server.") })
+        await cvApi.save(legacy!).then(saved => { setSavedCv(fromBrowser); setSavedAt(Date.parse(saved.updated_at)); forgetBrowserCv(); void loadOutputs(); flash(t("Your CV from this browser is now saved on the server.")) })
           .catch(() => setSaveState("failed"))
       }
     } catch {
@@ -178,7 +173,7 @@ export function CvBuilderPage() {
     if (visibility === cv.visibility) return
     if (visibility === "public") return setConfirmPublic(true)
     change(current => ({ ...current, visibility: "private" }))
-    flash("Your CV is private. It no longer appears on your public profile.")
+    flash(t("Your CV is private. It no longer appears on your public profile."))
   }
 
   /* ---------- preview ---------- */
@@ -217,44 +212,47 @@ export function CvBuilderPage() {
     tabRefs.current[target]?.focus()
   }
 
-  const saveText = saveState === "saving" ? "Saving…"
-    : saveState === "failed" ? "Not saved"
-      : dirty ? "Unsaved changes"
-        : savedAt ? `Saved · ${timeAgo(savedAt, now)}` : "Not saved yet"
+  const showsEmail = cv.publicFields.email
+  const showsPhone = cv.publicFields.phone && cv.personal.phone.trim()
+
+  const saveText = saveState === "saving" ? t("Saving…")
+    : saveState === "failed" ? t("Not saved")
+      : dirty ? t("Unsaved changes")
+        : savedAt ? t("Saved · {when}", { when: timeAgo(savedAt, t, now) }) : t("Not saved yet")
 
   return (
-    <WorkspaceLayout breadcrumb={[{ label: "CV builder" }]}>
+    <WorkspaceLayout breadcrumb={[{ label: t("CV builder") }]}>
       {() => loadState !== "ready" ? (
         <div className="dashboard-content">
-          <div className="page-heading"><div><h1>CV builder</h1></div></div>
+          <div className="page-heading"><div><h1>{t("CV builder")}</h1></div></div>
           <div className="dashboard-card" role={loadState === "error" ? "alert" : "status"}>
-            {loadState === "error" ? <>Your CV couldn't be loaded. <Button variant="link" onClick={() => void load()}>Try again</Button></> : "Loading your CV…"}
+            {loadState === "error" ? <>{t("Your CV couldn't be loaded.")} <Button variant="link" onClick={() => void load()}>{t("Try again")}</Button></> : t("Loading your CV…")}
           </div>
         </div>
       ) : (
         <div className="dashboard-content cv-builder" data-view={mobileView}>
           <div className="page-heading cv-no-print">
             <div>
-              <h1>CV builder <span className={`cv-visibility-pill ${cv.visibility}`}>{cv.visibility === "public" ? <Globe aria-hidden="true" /> : <Lock aria-hidden="true" />}{cv.visibility === "public" ? "Public" : "Private"}</span></h1>
-              <p>Build an academic CV from your profile, publications and research links.</p>
+              <h1>{t("CV builder")} <span className={`cv-visibility-pill ${cv.visibility}`}>{cv.visibility === "public" ? <Globe aria-hidden="true" /> : <Lock aria-hidden="true" />}{cv.visibility === "public" ? t("Public") : t("Private")}</span></h1>
+              <p>{t("Build an academic CV from your profile, publications and research links.")}</p>
             </div>
             <div className="page-actions">
               <span className={`cv-save-status ${saveState === "failed" ? "failed" : dirty ? "unsaved" : ""}`} role="status">
                 {saveState === "failed" ? <TriangleAlert aria-hidden="true" /> : !dirty && saveState === "idle" && savedAt ? <Check aria-hidden="true" /> : null}
                 {saveText}
               </span>
-              <Button className="dashboard-button" disabled={!dirty || saveState === "saving"} onClick={() => void save()} title="Save (Ctrl+S)">
-                <Save />{saveState === "saving" ? "Saving…" : "Save"}
+              <Button className="dashboard-button" disabled={!dirty || saveState === "saving"} onClick={() => void save()} title={t("Save (Ctrl+S)")}>
+                <Save />{saveState === "saving" ? t("Saving…") : t("Save")}
               </Button>
-              <Button variant="outline" className="dashboard-button" onClick={downloadPdf}><Printer />Download PDF</Button>
+              <Button variant="outline" className="dashboard-button" onClick={downloadPdf}><Printer />{t("Download PDF")}</Button>
             </div>
           </div>
 
           {saveState === "failed" && (
             <div className="cv-warning cv-no-print" role="alert">
               <TriangleAlert aria-hidden="true" />
-              <div><p>Your latest changes couldn't be saved</p><small>Check your connection and try again. Until then, “Export backup” in Sections &amp; layout keeps a copy on your computer.</small></div>
-              <Button variant="outline" className="dashboard-button compact" onClick={() => void save()}>Try again</Button>
+              <div><p>{t("Your latest changes couldn't be saved")}</p><small>{t("Check your connection and try again. Until then, “Export backup” in Sections & layout keeps a copy on your computer.")}</small></div>
+              <Button variant="outline" className="dashboard-button compact" onClick={() => void save()}>{t("Try again")}</Button>
             </div>
           )}
 
@@ -262,23 +260,21 @@ export function CvBuilderPage() {
             <div className="cv-visibility-main">
               <span className="cv-visibility-icon" aria-hidden="true">{cv.visibility === "public" ? <Globe /> : <Lock />}</span>
               <div>
-                <h2 id="cv-visibility-heading">Visibility on your profile</h2>
-                <p>{cv.visibility === "public"
-                  ? "Anyone who opens your public researcher profile can see and download this CV."
-                  : "Only you can see this CV. It doesn't appear on your public researcher profile."}</p>
+                <h2 id="cv-visibility-heading">{t("Visibility on your profile")}</h2>
+                <p>{cv.visibility === "public" ? t("Anyone who opens your public researcher profile can see and download this CV.") : t("Only you can see this CV. It doesn't appear on your public researcher profile.")}</p>
               </div>
               <Segmented<Visibility>
-                label="CV visibility"
+                label={t("CV visibility")}
                 className="cv-visibility-switch"
                 value={cv.visibility}
-                options={[{ value: "private", label: "Private", icon: Lock }, { value: "public", label: "Public", icon: Globe }]}
+                options={[{ value: "private", label: t("Private"), icon: Lock }, { value: "public", label: t("Public"), icon: Globe }]}
                 onChange={setVisibility}
               />
             </div>
             {cv.visibility === "public" && (
               <fieldset className="cv-public-fields">
-                <legend>Show visitors</legend>
-                {([["email", `Email (${person.email})`], ["phone", "Phone number"], ["metrics", "Research metrics"]] as const).map(([key, label]) => (
+                <legend>{t("Show visitors")}</legend>
+                {([["email", t("Email ({email})", { email: person.email })], ["phone", t("Phone number")], ["metrics", t("Research metrics")]] as const).map(([key, label]) => (
                   <label key={key} className="cv-checkbox inline">
                     <input type="checkbox" checked={cv.publicFields[key]} onChange={e => change(current => ({ ...current, publicFields: { ...current.publicFields, [key]: e.target.checked } }))} />
                     <span>{label}</span>
@@ -291,16 +287,16 @@ export function CvBuilderPage() {
 
           <div className="cv-mobile-switch cv-no-print">
             <Segmented
-              label="Show"
+              label={t("Show")}
               value={mobileView}
-              options={[{ value: "edit", label: "Edit" }, { value: "preview", label: "Preview" }]}
+              options={[{ value: "edit", label: t("Edit") }, { value: "preview", label: t("Preview") }]}
               onChange={setMobileView}
             />
           </div>
 
           <div className="cv-layout">
             <div className="cv-editor cv-no-print">
-              <div className="cv-tabs" role="tablist" aria-label="CV sections">
+              <div className="cv-tabs" role="tablist" aria-label={t("CV sections")}>
                 {TABS.map((item, index) => (
                   <button
                     key={item.id}
@@ -313,7 +309,7 @@ export function CvBuilderPage() {
                     onClick={() => setTab(item.id)}
                     onKeyDown={event => onTabKeyDown(event, index)}
                   >
-                    {item.label}
+                    {t(item.label)}
                     {item.id === "publications" && <span className="count-badge">{shownOutputs}</span>}
                     {item.id === "talks" && <span className="count-badge">{cv.talks.length}</span>}
                   </button>
@@ -337,25 +333,23 @@ export function CvBuilderPage() {
               </div>
             </div>
 
-            <aside className="cv-preview-pane" aria-label="Preview">
+            <aside className="cv-preview-pane" aria-label={t("Preview")}>
               <div className="cv-preview-toolbar cv-no-print">
                 <Segmented<PreviewMode>
-                  label="Preview as"
+                  label={t("Preview as")}
                   value={previewMode}
-                  options={[{ value: "owner", label: "My view", icon: UserRound }, { value: "visitor", label: "Visitor view", icon: Eye }]}
+                  options={[{ value: "owner", label: t("My view"), icon: UserRound }, { value: "visitor", label: t("Visitor view"), icon: Eye }]}
                   onChange={setPreviewMode}
                 />
                 <p className="cv-preview-caption">
-                  {asVisitor
-                    ? cv.visibility === "public" ? "What visitors to your profile see." : "Visitors don't see a CV section at all."
-                    : cv.visibility === "public" ? "Visible on your public profile." : "Only you can see this."}
+                  {asVisitor ? cv.visibility === "public" ? t("What visitors to your profile see.") : t("Visitors don't see a CV section at all.") : cv.visibility === "public" ? t("Visible on your public profile.") : t("Only you can see this.")}
                 </p>
               </div>
               {asVisitor && cv.visibility === "private" ? (
                 <div className="empty-state cv-hidden-state">
                   <EyeOff aria-hidden="true" />
-                  <p>Your CV is private</p>
-                  <small>Your public profile shows no CV section, so visitors can't tell that one exists. Switch Visibility to Public to share it.</small>
+                  <p>{t("Your CV is private")}</p>
+                  <small>{t("Your public profile shows no CV section, so visitors can't tell that one exists. Switch Visibility to Public to share it.")}</small>
                 </div>
               ) : (
                 <div className="cv-paper-scroll">
@@ -367,30 +361,29 @@ export function CvBuilderPage() {
 
           <ConfirmDialog
             open={blocker.state === "blocked"}
-            title="Leave without saving?"
-            description="Your CV has changes that aren't saved yet. If you leave now, they're lost."
-            confirmLabel="Leave without saving"
-            cancelLabel="Stay on this page"
+            title={t("Leave without saving?")}
+            description={t("Your CV has changes that aren't saved yet. If you leave now, they're lost.")}
+            confirmLabel={t("Leave without saving")}
+            cancelLabel={t("Stay on this page")}
             danger
             onConfirm={() => blocker.proceed?.()}
             onCancel={() => blocker.reset?.()}
           />
           <ConfirmDialog
             open={confirmPublic}
-            title="Make your CV public?"
-            description={
-              <>
-                Anyone who visits your researcher profile will be able to see and download your CV
-                {cv.publicFields.email ? `, including your email address (${person.email})` : ""}
-                {cv.publicFields.phone && cv.personal.phone ? " and phone number" : ""}. You can make it private again at any time.
-              </>
-            }
-            confirmLabel="Make public"
+            title={t("Make your CV public?")}
+            description={t(
+              showsEmail && showsPhone ? "Anyone who visits your researcher profile will be able to see and download your CV, including your email address ({email}) and phone number. You can make it private again at any time."
+                : showsEmail ? "Anyone who visits your researcher profile will be able to see and download your CV, including your email address ({email}). You can make it private again at any time."
+                  : showsPhone ? "Anyone who visits your researcher profile will be able to see and download your CV, including your phone number. You can make it private again at any time."
+                    : "Anyone who visits your researcher profile will be able to see and download your CV. You can make it private again at any time.",
+              { email: person.email })}
+            confirmLabel={t("Make public")}
             onCancel={() => setConfirmPublic(false)}
             onConfirm={() => {
               change(current => ({ ...current, visibility: "public" }))
               setConfirmPublic(false)
-              flash("Your CV is public. It now appears on your researcher profile.")
+              flash(t("Your CV is public. It now appears on your researcher profile."))
             }}
           />
         </div>

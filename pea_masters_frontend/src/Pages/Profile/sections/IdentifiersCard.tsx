@@ -1,3 +1,4 @@
+import { msg, useT } from "@/lib/i18n"
 import { useEffect, useState } from "react"
 import { useLocation, useNavigate } from "react-router"
 import { BadgeCheck, Check, CircleCheck, ExternalLink, Link2, Save, TriangleAlert } from "lucide-react"
@@ -11,12 +12,12 @@ import "../GeneralInformationPage.css"
 
 /** What happened on the way back from ORCID (/profile?orcid=…) */
 const ORCID_OUTCOMES: Record<string, { ok: boolean; text: string }> = {
-  connected: { ok: true, text: "Your ORCID iD is connected: PEA now knows it really is yours." },
-  denied: { ok: false, text: "ORCID access wasn't granted, so nothing changed." },
-  expired: { ok: false, text: "The ORCID sign-in expired or didn't match this browser. Try connecting again." },
-  taken: { ok: false, text: "That ORCID iD is already connected to another PEA account. Contact your admin if it's yours." },
-  error: { ok: false, text: "The ORCID sign-in couldn't be completed. Try again later." },
-  not_configured: { ok: false, text: "ORCID isn't set up on this server yet." },
+  connected: { ok: true, text: msg("Your ORCID iD is connected: PEA now knows it really is yours.") },
+  denied: { ok: false, text: msg("ORCID access wasn't granted, so nothing changed.") },
+  expired: { ok: false, text: msg("The ORCID sign-in expired or didn't match this browser. Try connecting again.") },
+  taken: { ok: false, text: msg("That ORCID iD is already connected to another PEA account. Contact your admin if it's yours.") },
+  error: { ok: false, text: msg("The ORCID sign-in couldn't be completed. Try again later.") },
+  not_configured: { ok: false, text: msg("ORCID isn't set up on this server yet.") },
 }
 
 /** The ORCID iD isn't typed: people connect it by signing in to ORCID */
@@ -31,6 +32,7 @@ const draftOf = (identifiers: Identifiers) =>
  * (evaluation form: "Missing from your form"; CV builder: import and metrics) and shows them on the CV.
  */
 export function IdentifiersCard({ profile }: { profile: MyProfile }) {
+  const t = useT()
   const saved = draftOf(profile.identifiers)
   const [draft, setDraft] = useState(saved)
   // Saved somewhere else (importing a CV): fields the person hasn't changed follow
@@ -56,7 +58,7 @@ export function IdentifiersCard({ profile }: { profile: MyProfile }) {
   const disconnect = async () => {
     setDisconnecting(true)
     setError(null)
-    try { await disconnectOrcid() } catch (cause) { setError(cause instanceof ApiError ? cause.message : "Couldn't remove your ORCID iD. Try again.") } finally { setDisconnecting(false) }
+    try { await disconnectOrcid() } catch (cause) { setError(cause instanceof ApiError ? t(cause.message) : t("Couldn't remove your ORCID iD. Try again.")) } finally { setDisconnecting(false) }
   }
 
   const defOf = (key: ProfileKey) => PROFILE_DEFS.find(def => def.key === key)!
@@ -75,7 +77,7 @@ export function IdentifiersCard({ profile }: { profile: MyProfile }) {
       setDraft(draftOf(updated.identifiers))
       setNotice(true)
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : "Your identifiers weren't saved. Try again.")
+      setError(cause instanceof ApiError ? t(cause.message) : t("Your identifiers weren't saved. Try again."))
     } finally {
       setSaving(false)
     }
@@ -85,18 +87,18 @@ export function IdentifiersCard({ profile }: { profile: MyProfile }) {
   const orcidDef = defOf(ORCID.key)
   const orcidField = (
     <div key="orcid" className="form-field">
-      <span className="identifier-label">{orcidDef.label}</span>
+      <span className="identifier-label">{t(orcidDef.label)}</span>
       {orcid && <p className="identifier-verified">
         <a href={orcidDef.toUrl(orcid)} target="_blank" rel="noopener noreferrer">{orcid}<ExternalLink aria-hidden="true" /></a>
         {profile.orcid_verified
-          ? <span className="identifier-badge"><BadgeCheck aria-hidden="true" />Verified with ORCID</span>
-          : <span className="identifier-badge unverified"><TriangleAlert aria-hidden="true" />Not verified</span>}
+          ? <span className="identifier-badge"><BadgeCheck aria-hidden="true" />{t("Verified with ORCID")}</span>
+          : <span className="identifier-badge unverified"><TriangleAlert aria-hidden="true" />{t("Not verified")}</span>}
       </p>}
       <p className="field-hint">
-        {!orcid ? `Sign in to ORCID to add your iD. ${ORCID.use}` : profile.orcid_verified ? `Proven by signing in to ORCID. ${ORCID.use}` : "This iD was typed in. Connect it to show it's really yours."}
-        {orcid && <> <button type="button" className="text-action" disabled={disconnecting} onClick={() => void disconnect()}>Remove</button></>}
+        {!orcid ? `${t("Sign in to ORCID to add your iD.")} ${t(ORCID.use)}` : profile.orcid_verified ? `${t("Proven by signing in to ORCID.")} ${t(ORCID.use)}` : t("This iD was typed in. Connect it to show it's really yours.")}
+        {orcid && <> <button type="button" className="text-action" disabled={disconnecting} onClick={() => void disconnect()}>{t("Remove")}</button></>}
       </p>
-      {!profile.orcid_verified && <a className={buttonVariants({ variant: "outline", className: "dashboard-button identifier-connect" })} href={CONNECT_ORCID_URL}><Link2 aria-hidden="true" />Connect ORCID iD</a>}
+      {!profile.orcid_verified && <a className={buttonVariants({ variant: "outline", className: "dashboard-button identifier-connect" })} href={CONNECT_ORCID_URL}><Link2 aria-hidden="true" />{t("Connect ORCID iD")}</a>}
     </div>
   )
 
@@ -104,16 +106,16 @@ export function IdentifiersCard({ profile }: { profile: MyProfile }) {
     <div id="identifiers" className="dashboard-card profile-card identifiers-card">
       <div className="card-heading">
         <div>
-          <h3>Research identifiers</h3>
-          <p className="card-subtitle">Used to find your publications in Web of Science and shown on your CV.</p>
+          <h3>{t("Research identifiers")}</h3>
+          <p className="card-subtitle">{t("Used to find your publications in Web of Science and shown on your CV.")}</p>
         </div>
         <div className="page-actions">
-          <span className="save-status" role="status">{notice && !dirty && <><Check aria-hidden="true" />Saved</>}</span>
-          <Button className="dashboard-button" disabled={!dirty || saving} onClick={() => void save()}><Save />{saving ? "Saving…" : "Save"}</Button>
+          <span className="save-status" role="status">{notice && !dirty && <><Check aria-hidden="true" />{t("Saved")}</>}</span>
+          <Button className="dashboard-button" disabled={!dirty || saving} onClick={() => void save()}><Save />{saving ? t("Saving…") : t("Save")}</Button>
         </div>
       </div>
       {error && <p className="form-error-summary" role="alert">{error}</p>}
-      {orcidOutcome && <p className={orcidOutcome.ok ? "identifiers-outcome" : "form-error-summary"} role="status">{orcidOutcome.ok && <BadgeCheck aria-hidden="true" />}{orcidOutcome.text}</p>}
+      {orcidOutcome && <p className={orcidOutcome.ok ? "identifiers-outcome" : "form-error-summary"} role="status">{orcidOutcome.ok && <BadgeCheck aria-hidden="true" />}{t(orcidOutcome.text)}</p>}
       <div className="identifiers-grid">
         {SERVER_IDENTIFIERS.map(({ key, server, use }) => {
           const def = defOf(key)
@@ -124,7 +126,7 @@ export function IdentifiersCard({ profile }: { profile: MyProfile }) {
           if (server === "orcid") return orcidField
           return (
             <div key={server} className="form-field">
-              <label htmlFor={id}>{def.label}</label>
+              <label htmlFor={id}>{t(def.label)}</label>
               <div className="cv-link-input">
                 <input id={id} className="form-control" value={value} placeholder={def.placeholder} spellCheck={false}
                   inputMode={key === "scopus" ? "numeric" : undefined}
@@ -134,9 +136,9 @@ export function IdentifiersCard({ profile }: { profile: MyProfile }) {
                     if (value) setDraft(current => ({ ...current, [server]: def.normalise(value) }))
                     setTouched(current => ({ ...current, [server]: true }))
                   }} />
-                {valid && <a className="cv-link-open" href={def.toUrl(def.normalise(value))} target="_blank" rel="noopener noreferrer" aria-label={`Open ${def.label} profile in a new tab`}><CircleCheck aria-hidden="true" className="cv-link-ok" /><ExternalLink aria-hidden="true" /></a>}
+                {valid && <a className="cv-link-open" href={def.toUrl(def.normalise(value))} target="_blank" rel="noopener noreferrer" aria-label={t("Open {label} profile in a new tab", { label: def.label })}><CircleCheck aria-hidden="true" className="cv-link-ok" /><ExternalLink aria-hidden="true" /></a>}
               </div>
-              <p id={`${id}-hint`} className={problem ? "field-error" : "field-hint"}>{problem ?? `${def.hint} ${use}`}</p>
+              <p id={`${id}-hint`} className={problem ? "field-error" : "field-hint"}>{problem ? t(problem) : `${t(def.hint)} ${t(use)}`}</p>
             </div>
           )
         })}

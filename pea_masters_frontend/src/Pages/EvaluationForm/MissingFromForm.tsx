@@ -1,3 +1,4 @@
+import { msg, useT } from "@/lib/i18n"
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ChevronDown, LoaderCircle, Plus, Search, X } from 'lucide-react'
@@ -39,6 +40,7 @@ export function MissingFromForm({ entries, onProfile, years: { from, to }, locke
   years: { from: number; to: number }
   locked: boolean; onAdd: (article: WosArticle) => void
 }) {
+  const t = useT()
   const [state, setState] = useState<State>({ status: 'loading' })
   const [dismissed, setDismissed] = useState(readDismissed)
   const [expanded, setExpanded] = useState(false)
@@ -51,7 +53,7 @@ export function MissingFromForm({ entries, onProfile, years: { from, to }, locke
         if (cancelled) return
         if (cause instanceof ApiError && cause.code === 'no_researcher_id') setState({ status: 'no-identifier' })
         else if (cause instanceof ApiError && cause.code === 'wos_not_configured') setState({ status: 'off' })
-        else setState({ status: 'error', message: cause instanceof ApiError ? cause.message : "Web of Science couldn't be reached." })
+        else setState({ status: 'error', message: cause instanceof ApiError ? cause.message : msg("Web of Science couldn't be reached.") })
       })
     return () => { cancelled = true }
   }, [from, to])
@@ -64,9 +66,9 @@ export function MissingFromForm({ entries, onProfile, years: { from, to }, locke
 
   const years = from === to ? String(from) : `${from}–${to}`
   if (state.status === 'off') return null
-  if (state.status === 'loading') return <p className="missing-card missing-quiet" role="status"><LoaderCircle className="wos-spin" aria-hidden="true" />Looking for your {years} articles in Web of Science…</p>
-  if (state.status === 'error') return <p className="missing-card missing-quiet" role="status"><Search aria-hidden="true" />Couldn't look for your articles in Web of Science: {state.message}</p>
-  if (state.status === 'no-identifier') return <p className="missing-card missing-quiet"><Search aria-hidden="true" /><span>Let PEA find your Web of Science articles: add your ResearcherID or ORCID iD in <Link to="/profile#identifiers" className="text-action">My profile → Research identifiers</Link>.</span></p>
+  if (state.status === 'loading') return <p className="missing-card missing-quiet" role="status"><LoaderCircle className="wos-spin" aria-hidden="true" />{t("Looking for your {years} articles in Web of Science…", { years })}</p>
+  if (state.status === 'error') return <p className="missing-card missing-quiet" role="status"><Search aria-hidden="true" />{t("Couldn't look for your articles in Web of Science: {message}", { message: t(state.message) })}</p>
+  if (state.status === 'no-identifier') return <p className="missing-card missing-quiet"><Search aria-hidden="true" /><span>{t("Let PEA find your Web of Science articles: add your ResearcherID or ORCID iD in")} <Link to="/profile#identifiers" className="text-action">{t("My profile → Research identifiers")}</Link></span></p>
 
   const missing = state.documents.filter(article => !dismissed.has(articleKey(article)) && !inForm(article, entries)
     && !(article.doi && onProfile.has(article.doi.toLowerCase())))
@@ -77,25 +79,25 @@ export function MissingFromForm({ entries, onProfile, years: { from, to }, locke
     <div className="missing-heading">
       <Search aria-hidden="true" />
       <div>
-        <h2 id="missing-heading">{missing.length} Web of Science {missing.length === 1 ? 'article' : 'articles'} from {years} {missing.length === 1 ? "isn't" : "aren't"} in your form</h2>
-        <p>Found by the identifiers on your profile. Add the ones that count for this evaluation{locked ? ' (use “Update submission” first)' : ''}.</p>
+        <h2 id="missing-heading">{t(missing.length === 1 ? "{n} Web of Science article from {years} isn't in your form" : "{n} Web of Science articles from {years} aren't in your form", { n: missing.length, years })}</h2>
+        <p>{t(locked ? "Found by the identifiers on your profile. Add the ones that count for this evaluation (use “Update submission” first)." : "Found by the identifiers on your profile. Add the ones that count for this evaluation.")}</p>
       </div>
     </div>
     <ul className="missing-list">
       {shown.map(article => <li key={articleKey(article)}>
         <div>
           <p>{article.title}</p>
-          <small>{[article.source_title, article.year].filter(Boolean).join(', ')}{article.times_cited !== null && ` · cited ${article.times_cited}`}{article.doi && ` · ${article.doi}`}</small>
-          {article.includes_you === false && <small className="missing-warn">Your family name isn't among its authors.</small>}
+          <small>{[article.source_title, article.year].filter(Boolean).join(', ')}{article.times_cited !== null && ` · ${t("cited {n}", { n: article.times_cited })}`}{article.doi && ` · ${article.doi}`}</small>
+          {article.includes_you === false && <small className="missing-warn">{t("Your family name isn't among its authors.")}</small>}
         </div>
         <div className="missing-actions">
-          {!locked && <Button variant="outline" size="sm" onClick={() => onAdd(article)}><Plus aria-hidden="true" />Add</Button>}
-          <Button variant="ghost" size="sm" aria-label={`Not mine or doesn't count: hide ${article.title}`} title="Not mine, or doesn't count: hide it" onClick={() => dismiss(article)}><X aria-hidden="true" />Not mine</Button>
+          {!locked && <Button variant="outline" size="sm" onClick={() => onAdd(article)}><Plus aria-hidden="true" />{t("Add")}</Button>}
+          <Button variant="ghost" size="sm" aria-label={t("Not mine or doesn't count: hide {title}", { title: article.title ?? '' })} title={t("Not mine, or doesn't count: hide it")} onClick={() => dismiss(article)}><X aria-hidden="true" />{t("Not mine")}</Button>
         </div>
       </li>)}
     </ul>
     {missing.length > SHOWN && <button type="button" className="text-action missing-more" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
-      <ChevronDown aria-hidden="true" className={expanded ? 'missing-chevron-open' : undefined} />{expanded ? 'Show fewer' : `Show all ${missing.length}`}
+      <ChevronDown aria-hidden="true" className={expanded ? 'missing-chevron-open' : undefined} />{expanded ? t("Show fewer") : t("Show all {n}", { n: missing.length })}
     </button>}
   </section>
 }

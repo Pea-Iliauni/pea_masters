@@ -1,6 +1,8 @@
 import type { Feature } from "write-excel-file/browser"
 import type { Role } from "./auth"
 import { api } from "./api"
+import { msg } from "./i18n/msg"
+import type { T } from "./i18n"
 import { nameFromEmail } from "./names"
 import { groupByFaculty, localName, type Person, type Unit } from "./people"
 
@@ -75,7 +77,7 @@ const HEADERS: Record<Column, string[]> = {
   faculty: ["faculty", "school", "ფაკულტეტი", "სკოლა"],
   department: ["department", "დეპარტამენტი"],
   role: ["role", "roles", "როლი", "როლები"],
-  deactivate: ["deactivate", "deactivation", "დეაქტივაცია", "გააუქმე", "გაუქმება"],
+  deactivate: ["deactivate", "deactivation", "დეაქტივაცია", "გააუქმე", "გაუქმება", "გათიშვა"],
 }
 
 const ROLE_WORDS: Record<string, Role> = {
@@ -85,8 +87,10 @@ const ROLE_WORDS: Record<string, Role> = {
 }
 
 /** The choices the template's role column offers (an Excel list can't hold commas, so "+" joins roles) */
-const ROLE_CHOICES_ADMIN = ["Researcher", "Coordinator", "Admin", "Coordinator + Researcher", "Admin + Researcher"]
-const ROLE_CHOICES_COORDINATOR = ["Researcher"]
+function roleChoicesFor(importer: Importer, t: T) {
+  const [researcher, coordinator, admin] = [t("Researcher"), t("Coordinator"), t("Admin")]
+  return importer.canManageRoles ? [researcher, coordinator, admin, `${coordinator} + ${researcher}`, `${admin} + ${researcher}`] : [researcher]
+}
 
 const simplify = (text: string) => text.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim()
 const headerTitle = (text: string) => simplify(text.replace(/\(.*?\)|\*/g, ""))
@@ -142,22 +146,29 @@ export function matchUnits(units: Unit[], facultyText: string, departmentText: s
   return result
 }
 
-export class ImportFileError extends Error {}
+/** The message is an English text to show with t(message, values) */
+export class ImportFileError extends Error {
+  values?: Record<string, number>
+  constructor(message: string, values?: Record<string, number>) {
+    super(message)
+    this.values = values
+  }
+}
 
 /** Reads the first sheet of an .xlsx file into rows. The Excel reader is loaded only now. */
 export async function readPeopleFile(file: File, units: Unit[], importer: Importer): Promise<ImportRow[]> {
-  if (!/\.xlsx$/i.test(file.name)) throw new ImportFileError("Choose an Excel workbook (.xlsx). In Excel or Google Sheets, use Save as / Download → .xlsx.")
-  if (file.size > MAX_FILE_BYTES) throw new ImportFileError("This file is larger than 5 MB. A list of 1000 people is far smaller: check it's the right file.")
+  if (!/\.xlsx$/i.test(file.name)) throw new ImportFileError(msg("Choose an Excel workbook (.xlsx). In Excel or Google Sheets, use Save as / Download → .xlsx."))
+  if (file.size > MAX_FILE_BYTES) throw new ImportFileError(msg("This file is larger than 5 MB. A list of 1000 people is far smaller: check it's the right file."))
   const { readSheet } = await import("read-excel-file/universal")
   let data: unknown[][]
   try {
     data = await readSheet(file) as unknown[][]
   } catch {
-    throw new ImportFileError("Couldn't read this file. Open it in Excel, save it as an Excel workbook (.xlsx), and try again.")
+    throw new ImportFileError(msg("Couldn't read this file. Open it in Excel, save it as an Excel workbook (.xlsx), and try again."))
   }
 
   const headerIndex = data.findIndex(row => row.some(cell => cellText(cell) !== ""))
-  if (headerIndex < 0) throw new ImportFileError("The first sheet of this file is empty.")
+  if (headerIndex < 0) throw new ImportFileError(msg("The first sheet of this file is empty."))
   const header = data[headerIndex].map(cell => headerTitle(cellText(cell)))
   const columns = {} as Partial<Record<Column, number>>
   for (const column of Object.keys(HEADERS) as Column[]) {
@@ -165,7 +176,7 @@ export async function readPeopleFile(file: File, units: Unit[], importer: Import
     if (index >= 0) columns[column] = index
   }
   if (columns.email === undefined) {
-    throw new ImportFileError("The first row needs the column titles: email, name, faculty, department, role, deactivate. Download the template to see them.")
+    throw new ImportFileError(msg("The first row needs the column titles: email, name, faculty, department, role, deactivate. Download the template to see them."))
   }
 
   const rows: ImportRow[] = []
@@ -183,9 +194,9 @@ export async function readPeopleFile(file: File, units: Unit[], importer: Import
       sheetRow: headerIndex + offset + 2,
     })
   })
-  if (rows.length === 0) throw new ImportFileError("This file has the column titles but no people under them.")
+  if (rows.length === 0) throw new ImportFileError(msg("This file has the column titles but no people under them."))
   if (rows.length > IMPORT_LIMIT) {
-    throw new ImportFileError(`This file lists ${rows.length} people. Use at most ${IMPORT_LIMIT} at a time: split the list into several files.`)
+    throw new ImportFileError(msg("This file lists {n} people. Use at most {max} at a time: split the list into several files."), { n: rows.length, max: IMPORT_LIMIT })
   }
   return rows
 }
@@ -200,68 +211,69 @@ export type CheckContext = {
   registered: Map<string, Person>
   importer: Importer
   language: "KA" | "EN"
+  t: T
 }
 
 /** The problems of each row, by row key. Blank rows are ignored. */
 export function checkRows(rows: ImportRow[], context: CheckContext): Map<string, RowProblems> {
-  const { importer } = context
+  const { importer, t } = context
   const byKey = new Map<string, RowProblems>()
   const firstWithEmail = new Map<string, number>()
   const coordinatorOf = new Map<string, number>()
   const unitName = (id: string) => {
     const unit = context.units.find(item => item.id === id)
-    return unit ? localName(unit.name, context.language) : "this department"
+    return unit ? localName(unit.name, context.language) : t("this department")
   }
 
   rows.forEach((row, index) => {
     if (isBlank(row)) return
     const problems: RowProblems = {}
     const email = row.email.trim().toLowerCase()
-    const label = (at: number) => (rows[at].sheetRow ? `row ${rows[at].sheetRow}` : `line ${at + 1}`)
+    const label = (at: number) => (rows[at].sheetRow ? t("row {n}", { n: rows[at].sheetRow }) : t("line {n}", { n: at + 1 }))
     const person = context.registered.get(email)
 
-    if (!email) problems.email = "Email is required."
-    else if (!EMAIL.test(email)) problems.email = "This isn't a valid email address."
-    else if (firstWithEmail.has(email)) problems.email = `Also on ${label(firstWithEmail.get(email)!)}.`
+    if (!email) problems.email = t("Email is required.")
+    else if (!EMAIL.test(email)) problems.email = t("This isn't a valid email address.")
+    else if (firstWithEmail.has(email)) problems.email = t("Also on {line}.", { line: label(firstWithEmail.get(email)!) })
     else if (row.deactivate) {
-      if (!person) problems.email = `Nobody with this email is registered${importer.canManageRoles ? "" : " in your department"}.`
-      else if (email === importer.email.toLowerCase()) problems.email = "You can't deactivate your own account."
-      else if (person.status === "deactivated") problems.email = `${person.display_name} is already deactivated.`
-      else if (!importer.canManageRoles && person.roles.some(role => role !== "member")) problems.email = "Coordinators can deactivate Researchers only. Ask an Admin."
-    } else if (person) problems.email = `Already registered: ${person.display_name}. To deactivate them, tick Deactivate.`
+      if (!person) problems.email = importer.canManageRoles ? t("Nobody with this email is registered.") : t("Nobody with this email is registered in your department.")
+      else if (email === importer.email.toLowerCase()) problems.email = t("You can't deactivate your own account.")
+      else if (person.status === "deactivated") problems.email = t("{name} is already deactivated.", { name: person.display_name })
+      else if (!importer.canManageRoles && person.roles.some(role => role !== "member")) problems.email = t("Coordinators can deactivate Researchers only. Ask an Admin.")
+    } else if (person) problems.email = t("Already registered: {name}. To deactivate them, tick Deactivate.", { name: person.display_name })
     if (email && !firstWithEmail.has(email)) firstWithEmail.set(email, index)
 
-    if (row.deactivateText) problems.deactivate = `Enter X or leave it empty, not “${row.deactivateText}”.`
+    if (row.deactivateText) problems.deactivate = t("Enter X or leave it empty, not “{text}”.", { text: row.deactivateText })
 
     if (!row.deactivate) {
       const name = row.name.trim()
-      if (FORMULA_START.test(name)) problems.name = "A name can't start with =, +, - or @."
-      else if (!name && email && !nameFromEmail(email)) problems.name = "Enter their name: it can't be worked out from this email."
+      if (FORMULA_START.test(name)) problems.name = t("A name can't start with =, +, - or @.")
+      else if (!name && email && !nameFromEmail(email)) problems.name = t("Enter their name: it can't be worked out from this email.")
 
-      if (row.facultyText) problems.faculty = `No faculty called “${row.facultyText}”. Choose one.`
+      if (row.facultyText) problems.faculty = t("No faculty called “{text}”. Choose one.", { text: row.facultyText })
       if (row.departmentText) {
         problems.department = context.units.filter(unit => unit.kind === "department"
           && Object.values(unit.name).some(n => simplify(n) === simplify(row.departmentText))).length > 1
-          ? `“${row.departmentText}” is in several faculties. Choose the faculty.`
-          : `No department called “${row.departmentText}”${row.facultyId ? " in this faculty" : ""}. Choose one.`
-      } else if (row.facultyId && !row.departmentId) problems.department = "Choose a department: people belong to departments."
+          ? t("“{text}” is in several faculties. Choose the faculty.", { text: row.departmentText })
+          : t(row.facultyId ? "No department called “{text}” in this faculty. Choose one." : "No department called “{text}”. Choose one.", { text: row.departmentText })
+      } else if (row.facultyId && !row.departmentId) problems.department = t("Choose a department: people belong to departments.")
       else if (!importer.canManageRoles && !importer.coordinated.includes(row.departmentId)) {
-        problems.department = "Choose your department: you can register Researchers in your own department only."
+        problems.department = t("Choose your department: you can register Researchers in your own department only.")
       }
 
-      if (row.roleText) problems.roles = `Unknown role: “${row.roleText}”. Use Researcher, Coordinator or Admin.`
-      else if (row.roles.length === 0) problems.roles = "Choose at least one role."
-      else if (!importer.canManageRoles && row.roles.some(role => role !== "member")) problems.roles = "Coordinators can register Researchers only."
+      if (row.roleText) problems.roles = t("Unknown role: “{text}”. Use Researcher, Coordinator or Admin.", { text: row.roleText })
+      else if (row.roles.length === 0) problems.roles = t("Choose at least one role.")
+      else if (!importer.canManageRoles && row.roles.some(role => role !== "member")) problems.roles = t("Coordinators can register Researchers only.")
       else if (row.roles.includes("coordinator")) {
         const unit = context.units.find(item => item.id === row.departmentId)
-        if (!row.departmentId) problems.roles = "A Coordinator needs the department they coordinate."
-        else if (unit?.coordinator) problems.roles = `${unitName(row.departmentId)} already has a Coordinator: ${unit.coordinator.display_name}.`
-        else if (coordinatorOf.has(row.departmentId)) problems.roles = `${label(coordinatorOf.get(row.departmentId)!)} already coordinates ${unitName(row.departmentId)}.`
+        if (!row.departmentId) problems.roles = t("A Coordinator needs the department they coordinate.")
+        else if (unit?.coordinator) problems.roles = t("{department} already has a Coordinator: {name}.", { department: unitName(row.departmentId), name: unit.coordinator.display_name })
+        else if (coordinatorOf.has(row.departmentId)) problems.roles = t("{line} already coordinates {department}.", { line: label(coordinatorOf.get(row.departmentId)!), department: unitName(row.departmentId) })
         else coordinatorOf.set(row.departmentId, index)
       }
     }
 
-    if (row.serverError && Object.keys(problems).length === 0) problems.email = row.serverError
+    if (row.serverError && Object.keys(problems).length === 0) problems.email = t(row.serverError)
     if (Object.keys(problems).length) byKey.set(row.key, problems)
   })
   return byKey
@@ -330,7 +342,7 @@ function dropdowns(lists: Dropdown[], utility: typeof import("write-excel-file/u
  * An .xlsx with the columns to fill in (with dropdowns), how to fill them in, and the faculties and departments.
  * A Coordinator's template lists only their own departments and offers only the Researcher role.
  */
-export async function downloadTemplate(units: Unit[], language: "KA" | "EN", importer: Importer) {
+export async function downloadTemplate(units: Unit[], language: "KA" | "EN", importer: Importer, t: T) {
   const [{ default: writeExcelFile }, utility] = await Promise.all([import("write-excel-file/browser"), import("write-excel-file/utility")])
   const visible = importer.canManageRoles ? units : units.filter(unit =>
     unit.kind === "department" ? importer.coordinated.includes(unit.id)
@@ -345,60 +357,60 @@ export async function downloadTemplate(units: Unit[], language: "KA" | "EN", imp
   const departmentNames = unique(groups.flatMap(group => group.departments.flatMap(d => [d.name.en, d.name.ka])))
   const listRows = Math.max(structure.length, facultyNames.length, departmentNames.length)
   const structureData = [
-    [bold("faculty"), bold("department"), bold("ფაკულტეტი"), bold("დეპარტამენტი"), null, bold("faculty names (for the lists)"), bold("department names (for the lists)")],
+    [bold("faculty"), bold("department"), bold("ფაკულტეტი"), bold("დეპარტამენტი"), null, bold(t("faculty names (for the lists)")), bold(t("department names (for the lists)"))],
     ...Array.from({ length: listRows }, (_, i) => [...(structure[i] ?? ["", "", "", ""]), null, facultyNames[i] ?? "", departmentNames[i] ?? ""]),
   ]
 
-  const roleChoices = importer.canManageRoles ? ROLE_CHOICES_ADMIN : ROLE_CHOICES_COORDINATOR
+  const roleChoices = roleChoicesFor(importer, t)
   const lists: Dropdown[] = [
     ...(facultyNames.length ? [{
-      column: "C", choices: `Structure!$F$2:$F$${facultyNames.length + 1}`, title: "Faculty",
-      prompt: "Optional. Click the arrow to choose. Needed only when a department name is in several faculties.",
-      error: "Choose a faculty from the list (click the arrow).",
+      column: "C", choices: `Structure!$F$2:$F$${facultyNames.length + 1}`, title: t("Faculty"),
+      prompt: t("Optional. Click the arrow to choose. Needed only when a department name is in several faculties."),
+      error: t("Choose a faculty from the list (click the arrow)."),
     }] : []),
     ...(departmentNames.length ? [{
-      column: "D", choices: `Structure!$G$2:$G$${departmentNames.length + 1}`, title: "Department",
-      prompt: importer.canManageRoles ? "Click the arrow to choose their department. Leave empty for no department." : "Click the arrow to choose your department.",
-      error: "Choose a department from the list (click the arrow).",
+      column: "D", choices: `Structure!$G$2:$G$${departmentNames.length + 1}`, title: t("Department"),
+      prompt: importer.canManageRoles ? t("Click the arrow to choose their department. Leave empty for no department.") : t("Click the arrow to choose your department."),
+      error: t("Choose a department from the list (click the arrow)."),
     }] : []),
     {
-      column: "E", choices: `"${roleChoices.join(",")}"`, title: "Role",
+      column: "E", choices: `"${roleChoices.join(",")}"`, title: t("Role"),
       prompt: importer.canManageRoles
-        ? "Click the arrow to choose. A Coordinator coordinates their department. Empty means Researcher."
-        : "Coordinators register Researchers only. Empty means Researcher.",
-      error: "Choose a role from the list (click the arrow).",
+        ? t("Click the arrow to choose. A Coordinator coordinates their department. Empty means Researcher.")
+        : t("Coordinators register Researchers only. Empty means Researcher."),
+      error: t("Choose a role from the list (click the arrow)."),
     },
     {
-      column: "F", choices: '"X"', title: "Deactivate",
-      prompt: "Enter X to deactivate this registered person. Only the email is needed then. Leave empty to register someone.",
-      error: "Only X can be entered here. Leave the cell empty to register the person instead.",
+      column: "F", choices: '"X"', title: t("Deactivate"),
+      prompt: t("Enter X to deactivate this registered person. Only the email is needed then. Leave empty to register someone."),
+      error: t("Only X can be entered here. Leave the cell empty to register the person instead."),
     },
   ]
 
   const help = [
-    [bold("How to fill in the People sheet")],
-    ["One person per row. Keep the titles in the first row. Click a cell to see what goes in it; columns with a list show an arrow."],
+    [bold(t("How to fill in the People sheet"))],
+    [t("One person per row. Keep the titles in the first row. Click a cell to see what goes in it; columns with a list show an arrow.")],
     [""],
-    [bold("email"), "Required. Their university Google address, e.g. name.surname@iliauni.edu.ge."],
-    [bold("name"), "Optional. Left empty, it's worked out from the email; their official Google name replaces it at first sign-in."],
-    [bold("faculty"), "Optional. Choose from the list. Needed only when a department name is in several faculties."],
-    [bold("department"), importer.canManageRoles ? "Choose from the list. Leave empty for people without a department." : "Choose your department from the list."],
-    [bold("role"), importer.canManageRoles ? "Researcher, Coordinator (coordinates their department) or Admin. Empty means Researcher." : "Researcher. Coordinators register Researchers only."],
-    [bold("deactivate"), "X to deactivate someone already registered: only their email is needed. They're signed out at once; their data is kept."],
+    [bold(t("email")), t("Required. Their university Google address, e.g. name.surname@iliauni.edu.ge.")],
+    [bold(t("name")), t("Optional. Left empty, it's worked out from the email; their official Google name replaces it at first sign-in.")],
+    [bold(t("faculty")), t("Optional. Choose from the list. Needed only when a department name is in several faculties.")],
+    [bold(t("department")), importer.canManageRoles ? t("Choose from the list. Leave empty for people without a department.") : t("Choose your department from the list.")],
+    [bold(t("role")), importer.canManageRoles ? t("Researcher, Coordinator (coordinates their department) or Admin. Empty means Researcher.") : t("Researcher. Coordinators register Researchers only.")],
+    [bold(t("deactivate")), t("X to deactivate someone already registered: only their email is needed. They're signed out at once; their data is kept.")],
     [""],
-    ["People already registered are reported, not changed. At most 1000 rows per file."],
-    ["You can review and correct everything on the site before anything is saved."],
+    [t("People already registered are reported, not changed. At most 1000 rows per file.")],
+    [t("You can review and correct everything on the site before anything is saved.")],
   ]
   await writeExcelFile([
     {
-      sheet: "People", stickyRowsCount: 1,
-      data: [[bold("email"), bold("name (optional)"), bold("faculty"), bold("department"), bold("role"), bold("deactivate")]],
+      sheet: t("People"), stickyRowsCount: 1,
+      data: [[bold(t("email")), bold(t("name (optional)")), bold(t("faculty")), bold(t("department")), bold(t("role")), bold(t("deactivate"))]],
       columns: [{ width: 36 }, { width: 26 }, { width: 40 }, { width: 36 }, { width: 26 }, { width: 12 }],
     },
-    { sheet: "How to fill in", data: help, columns: [{ width: 14 }, { width: 120 }] },
+    { sheet: t("How to fill in"), data: help, columns: [{ width: 14 }, { width: 120 }] },
     {
       sheet: "Structure", stickyRowsCount: 1, data: structureData,
       columns: [{ width: 40 }, { width: 36 }, { width: 40 }, { width: 36 }, { width: 4 }, { width: 40 }, { width: 40 }],
     },
-  ], { features: [dropdowns(lists, utility)] }).toFile("PEA people template.xlsx")
+  ], { features: [dropdowns(lists, utility)] }).toFile(`${t("PEA people template")}.xlsx`)
 }

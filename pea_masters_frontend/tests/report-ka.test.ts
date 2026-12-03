@@ -10,7 +10,7 @@ test("words, names from the data, and numbers", () => {
   expect(t("Computer Science (12)")).toBe("კომპიუტერული მეცნიერებები (12)")
   expect(t("2.1 Article")).toBe("2.1 სტატია")
   expect([t("12.5"), t("—"), t("")]).toEqual(["12.5", "—", ""])
-  expect(t(" People ")).toBe(" პირები ")
+  expect(t(" People ")).toBe(" თანამშრომლები ")
 })
 
 test("titles made from fields, without taking names apart", () => {

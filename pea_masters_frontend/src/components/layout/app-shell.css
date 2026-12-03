@@ -38,6 +38,8 @@
 .dashboard-brand { flex-direction: row; align-items: center; gap: 12px; padding: 4px 8px; margin-bottom: 20px; }
 .brand-mark { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: var(--radius-lg); background: var(--primary); color: var(--primary-foreground); font-size: 12px; font-weight: 500; }
 .dashboard-brand p { font-size: 15px; line-height: 22px; font-weight: 600; white-space: nowrap; color: var(--foreground); }
+:lang(ka) .dashboard-brand p { font-size: 13px; } /* the Georgian name is longer */
+:lang(ka) .dashboard-brand small { font-size: 11px; }
 .dashboard-brand small, .user-card small { font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
 .dashboard-nav { padding: 0; }
 .workspace-label { padding: 4px 12px; margin-bottom: 4px; font-size: 11px; line-height: 16px; letter-spacing: .66px; font-weight: 600; color: var(--color-neutral-500); }

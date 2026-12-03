@@ -98,7 +98,8 @@ def test_a_reminder_when_the_deadline_is_near(as_admin, base, team):  # noqa: F8
 def test_the_dashboard_summary(as_admin, base, team):  # noqa: F811
     custom = team["head"].post(f"{base}/evaluation-forms", json={
         "name": {"en": "Lab form", "ka": ""}, "description": "", "structure": {"version": 1, "total_minimum": 30,
-            "parts": [{"id": "lab", "numeral": "I", "name": {"en": "Lab"}, "min": 20, "cap": 25, "items": [
+            "parts": [{"id": "lab", "numeral": "I", "name": {"en": "Lab", "ka": "ლაბი"}, "min": 20, "cap": 25,
+             "items": [
                 {"id": "talk", "name": {"en": "A talk"}, "points": 10}]}]}}).json()
     p = period(as_admin, base)
     send(team["head"], base, p["id"], [team["ids"]["nino"]], custom["id"])
@@ -109,7 +110,8 @@ def test_the_dashboard_summary(as_admin, base, team):  # noqa: F811
 
     [brief] = nino.get("/api/v1/me/evaluations").json()
     assert (brief["score"], brief["total_minimum"], brief["deadline_extended"]) == (25, 30, False)  # capped at 25
-    assert brief["parts"] == [{"id": "lab", "numeral": "I", "name": "Lab", "score": 25, "min": 20, "cap": 25}]
+    assert brief["parts"] == [{"id": "lab", "numeral": "I", "name": "Lab", "name_ka": "ლაბი", "score": 25, "min": 20,
+                               "cap": 25}]
 
 
 def test_the_review_queue(as_admin, base, team):  # noqa: F811

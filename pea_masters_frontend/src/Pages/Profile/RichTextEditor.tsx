@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n"
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react"
 import { Bold, Image as ImageIcon, Italic, List, Paperclip, Underline } from "lucide-react"
 
@@ -20,6 +21,7 @@ type Props = {
  * bold / italic / underline / bullet list / link / inline image.
  */
 export function RichTextEditor({ initialHtml, onChange, maxLength, label, placeholder, lang }: Props) {
+  const t = useT()
   const editorRef = useRef<HTMLDivElement>(null)
   const savedRange = useRef<Range | null>(null)
   const imageInput = useRef<HTMLInputElement>(null)
@@ -101,8 +103,8 @@ export function RichTextEditor({ initialHtml, onChange, maxLength, label, placeh
 
   const insertImage = (file: File | undefined) => {
     if (!file) return
-    if (!["image/png", "image/jpeg"].includes(file.type)) return setError("Images must be JPG or PNG.")
-    if (file.size > MAX_IMAGE_BYTES) return setError("Images must be 2 MB or smaller.")
+    if (!["image/png", "image/jpeg"].includes(file.type)) return setError(t("Images must be JPG or PNG."))
+    if (file.size > MAX_IMAGE_BYTES) return setError(t("Images must be 2 MB or smaller."))
     setError(null)
     const reader = new FileReader()
     reader.onload = () => {
@@ -114,30 +116,30 @@ export function RichTextEditor({ initialHtml, onChange, maxLength, label, placeh
   }
 
   const toolbar: { format: Format; label: string; Icon: typeof Bold }[] = [
-    { format: "bold", label: "Bold", Icon: Bold },
-    { format: "italic", label: "Italic", Icon: Italic },
-    { format: "underline", label: "Underline", Icon: Underline },
+    { format: "bold", label: t("Bold"), Icon: Bold },
+    { format: "italic", label: t("Italic"), Icon: Italic },
+    { format: "underline", label: t("Underline"), Icon: Underline },
   ]
 
   return (
     <div className="rte">
-      <div className="rte-toolbar" role="toolbar" aria-label="Formatting">
+      <div className="rte-toolbar" role="toolbar" aria-label={t("Formatting")}>
         {toolbar.map(({ format, label: name, Icon }) => (
           <button key={format} type="button" aria-label={name} aria-pressed={active[format]} onMouseDown={e => e.preventDefault()} onClick={() => exec(format)}><Icon /></button>
         ))}
         <span className="rte-divider" aria-hidden="true" />
-        <button type="button" aria-label="Bulleted list" aria-pressed={active.insertUnorderedList} onMouseDown={e => e.preventDefault()} onClick={() => exec("insertUnorderedList")}><List /></button>
-        <button type="button" aria-label="Insert link" aria-expanded={linkOpen} onMouseDown={e => e.preventDefault()} onClick={() => { rememberSelection(); setLinkOpen(open => !open) }}><Paperclip /></button>
-        <button type="button" aria-label="Insert image" onMouseDown={e => e.preventDefault()} onClick={() => { rememberSelection(); imageInput.current?.click() }}><ImageIcon /></button>
+        <button type="button" aria-label={t("Bulleted list")} aria-pressed={active.insertUnorderedList} onMouseDown={e => e.preventDefault()} onClick={() => exec("insertUnorderedList")}><List /></button>
+        <button type="button" aria-label={t("Insert link")} aria-expanded={linkOpen} onMouseDown={e => e.preventDefault()} onClick={() => { rememberSelection(); setLinkOpen(open => !open) }}><Paperclip /></button>
+        <button type="button" aria-label={t("Insert image")} onMouseDown={e => e.preventDefault()} onClick={() => { rememberSelection(); imageInput.current?.click() }}><ImageIcon /></button>
         <input ref={imageInput} type="file" accept="image/png,image/jpeg" hidden onChange={e => { insertImage(e.target.files?.[0]); e.target.value = "" }} />
       </div>
 
       {linkOpen && (
         <form className="rte-link" onSubmit={submitLink}>
-          <label htmlFor="rte-link-url">Link URL</label>
+          <label htmlFor="rte-link-url">{t("Link URL")}</label>
           <input id="rte-link-url" type="text" inputMode="url" autoFocus placeholder="https://" value={linkUrl} onChange={e => setLinkUrl(e.target.value)} onKeyDown={e => { if (e.key === "Escape") setLinkOpen(false) }} />
-          <button type="submit" className="text-action">Insert</button>
-          <button type="button" className="rte-link-cancel" onClick={() => setLinkOpen(false)}>Cancel</button>
+          <button type="submit" className="text-action">{t("Insert")}</button>
+          <button type="button" className="rte-link-cancel" onClick={() => setLinkOpen(false)}>{t("Cancel")}</button>
         </form>
       )}
 

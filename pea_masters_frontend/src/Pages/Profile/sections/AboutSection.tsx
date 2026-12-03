@@ -1,3 +1,5 @@
+import { shortDateTime } from "@/lib/i18n/dates"
+import { msg, useT } from "@/lib/i18n"
 import { useEffect, useMemo, useState } from "react"
 import { Check, Info, Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -10,8 +12,8 @@ import { IdentifiersCard } from "./IdentifiersCard"
 import "../GeneralInformationPage.css"
 
 const languageCopy = {
-  EN: { name: "English", other: "ქართული", otherPurpose: "Georgian", htmlLang: "en" },
-  KA: { name: "Georgian", other: "English", otherPurpose: "English", htmlLang: "ka" },
+  EN: { name: msg("English"), htmlLang: "en" },
+  KA: { name: msg("Georgian"), htmlLang: "ka" },
 } as const
 
 /** What this section edits: the biography in each interface language. (The photo is changed in the header above.) */
@@ -21,12 +23,9 @@ function draftOf(profile: MyProfile): Draft {
   return { biography: { EN: profile.biography.en ?? "", KA: profile.biography.ka ?? "" } }
 }
 
-function formatSaved(value: string | null) {
-  return value ? new Date(value).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null
-}
-
 /** General information: biography (English and Georgian) and research identifiers, saved on the server. */
 export function AboutSection({ profile }: { profile: MyProfile }) {
+  const t = useT()
   const { language } = useLanguage()
   const copy = languageCopy[language]
   const saved = useMemo(() => draftOf(profile), [profile])
@@ -66,38 +65,38 @@ export function AboutSection({ profile }: { profile: MyProfile }) {
       setEditorVersion(version => version + 1)
       setSavedNotice(true)
     } catch (cause) {
-      setSaveError(cause instanceof ApiError ? cause.message : "Something went wrong. Your changes weren't saved.")
+      setSaveError(cause instanceof ApiError ? t(cause.message) : t("Something went wrong. Your changes weren't saved."))
     } finally {
       setSaving(false)
     }
   }
 
-  const lastSaved = formatSaved(profile.updated_at)
+  const lastSaved = profile.updated_at && shortDateTime(new Date(profile.updated_at), language)
 
   return (
     <section id="general" className="profile-section" aria-labelledby="general-heading">
       <div className="section-heading">
         <div>
-          <h2 id="general-heading">General information</h2>
-          <p>Your biography appears on your profile and CV.</p>
+          <h2 id="general-heading">{t("General information")}</h2>
+          <p>{t("Your biography appears on your profile and CV.")}</p>
         </div>
         <div className="page-actions">
-          <span className="save-status" role="status">{savedNotice && !dirty && <><Check aria-hidden="true" />Changes saved</>}</span>
-          {dirty && <Button variant="outline" className="dashboard-button" disabled={saving} onClick={cancel}>Cancel</Button>}
-          <Button className="dashboard-button" disabled={!dirty || saving || overLimit} onClick={() => void save()}><Save />{saving ? "Saving…" : "Save changes"}</Button>
+          <span className="save-status" role="status">{savedNotice && !dirty && <><Check aria-hidden="true" />{t("Changes saved")}</>}</span>
+          {dirty && <Button variant="outline" className="dashboard-button" disabled={saving} onClick={cancel}>{t("Cancel")}</Button>}
+          <Button className="dashboard-button" disabled={!dirty || saving || overLimit} onClick={() => void save()}><Save />{saving ? t("Saving…") : t("Save changes")}</Button>
         </div>
       </div>
 
       {saveError && <div className="form-error-summary" role="alert">{saveError}</div>}
 
       <div className="dashboard-card profile-card">
-        <div className="card-heading"><h3>Biography</h3></div>
+        <div className="card-heading"><h3>{t("Biography")}</h3></div>
         <div className="info-banner">
           <Info aria-hidden="true" />
           <div>
-            <p>You are entering information in {copy.name}</p>
+            <p>{t(language === "EN" ? "You are writing the English text" : "You are writing the Georgian text")}</p>
             <small>
-              Content you enter is saved in the interface language you selected ({language}). Switch to <span lang={language === "EN" ? "ka" : "en"}>{copy.other}</span> in the top bar to enter {copy.otherPurpose} text.
+              {t("It is saved for the language you selected in the top bar ({language}). Change the language there to write the other text.", { language })}
             </small>
           </div>
         </div>
@@ -106,13 +105,13 @@ export function AboutSection({ profile }: { profile: MyProfile }) {
           initialHtml={draft.biography[language]}
           onChange={html => { setDraft(current => ({ ...current, biography: { ...current.biography, [language]: html } })); setSavedNotice(false) }}
           maxLength={BIOGRAPHY_MAX_LENGTH}
-          label={`Biography (${copy.name})`}
-          placeholder={`Write a short biography in ${copy.name}…`}
+          label={t("Biography ({language})", { language: t(copy.name) })}
+          placeholder={t(language === "EN" ? "Write a short biography in English…" : "Write a short biography in Georgian…")}
           lang={copy.htmlLang}
         />
         <div className="editor-footer">
-          <span>{dirty ? "Unsaved changes" : lastSaved ? `Saved · ${lastSaved}` : "Not saved yet"}</span>
-          <span className={overLimit ? "over-limit" : undefined}>{characterCount} / {BIOGRAPHY_MAX_LENGTH} characters</span>
+          <span>{dirty ? t("Unsaved changes") : lastSaved ? t("Saved · {date}", { date: lastSaved }) : t("Not saved yet")}</span>
+          <span className={overLimit ? "over-limit" : undefined}>{t("{n} / {max} characters", { n: characterCount, max: BIOGRAPHY_MAX_LENGTH })}</span>
         </div>
       </div>
 

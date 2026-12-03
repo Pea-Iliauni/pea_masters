@@ -1,3 +1,4 @@
+import { msg, useT, type T } from "@/lib/i18n"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useBlocker, useNavigate, useSearchParams } from "react-router"
 import { ArrowLeft, Check, Download, FileSpreadsheet, Plus, Trash2, TriangleAlert } from "lucide-react"
@@ -18,19 +19,17 @@ import { ConfirmDialog } from "@/Pages/CvBuilder/cv-ui"
 import "./PeoplePage.css"
 
 const ROLE_OPTIONS: { role: Role; label: string }[] = [
-  { role: "member", label: "Researcher" }, { role: "coordinator", label: "Coordinator" }, { role: "admin", label: "Admin" },
+  { role: "member", label: msg("Researcher") }, { role: "coordinator", label: msg("Coordinator") }, { role: "admin", label: msg("Admin") },
 ]
 
 type Counts = { add: number; deactivate: number }
 type Stage = { kind: "editing" } | { kind: "checking" } | ({ kind: "confirm" } & Counts) | { kind: "saving" } | ({ kind: "done" } & Counts)
 
-const people = (count: number) => `${count} ${count === 1 ? "person" : "people"}`
-
 /** "Register 3 people", "Deactivate 1 person", "Register 3 and deactivate 1" */
-function actionLabel({ add, deactivate }: Counts) {
-  if (add && deactivate) return `Register ${add} and deactivate ${deactivate}`
-  if (deactivate) return `Deactivate ${people(deactivate)}`
-  return add ? `Register ${people(add)}` : "Register people"
+function actionLabel({ add, deactivate }: Counts, t: T) {
+  if (add && deactivate) return t("Register {add} and deactivate {deactivate}", { add, deactivate })
+  if (deactivate) return t(deactivate === 1 ? "Deactivate {n} person" : "Deactivate {n} people", { n: deactivate })
+  return add ? t(add === 1 ? "Register {n} person" : "Register {n} people", { n: add }) : t("Register people")
 }
 
 /**
@@ -41,6 +40,7 @@ function actionLabel({ add, deactivate }: Counts) {
  * Researchers (the backend enforces the same rules).
  */
 export function ImportPeoplePage() {
+  const t = useT()
   const session = useSession()
   const navigate = useNavigate()
   const { language } = useLanguage()
@@ -86,12 +86,12 @@ export function ImportPeoplePage() {
         setRows(current => (current.length === 1 && isBlank(current[0]) && !current[0].departmentId && start.departmentId
           ? [{ ...current[0], facultyId: start.facultyId, departmentId: start.departmentId }] : current))
       })
-      .catch(cause => { if (!cancelled) setLoadError(cause instanceof ApiError ? cause.message : "Couldn't load the organization. Please try again.") })
+      .catch(cause => { if (!cancelled) setLoadError(cause instanceof ApiError ? cause.message : msg("Couldn't load the organization. Please try again.")) })
     return () => { cancelled = true }
   }, [org])
 
   const registered = useMemo(() => new Map(registeredPeople.map(person => [person.email.toLowerCase(), person])), [registeredPeople])
-  const problems = useMemo(() => checkRows(rows, { units, registered, importer, language }), [rows, units, registered, importer, language])
+  const problems = useMemo(() => checkRows(rows, { units, registered, importer, language, t }), [rows, units, registered, importer, language, t])
   const filled = rows.filter(row => !isBlank(row))
   const counts: Counts = { add: filled.filter(row => !row.deactivate).length, deactivate: filled.filter(row => row.deactivate).length }
   const problemCount = filled.filter(row => problems.has(row.key)).length
@@ -134,14 +134,14 @@ export function ImportPeoplePage() {
       const read = await readPeopleFile(file, units, importer)
       const kept = rows.filter(row => !isBlank(row))
       if (kept.length + read.length > IMPORT_LIMIT) {
-        setMessage({ tone: "error", text: `That would make ${kept.length + read.length} rows. Use at most ${IMPORT_LIMIT} at a time.` })
+        setMessage({ tone: "error", text: t("That would make {n} rows. Use at most {max} at a time.", { n: kept.length + read.length, max: IMPORT_LIMIT }) })
         return
       }
       setRows([...kept, ...read])
       setShowAll(true)
-      setMessage({ tone: "info", text: `Added ${read.length} ${read.length === 1 ? "row" : "rows"} from ${file.name}. Check the list below, then save it.` })
+      setMessage({ tone: "info", text: t(read.length === 1 ? "Added {n} row from {file}. Check the list below, then save it." : "Added {n} rows from {file}. Check the list below, then save it.", { n: read.length, file: file.name }) })
     } catch (cause) {
-      setMessage({ tone: "error", text: cause instanceof ImportFileError ? cause.message : "Couldn't read this file." })
+      setMessage({ tone: "error", text: cause instanceof ImportFileError ? t(cause.message, cause.values) : t("Couldn't read this file.") })
     } finally {
       if (fileInput.current) fileInput.current.value = ""
     }
@@ -161,7 +161,7 @@ export function ImportPeoplePage() {
     setMessage(null)
     if (problemCount > 0) {
       focusOnProblems()
-      setMessage({ tone: "error", text: `${problemCount} ${problemCount === 1 ? "row needs" : "rows need"} fixing first. They're shown below.` })
+      setMessage({ tone: "error", text: t(problemCount === 1 ? "{n} row needs fixing first. It's shown below." : "{n} rows need fixing first. They're shown below.", { n: problemCount }) })
       return
     }
     setStage({ kind: "checking" })
@@ -169,13 +169,13 @@ export function ImportPeoplePage() {
       const result = await importApi.run(org.id, filled, false)
       if (result.errors > 0) {
         showServerVerdicts(result.results)
-        setMessage({ tone: "error", text: `The server found ${result.errors} ${result.errors === 1 ? "row" : "rows"} to fix. Nothing has been saved.` })
+        setMessage({ tone: "error", text: t(result.errors === 1 ? "The server found {n} row to fix. Nothing has been saved." : "The server found {n} rows to fix. Nothing has been saved.", { n: result.errors }) })
         setStage({ kind: "editing" })
         return
       }
       setStage({ kind: "confirm", ...counts })
     } catch (cause) {
-      setMessage({ tone: "error", text: cause instanceof ApiError ? cause.message : "Couldn't check the list. Please try again." })
+      setMessage({ tone: "error", text: cause instanceof ApiError ? t(cause.message) : t("Couldn't check the list. Please try again.") })
       setStage({ kind: "editing" })
     }
   }
@@ -192,15 +192,15 @@ export function ImportPeoplePage() {
       }
       // Something changed since the check (e.g. someone registered one of them meanwhile): show what
       showServerVerdicts(result.results)
-      setMessage({ tone: "error", text: "Something changed since the check. Nothing has been saved: fix the rows shown and try again." })
+      setMessage({ tone: "error", text: t("Something changed since the check. Nothing has been saved: fix the rows shown and try again.") })
       setStage({ kind: "editing" })
     } catch (cause) {
-      setMessage({ tone: "error", text: cause instanceof ApiError ? cause.message : "Couldn't save the list. Nothing has been saved; please try again." })
+      setMessage({ tone: "error", text: cause instanceof ApiError ? t(cause.message) : t("Couldn't save the list. Nothing has been saved; please try again.") })
       setStage({ kind: "editing" })
     }
   }
 
-  const breadcrumb = [{ label: "People", to: "/people" }, { label: "Add people" }]
+  const breadcrumb = [{ label: t("People"), to: "/people" }, { label: t("Add people") }]
   const busy = stage.kind === "checking" || stage.kind === "saving"
 
   if (!session || !org || access?.canRegister === false) {
@@ -208,8 +208,8 @@ export function ImportPeoplePage() {
       <WorkspaceLayout breadcrumb={breadcrumb}>
         {() => (
           <div className="dashboard-content">
-            <div className="page-heading"><div><h1>Add people</h1></div></div>
-            <div className="dashboard-card"><p>Only Admins can add or deactivate people. <Link to="/people">Back to People</Link></p></div>
+            <div className="page-heading"><div><h1>{t("Add people")}</h1></div></div>
+            <div className="dashboard-card"><p>{t("Only Admins can add or deactivate people.")} <Link to="/people">{t("Back to People")}</Link></p></div>
           </div>
         )}
       </WorkspaceLayout>
@@ -226,48 +226,46 @@ export function ImportPeoplePage() {
         <div className="dashboard-content">
           <div className="page-heading">
             <div>
-              <h1>Add people</h1>
+              <h1>{t("Add people")}</h1>
               <p>
-                Register people, or deactivate people already registered: one or many at a time. Type them in or fill the list
-                from an Excel file. Nothing is saved until every row is correct and you confirm.
+                {t("Register people, or deactivate people already registered: one or many at a time. Type them in or fill the list from an Excel file. Nothing is saved until every row is correct and you confirm.")}
               </p>
             </div>
             <div className="page-actions">
-              <Button variant="outline" className="dashboard-button" onClick={() => navigate("/people")}><ArrowLeft />People</Button>
+              <Button variant="outline" className="dashboard-button" onClick={() => navigate("/people")}><ArrowLeft />{t("People")}</Button>
             </div>
           </div>
 
-          {loadError && <div className="form-error-summary" role="alert">{loadError}</div>}
+          {loadError && <div className="form-error-summary" role="alert">{t(loadError)}</div>}
 
           {stage.kind === "done" ? (
             <section className="dashboard-card import-done" aria-live="polite">
               <Check aria-hidden="true" />
               <div>
                 <h2>
-                  {[stage.add && `${people(stage.add)} ${stage.add === 1 ? "was" : "were"} registered`,
-                    stage.deactivate && `${people(stage.deactivate)} ${stage.deactivate === 1 ? "was" : "were"} deactivated`].filter(Boolean).join(", ")}
+                  {[stage.add && t(stage.add === 1 ? "{n} person was registered" : "{n} people were registered", { n: stage.add }), stage.deactivate && t(stage.deactivate === 1 ? "{n} person was deactivated" : "{n} people were deactivated", { n: stage.deactivate })].filter(Boolean).join(", ")}
                 </h2>
                 <p>
-                  {stage.add > 0 && "They can now sign in with their university Google account; their official Google names replace the names here when they first sign in. "}
-                  {stage.deactivate > 0 && "Deactivated people were signed out and can't sign in; their data is kept and they can be reactivated on the People page."}
+                  {stage.add > 0 && t("They can now sign in with their university Google account; their official Google names replace the names here when they first sign in. ")}
+                  {stage.deactivate > 0 && t("Deactivated people were signed out and can't sign in; their data is kept and they can be reactivated on the People page.")}
                 </p>
               </div>
               <div className="import-done-actions">
-                <Button className="dashboard-button" onClick={() => navigate("/people")}>Back to People</Button>
-                <Button variant="outline" className="dashboard-button" onClick={() => { setRows([blankRow(units, importer)]); setStage({ kind: "editing" }); setFocus(null) }}>Start a new list</Button>
+                <Button className="dashboard-button" onClick={() => navigate("/people")}>{t("Back to People")}</Button>
+                <Button variant="outline" className="dashboard-button" onClick={() => { setRows([blankRow(units, importer)]); setStage({ kind: "editing" }); setFocus(null) }}>{t("Start a new list")}</Button>
               </div>
             </section>
           ) : (
             <section className="dashboard-card import-card" aria-labelledby="import-heading" aria-busy={busy}>
               <div className="card-heading import-heading">
-                <h2 id="import-heading">People</h2>
+                <h2 id="import-heading">{t("People")}</h2>
                 <div className="import-tools">
                   <Button variant="outline" className="dashboard-button" disabled={access === null}
-                    onClick={() => void downloadTemplate(units, language, importer).catch(() => setMessage({ tone: "error", text: "Couldn't create the template. Please try again." }))}>
-                    <Download />Download template
+                    onClick={() => void downloadTemplate(units, language, importer, t).catch(() => setMessage({ tone: "error", text: t("Couldn't create the template. Please try again.") }))}>
+                    <Download />{t("Download template")}
                   </Button>
                   <Button variant="outline" className="dashboard-button" disabled={busy || access === null} onClick={() => fileInput.current?.click()}>
-                    <FileSpreadsheet />Fill from Excel
+                    <FileSpreadsheet />{t("Fill from Excel")}
                   </Button>
                   <input ref={fileInput} type="file" hidden aria-hidden="true" tabIndex={-1}
                     accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -282,13 +280,13 @@ export function ImportPeoplePage() {
               )}
 
               <div className="import-summary">
-                <span>{counts.add} to register{counts.deactivate > 0 && `, ${counts.deactivate} to deactivate`}</span>
-                {problemCount > 0 && <span className="import-summary-problems">{problemCount} {problemCount === 1 ? "row needs" : "rows need"} fixing</span>}
-                {onlyProblems && problemCount === 0 && <span className="import-summary-fixed"><Check aria-hidden="true" />All fixed. Untick the filter to see the whole list.</span>}
+                <span>{[t("{n} to register", { n: counts.add }), counts.deactivate > 0 && t("{n} to deactivate", { n: counts.deactivate })].filter(Boolean).join(", ")}</span>
+                {problemCount > 0 && <span className="import-summary-problems">{t(problemCount === 1 ? "{n} row needs fixing" : "{n} rows need fixing", { n: problemCount })}</span>}
+                {onlyProblems && problemCount === 0 && <span className="import-summary-fixed"><Check aria-hidden="true" />{t("All fixed. Untick the filter to see the whole list.")}</span>}
                 {(problemCount > 0 || onlyProblems) && (
                   <label className="import-filter">
                     <input type="checkbox" className="form-checkbox" checked={onlyProblems} onChange={event => (event.target.checked ? focusOnProblems() : setFocus(null))} />
-                    Show only rows that need fixing
+                    {t("Show only rows that need fixing")}
                   </label>
                 )}
               </div>
@@ -301,18 +299,18 @@ export function ImportPeoplePage() {
                   </colgroup>
                   <thead>
                     <tr>
-                      <th scope="col">#</th><th scope="col">University email *</th><th scope="col">Name <span className="optional">(optional)</span></th>
-                      <th scope="col">Faculty</th><th scope="col">Department</th><th scope="col">{importer.canManageRoles ? "Roles *" : "Role"}</th>
-                      <th scope="col">Deactivate</th><th scope="col"><span className="sr-only">Remove</span></th>
+                      <th scope="col">#</th><th scope="col">{t("University email *")}</th><th scope="col">{t("Full name")} <span className="optional">{t("(optional)")}</span></th>
+                      <th scope="col">{t("Faculty")}</th><th scope="col">{t("Department")}</th><th scope="col">{importer.canManageRoles ? t("Roles *") : t("Role")}</th>
+                      <th scope="col">{t("Deactivate")}</th><th scope="col"><span className="sr-only">{t("Remove")}</span></th>
                     </tr>
                   </thead>
                   <tbody>
                     {shown.length === 0 ? (
-                      <tr><td colSpan={8} className="data-table-empty">{onlyProblems ? "No rows need fixing." : "No one yet. Use “Add row” or fill the list from Excel."}</td></tr>
+                      <tr><td colSpan={8} className="data-table-empty">{onlyProblems ? t("No rows need fixing.") : t("No one yet. Use “Add row” or fill the list from Excel.")}</td></tr>
                     ) : shown.map(row => {
                       const index = rows.indexOf(row)
                       const found = problems.get(row.key) ?? {}
-                      const label = row.sheetRow ? `Excel row ${row.sheetRow}` : `line ${index + 1}`
+                      const label = row.sheetRow ? t("Excel row {n}", { n: row.sheetRow }) : t("line {n}", { n: index + 1 })
                       const error = (field: RowField) => found[field] && <p className="field-error" id={`${row.key}-${field}`}>{found[field]}</p>
                       const invalid = (field: RowField) => (found[field] ? { "aria-invalid": true, "aria-describedby": `${row.key}-${field}` } : {})
                       const departments = groups.filter(group => !row.facultyId || group.faculty?.id === row.facultyId)
@@ -323,41 +321,41 @@ export function ImportPeoplePage() {
                           <td className="import-number" title={label}>{row.sheetRow ?? index + 1}</td>
                           <td>
                             <input className="form-control" type="email" autoComplete="off" value={row.email} disabled={busy}
-                              aria-label={`Email, ${label}`} placeholder="name.surname@iliauni.edu.ge" {...invalid("email")}
+                              aria-label={t("Email, {label}", { label })} placeholder="name.surname@iliauni.edu.ge" {...invalid("email")}
                               onChange={event => update(row.key, { email: event.target.value })} />
                             {error("email")}
-                            {row.deactivate && !found.email && <p className="field-hint">Will be deactivated: {registered.get(row.email.trim().toLowerCase())?.display_name ?? "this person"}.</p>}
+                            {row.deactivate && !found.email && <p className="field-hint">{t("Will be deactivated: {name}.", { name: registered.get(row.email.trim().toLowerCase())?.display_name ?? t("this person") })}</p>}
                           </td>
                           <td>
                             <input className="form-control" type="text" autoComplete="off" value={row.deactivate ? "" : row.name} maxLength={200} disabled={off}
-                              aria-label={`Name (optional), ${label}`} placeholder={row.deactivate ? "" : nameFromEmail(row.email) ?? "Optional"} {...invalid("name")}
+                              aria-label={t("Name (optional), {label}", { label })} placeholder={row.deactivate ? "" : nameFromEmail(row.email) ?? t("Optional")} {...invalid("name")}
                               onChange={event => update(row.key, { name: event.target.value })} />
                             {error("name")}
                           </td>
                           <td>
-                            <select className="form-control" value={row.deactivate ? "" : row.facultyId} disabled={off} aria-label={`Faculty, ${label}`}
+                            <select className="form-control" value={row.deactivate ? "" : row.facultyId} disabled={off} aria-label={t("Faculty, {label}", { label })}
                               data-empty={row.facultyId && !row.deactivate ? undefined : true} {...invalid("faculty")}
                               onChange={event => {
                                 const facultyId = event.target.value
                                 const keepsDepartment = units.find(unit => unit.id === row.departmentId)?.parent_id === facultyId
                                 update(row.key, { facultyId, facultyText: "", departmentId: keepsDepartment ? row.departmentId : "" })
                               }}>
-                              <option value="">{row.facultyText ? `“${row.facultyText}”?` : row.deactivate ? "" : "No faculty"}</option>
+                              <option value="">{row.facultyText ? `“${row.facultyText}”?` : row.deactivate ? "" : t("No faculty")}</option>
                               {faculties.map(unit => <option key={unit.id} value={unit.id}>{localName(unit.name, language)}</option>)}
                             </select>
                             {error("faculty")}
                           </td>
                           <td>
-                            <select className="form-control" value={row.deactivate ? "" : row.departmentId} disabled={off} aria-label={`Department, ${label}`}
+                            <select className="form-control" value={row.deactivate ? "" : row.departmentId} disabled={off} aria-label={t("Department, {label}", { label })}
                               data-empty={row.departmentId && !row.deactivate ? undefined : true} {...invalid("department")}
                               onChange={event => {
                                 const departmentId = event.target.value
                                 const unit = units.find(item => item.id === departmentId)
                                 update(row.key, { departmentId, departmentText: "", facultyId: unit?.parent_id ?? row.facultyId })
                               }}>
-                              <option value="">{row.departmentText ? `“${row.departmentText}”?` : row.deactivate ? "" : importer.canManageRoles ? "No department" : "Choose"}</option>
+                              <option value="">{row.departmentText ? `“${row.departmentText}”?` : row.deactivate ? "" : importer.canManageRoles ? t("No department") : t("Choose")}</option>
                               {departments.filter(group => group.departments.length > 0).map(group => (
-                                <optgroup key={group.faculty?.id ?? "none"} label={group.faculty ? localName(group.faculty.name, language) : "Not in a faculty"}>
+                                <optgroup key={group.faculty?.id ?? "none"} label={group.faculty ? localName(group.faculty.name, language) : t("Not in a faculty")}>
                                   {group.departments.map(unit => <option key={unit.id} value={unit.id}>{localName(unit.name, language)}</option>)}
                                 </optgroup>
                               ))}
@@ -366,32 +364,32 @@ export function ImportPeoplePage() {
                           </td>
                           <td>
                             {row.deactivate ? null : importer.canManageRoles ? (
-                              <fieldset className="import-roles" aria-label={`Roles, ${label}`} {...invalid("roles")}>
+                              <fieldset className="import-roles" aria-label={t("Roles, {label}", { label })} {...invalid("roles")}>
                                 {ROLE_OPTIONS.map(option => (
-                                  <label key={option.role} title={option.role === "coordinator" ? "Coordinates their department: sends and reviews its Researchers' evaluations" : undefined}>
+                                  <label key={option.role} title={option.role === "coordinator" ? t("Coordinates their department: sends and reviews its Researchers' evaluations") : undefined}>
                                     <input type="checkbox" className="form-checkbox" disabled={busy} checked={row.roles.includes(option.role)}
                                       onChange={event => update(row.key, {
                                         roleText: "",
                                         roles: (["admin", "coordinator", "member"] as Role[]).filter(role =>
                                           role === option.role ? event.target.checked : row.roles.includes(role)),
                                       })} />
-                                    {option.label}
+                                    {t(option.label)}
                                   </label>
                                 ))}
                               </fieldset>
                             ) : (
-                              <p className="import-fixed-role">Researcher</p>
+                              <p className="import-fixed-role">{t("Researcher")}</p>
                             )}
                             {!row.deactivate && error("roles")}
                           </td>
                           <td className="import-deactivate">
                             <input type="checkbox" className="form-checkbox" disabled={busy} checked={row.deactivate}
-                              aria-label={`Deactivate, ${label}`} {...invalid("deactivate")}
+                              aria-label={t("Deactivate, {label}", { label })} {...invalid("deactivate")}
                               onChange={event => update(row.key, { deactivate: event.target.checked, deactivateText: "" })} />
                             {error("deactivate")}
                           </td>
                           <td>
-                            <Button variant="outline" size="icon" className="icon-button" disabled={busy} aria-label={`Remove ${label}`}
+                            <Button variant="outline" size="icon" className="icon-button" disabled={busy} aria-label={t("Remove {label}", { label })}
                               onClick={() => setRows(current => {
                                 const next = current.filter(item => item.key !== row.key)
                                 return next.length ? next : [blankRow(units, importer)]
@@ -405,16 +403,16 @@ export function ImportPeoplePage() {
               </div>
 
               {visible.length > shown.length && (
-                <Button variant="link" className="import-show-all" onClick={() => setShowAll(true)}>Show all {visible.length} rows</Button>
+                <Button variant="link" className="import-show-all" onClick={() => setShowAll(true)}>{t("Show all {n} rows", { n: visible.length })}</Button>
               )}
 
               <div className="import-footer">
                 <Button variant="outline" className="dashboard-button" disabled={busy || rows.length >= IMPORT_LIMIT} onClick={addRow}
-                  title={rows.length >= IMPORT_LIMIT ? `At most ${IMPORT_LIMIT} rows at a time` : undefined}>
-                  <Plus />Add row
+                  title={rows.length >= IMPORT_LIMIT ? t("At most {n} rows at a time", { n: IMPORT_LIMIT }) : undefined}>
+                  <Plus />{t("Add row")}
                 </Button>
                 <Button className="dashboard-button" disabled={busy || filled.length === 0} onClick={() => void check()}>
-                  {stage.kind === "checking" ? "Checking…" : stage.kind === "saving" ? "Saving…" : actionLabel(counts)}
+                  {stage.kind === "checking" ? t("Checking…") : stage.kind === "saving" ? t("Saving…") : actionLabel(counts, t)}
                 </Button>
               </div>
             </section>
@@ -422,25 +420,23 @@ export function ImportPeoplePage() {
 
           <ConfirmDialog
             open={stage.kind === "confirm"}
-            title={stage.kind === "confirm" ? `${actionLabel(stage)}?` : ""}
+            title={stage.kind === "confirm" ? `${actionLabel(stage, t)}?` : ""}
             description={stage.kind === "confirm" ? (
               <>
-                The list has been checked: every row is fine.
-                {stage.add > 0 && " The people registered can sign in with their university Google account right away."}
-                {stage.deactivate > 0 && " The people deactivated are signed out at once and can't sign in; their data is kept and they can be reactivated later."}
+                {[t("The list has been checked: every row is fine."), stage.add > 0 && t("The people registered can sign in with their university Google account right away."), stage.deactivate > 0 && t("The people deactivated are signed out at once and can't sign in; their data is kept and they can be reactivated later.")].filter(Boolean).join(" ")}
               </>
             ) : ""}
-            confirmLabel={stage.kind === "confirm" && stage.deactivate > 0 && stage.add === 0 ? "Deactivate" : "Save"}
+            confirmLabel={stage.kind === "confirm" && stage.deactivate > 0 && stage.add === 0 ? t("Deactivate") : t("Save")}
             danger={stage.kind === "confirm" && stage.deactivate > 0}
             onConfirm={() => void save()}
             onCancel={() => setStage({ kind: "editing" })}
           />
           <ConfirmDialog
             open={blocker.state === "blocked"}
-            title="Leave without saving?"
-            description="This list hasn't been saved. If you leave now, it's lost."
-            confirmLabel="Leave"
-            cancelLabel="Stay on this page"
+            title={t("Leave without saving?")}
+            description={t("This list hasn't been saved. If you leave now, it's lost.")}
+            confirmLabel={t("Leave")}
+            cancelLabel={t("Stay on this page")}
             danger
             onConfirm={() => blocker.proceed?.()}
             onCancel={() => blocker.reset?.()}

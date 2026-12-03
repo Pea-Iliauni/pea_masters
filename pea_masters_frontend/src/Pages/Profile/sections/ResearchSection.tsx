@@ -1,3 +1,4 @@
+import { msg, useT, type T } from "@/lib/i18n"
 import { useEffect, useRef, useState } from "react"
 import { Check, Pencil, Plus, Save, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -16,18 +17,18 @@ const currentYear = new Date().getFullYear()
 const YEARS = Array.from({ length: currentYear + 6 - 1990 }, (_, i) => String(currentYear + 5 - i))
 
 const projectFields: FieldDef[] = [
-  { name: "title", label: "Project title", type: "text", required: true },
-  { name: "donor", label: "Donor / funder", type: "text", required: true, span: 2, placeholder: "e.g. Horizon Europe, GNSF" },
-  { name: "type", label: "Type", type: "select", required: true, span: 2, options: PROJECT_TYPES },
-  { name: "startYear", label: "Start year", type: "select", required: true, span: 2, options: YEARS },
-  { name: "endYear", label: "End year", type: "select", span: 2, options: YEARS, hint: "Leave empty if ongoing." },
-  { name: "role", label: "Your role", type: "select", required: true, span: 2, options: PROJECT_ROLES },
+  { name: "title", label: msg("Project title"), type: "text", required: true },
+  { name: "donor", label: msg("Donor / funder"), type: "text", required: true, span: 2, placeholder: msg("e.g. Horizon Europe, GNSF") },
+  { name: "type", label: msg("Type"), type: "select", required: true, span: 2, options: PROJECT_TYPES },
+  { name: "startYear", label: msg("Start year"), type: "select", required: true, span: 2, options: YEARS },
+  { name: "endYear", label: msg("End year"), type: "select", span: 2, options: YEARS, hint: msg("Leave empty if ongoing.") },
+  { name: "role", label: msg("Your role"), type: "select", required: true, span: 2, options: PROJECT_ROLES },
 ]
 
 const collaborationFields: FieldDef[] = [
-  { name: "name", label: "Researcher", type: "text", required: true, span: 2, placeholder: "e.g. Dr. K. Schulz" },
-  { name: "institution", label: "Institution", type: "text", required: true, span: 2 },
-  { name: "topic", label: "Topic", type: "text", required: true },
+  { name: "name", label: msg("Researcher"), type: "text", required: true, span: 2, placeholder: msg("e.g. Dr. K. Schulz") },
+  { name: "institution", label: msg("Institution"), type: "text", required: true, span: 2 },
+  { name: "topic", label: msg("Topic"), type: "text", required: true },
 ]
 
 /** "Dr. K. Schulz" → "KS", "David Mchedlidze" → "DM" */
@@ -37,7 +38,7 @@ function initials(name: string) {
   return ((words[0][0] ?? "") + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase()
 }
 
-const period = (project: Project) => `${project.startYear} - ${project.endYear || "present"}`
+const period = (project: Project, t: T) => `${project.startYear} - ${project.endYear || t("present")}`
 const sameData = (a: ResearchOverview, b: ResearchOverview) => JSON.stringify(a) === JSON.stringify(b)
 
 type Editor =
@@ -46,12 +47,14 @@ type Editor =
 
 /** Research: interests, projects, collaborators and collaborating organisations. */
 export function ResearchSection() {
+  const t = useT()
   const status = useProfileData()
-  if (status !== "ready") return <SectionLoading id="research" title="Research" status={status} onRetry={retryProfileData} />
+  if (status !== "ready") return <SectionLoading id="research" title={t("Research")} status={status} onRetry={retryProfileData} />
   return <ResearchEditor />
 }
 
 function ResearchEditor() {
+  const t = useT()
   const saved = useStore(savedResearch)
   const [data, setData] = useState<ResearchOverview>(saved)
   const [editor, setEditor] = useState<Editor | null>(null)
@@ -92,7 +95,7 @@ function ResearchEditor() {
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(() => setNotice(false), 4000)
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : "Your research couldn't be saved. Try again.")
+      setError(cause instanceof ApiError ? t(cause.message) : t("Your research couldn't be saved. Try again."))
     } finally {
       setSaving(false)
     }
@@ -105,46 +108,46 @@ function ResearchEditor() {
     <section id="research" className="profile-section" aria-labelledby="research-heading">
           <div className="section-heading">
             <div>
-              <h2 id="research-heading">Research</h2>
-              <p>Research interests, projects and collaborations.</p>
+              <h2 id="research-heading">{t("Research")}</h2>
+              <p>{t("Research interests, projects and collaborations.")}</p>
             </div>
             <div className="page-actions">
-              <span className="save-status" role="status">{notice && !dirty && <><Check aria-hidden="true" />Changes saved</>}</span>
-              {dirty && <Button variant="outline" className="dashboard-button" disabled={saving || editor !== null} onClick={() => setData(saved)}>Discard changes</Button>}
-              <Button className="dashboard-button" disabled={!dirty || saving || editor !== null} onClick={() => void save()}><Save />{saving ? "Saving…" : "Save"}</Button>
+              <span className="save-status" role="status">{notice && !dirty && <><Check aria-hidden="true" />{t("Changes saved")}</>}</span>
+              {dirty && <Button variant="outline" className="dashboard-button" disabled={saving || editor !== null} onClick={() => setData(saved)}>{t("Discard changes")}</Button>}
+              <Button className="dashboard-button" disabled={!dirty || saving || editor !== null} onClick={() => void save()}><Save />{saving ? t("Saving…") : t("Save")}</Button>
             </div>
           </div>
 
           {error && <p className="form-error-summary" role="alert">{error}</p>}
           <section className="dashboard-card research-card" aria-labelledby="research-interests-heading">
-            <div className="card-heading"><h3 id="research-interests-heading">Research interests</h3></div>
+            <div className="card-heading"><h3 id="research-interests-heading">{t("Research interests")}</h3></div>
             <KeywordInput
               id="research-interests"
               keywords={data.interests}
               onChange={interests => change(current => ({ ...current, interests }))}
-              label="Research interests"
-              inputLabel="New research interest"
+              label={t("Research interests")}
+              inputLabel={t("New research interest")}
               showAddButton={false}
-              emptyText="No research interests yet. Add keywords that describe your research."
+              emptyText={t("No research interests yet. Add keywords that describe your research.")}
             />
           </section>
 
           <section className="dashboard-card research-card" aria-labelledby="research-projects-heading">
             <div className="card-heading">
-              <h3 id="research-projects-heading">Projects</h3>
-              <Button className="dashboard-button compact" disabled={editor !== null} onClick={() => openEditor({ kind: "project", id: null })}><Plus />Add project</Button>
+              <h3 id="research-projects-heading">{t("Projects")}</h3>
+              <Button className="dashboard-button compact" disabled={editor !== null} onClick={() => openEditor({ kind: "project", id: null })}><Plus />{t("Add project")}</Button>
             </div>
           {editor?.kind === "project" && (
             <InlineRecordForm
               key={editor.session}
               onCancel={() => setEditor(null)}
               idPrefix="project"
-              title={editingProject ? "Edit project" : "Add project"}
-              description="Research projects you led or took part in."
+              title={editingProject ? t("Edit project") : t("Add project")}
+              description={t("Research projects you led or took part in.")}
               fields={projectFields}
               initialValues={editingProject ? { ...editingProject } : {}}
-              submitLabel={editingProject ? "Save project" : "Add project"}
-              validate={(values): Record<string, string> => values.endYear && values.endYear < values.startYear ? { endYear: "Can't be before the start year." } : {}}
+              submitLabel={editingProject ? t("Save project") : t("Add project")}
+              validate={(values): Record<string, string> => values.endYear && values.endYear < values.startYear ? { endYear: t("Can't be before the start year.") } : {}}
               onSave={values => {
                 const project: Project = {
                   id: editingProject?.id ?? crypto.randomUUID(),
@@ -163,24 +166,24 @@ function ResearchEditor() {
               <table className="data-table projects-table">
                 <thead>
                   <tr>
-                    <th scope="col">Title</th><th scope="col">Donor</th><th scope="col">Period</th><th scope="col">Type</th><th scope="col">Role</th>
-                    <th scope="col"><span className="sr-only">Actions</span></th>
+                    <th scope="col">{t("Title")}</th><th scope="col">{t("Donor")}</th><th scope="col">{t("Period")}</th><th scope="col">{t("Type")}</th><th scope="col">{t("Role")}</th>
+                    <th scope="col"><span className="sr-only">{t("Actions")}</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.projects.length === 0
-                    ? <tr><td colSpan={6} className="data-table-empty">No projects yet. Use “Add project” to add one.</td></tr>
+                    ? <tr><td colSpan={6} className="data-table-empty">{t("No projects yet. Use “Add project” to add one.")}</td></tr>
                     : data.projects.map(project => (
                       <tr key={project.id}>
                         <td>{project.title}</td>
                         <td>{project.donor}</td>
-                        <td className="nowrap">{period(project)}</td>
-                        <td><span className={`type-pill ${project.type === "International" ? "international" : "local"}`}>{project.type}</span></td>
-                        <td>{project.role}</td>
+                        <td className="nowrap">{period(project, t)}</td>
+                        <td><span className={`type-pill ${project.type === "International" ? "international" : "local"}`}>{t(project.type)}</span></td>
+                        <td>{t(project.role)}</td>
                         <td>
                           <div className="row-actions">
-                            <Button variant="outline" size="icon" className="icon-button" aria-label={`Edit ${project.title}`} disabled={editor !== null} onClick={() => openEditor({ kind: "project", id: project.id })}><Pencil /></Button>
-                            <Button variant="outline" size="icon" className="icon-button danger" aria-label={`Delete ${project.title}`} disabled={editor !== null} onClick={() => change(current => ({ ...current, projects: current.projects.filter(item => item.id !== project.id) }))}><Trash2 /></Button>
+                            <Button variant="outline" size="icon" className="icon-button" aria-label={t("Edit {title}", { title: project.title })} disabled={editor !== null} onClick={() => openEditor({ kind: "project", id: project.id })}><Pencil /></Button>
+                            <Button variant="outline" size="icon" className="icon-button danger" aria-label={t("Delete {title}", { title: project.title })} disabled={editor !== null} onClick={() => change(current => ({ ...current, projects: current.projects.filter(item => item.id !== project.id) }))}><Trash2 /></Button>
                           </div>
                         </td>
                       </tr>
@@ -192,19 +195,19 @@ function ResearchEditor() {
 
           <section className="dashboard-card research-card" aria-labelledby="research-collaboration-heading">
             <div className="card-heading">
-              <h3 id="research-collaboration-heading">Research collaboration with other researchers</h3>
-              <Button variant="outline" className="dashboard-button compact" disabled={editor !== null} onClick={() => openEditor({ kind: "collaboration", id: null })}><Plus />Add collaboration</Button>
+              <h3 id="research-collaboration-heading">{t("Research collaboration with other researchers")}</h3>
+              <Button variant="outline" className="dashboard-button compact" disabled={editor !== null} onClick={() => openEditor({ kind: "collaboration", id: null })}><Plus />{t("Add collaboration")}</Button>
             </div>
           {editor?.kind === "collaboration" && (
             <InlineRecordForm
               key={editor.session}
               onCancel={() => setEditor(null)}
               idPrefix="collaboration"
-              title={editingCollaboration ? "Edit collaboration" : "Add collaboration"}
-              description="A researcher you work with, at Ilia State University or elsewhere."
+              title={editingCollaboration ? t("Edit collaboration") : t("Add collaboration")}
+              description={t("A researcher you work with, at Ilia State University or elsewhere.")}
               fields={collaborationFields}
               initialValues={editingCollaboration ? { ...editingCollaboration } : {}}
-              submitLabel={editingCollaboration ? "Save collaboration" : "Add collaboration"}
+              submitLabel={editingCollaboration ? t("Save collaboration") : t("Add collaboration")}
               onSave={values => {
                 const person: Collaboration = { id: editingCollaboration?.id ?? crypto.randomUUID(), name: values.name, institution: values.institution, topic: values.topic }
                 change(current => ({ ...current, collaborations: editingCollaboration ? current.collaborations.map(item => item.id === person.id ? person : item) : [person, ...current.collaborations] }))
@@ -216,13 +219,13 @@ function ResearchEditor() {
               <table className="data-table collaborations-table">
                 <thead>
                   <tr>
-                    <th scope="col">Researcher</th><th scope="col">Institution</th><th scope="col">Topic</th>
-                    <th scope="col"><span className="sr-only">Actions</span></th>
+                    <th scope="col">{t("Researcher")}</th><th scope="col">{t("Institution")}</th><th scope="col">{t("Topic")}</th>
+                    <th scope="col"><span className="sr-only">{t("Actions")}</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.collaborations.length === 0
-                    ? <tr><td colSpan={4} className="data-table-empty">No collaborations yet.</td></tr>
+                    ? <tr><td colSpan={4} className="data-table-empty">{t("No collaborations yet.")}</td></tr>
                     : data.collaborations.map(person => (
                       <tr key={person.id}>
                         <td><span className="researcher"><span className="researcher-avatar" aria-hidden="true">{initials(person.name)}</span>{person.name}</span></td>
@@ -230,8 +233,8 @@ function ResearchEditor() {
                         <td>{person.topic}</td>
                         <td>
                           <div className="row-actions">
-                            <Button variant="outline" size="icon" className="icon-button" aria-label={`Edit ${person.name}`} disabled={editor !== null} onClick={() => openEditor({ kind: "collaboration", id: person.id })}><Pencil /></Button>
-                            <Button variant="outline" size="icon" className="icon-button danger" aria-label={`Remove ${person.name}`} disabled={editor !== null} onClick={() => change(current => ({ ...current, collaborations: current.collaborations.filter(item => item.id !== person.id) }))}><Trash2 /></Button>
+                            <Button variant="outline" size="icon" className="icon-button" aria-label={t("Edit {name}", { name: person.name })} disabled={editor !== null} onClick={() => openEditor({ kind: "collaboration", id: person.id })}><Pencil /></Button>
+                            <Button variant="outline" size="icon" className="icon-button danger" aria-label={t("Remove {name}", { name: person.name })} disabled={editor !== null} onClick={() => change(current => ({ ...current, collaborations: current.collaborations.filter(item => item.id !== person.id) }))}><Trash2 /></Button>
                           </div>
                         </td>
                       </tr>
@@ -242,15 +245,15 @@ function ResearchEditor() {
           </section>
 
           <section className="dashboard-card research-card" aria-labelledby="research-organisations-heading">
-            <div className="card-heading"><h3 id="research-organisations-heading">Collaborating universities &amp; organisations</h3></div>
+            <div className="card-heading"><h3 id="research-organisations-heading">{t("Collaborating universities & organisations")}</h3></div>
             <KeywordInput
               id="research-organisations"
               keywords={data.organisations}
               onChange={organisations => change(current => ({ ...current, organisations }))}
-              label="Collaborating organisations"
-              inputLabel="New organisation"
-              placeholder="Add an organisation"
-              emptyText="No organisations yet."
+              label={t("Collaborating organisations")}
+              inputLabel={t("New organisation")}
+              placeholder={t("Add an organisation")}
+              emptyText={t("No organisations yet.")}
               maxItems={30}
               maxLength={120}
             />

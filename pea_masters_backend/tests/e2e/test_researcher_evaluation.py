@@ -21,6 +21,7 @@ from app.evaluations import BUILT_IN_FORMS, built_in_structure
 from app.models import Evaluation
 from tests.e2e import fake_clarivate
 from tests.e2e.conftest import APP_URL
+from tests.e2e.test_georgian import accessible, fits
 
 FACULTY = "School of Life Sciences"
 DEPARTMENT = "Plant Genetics"
@@ -802,3 +803,24 @@ def test_import_from_a_cv(browser, google_sign_in, shot):
     expect(sheet.get_by_role("checkbox", name=re.compile("^Slow oats"))).to_be_checked()
     expect(sheet.get_by_role("checkbox", name=re.compile("^Desert rice"))).not_to_be_checked()
     assert not errors, errors
+
+
+def test_evaluation_form_in_georgian(admin_page: Page, organization, shot):
+    page = admin_page
+    give_form(organization, open_period(page, organization["org_id"]))
+    page.goto("/evaluation-form")
+    page.get_by_role("button", name="KA").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("შეფასების ფორმა")
+    expect(page.get_by_role("tab", name=re.compile("სწავლების კომპონენტი"))).to_be_visible()
+    expect(page.locator(".evaluation-columns")).not_to_contain_text(re.compile("Subtotal|Submit|Deadline|Required"))
+    accessible(page)
+    shot(page, "georgian-08-evaluation-form")
+    page.get_by_role("button", name="კოორდინატორს მიწერა").click()
+    expect(page.get_by_role("dialog", name="კოორდინატორთან დაკავშირება")).to_be_visible()
+    accessible(page)
+    page.keyboard.press("Escape")
+    for width in (1100, 360):
+        page.set_viewport_size({"width": width, "height": 800})
+        fits(page)
+    shot(page, "georgian-09-evaluation-form-phone")
+    page.get_by_role("button", name="EN").click()

@@ -4,6 +4,7 @@
  * only redraws when it would land somewhere else, and the others glide there. The charts themselves are drawn by the
  * parent ("bodies"), so dragging never redraws them.
  */
+import { useT } from "@/lib/i18n"
 import { useEffect, useRef, useState } from "react"
 import { GripVertical, Pencil, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -32,6 +33,7 @@ export function Canvas({ page, editing, selectedId, onSelect, onPlace, onRemove,
   onRemove: (visual: Visual) => void; titleOf: (v: Visual) => string; bodies: Record<string, React.ReactNode>
   goneDown: (id: string) => boolean; onUp: (id: string) => void
 }) {
+  const t = useT()
   const grid = useRef<HTMLDivElement>(null)
   const live = useRef<Live | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -119,7 +121,7 @@ export function Canvas({ page, editing, selectedId, onSelect, onPlace, onRemove,
     stop.current = () => end(false)
   }
 
-  if (page.visuals.length === 0) return <section className="dashboard-card report-empty"><p className="stats-muted">{editing ? "An empty page. Add a visual from the Visuals pane." : "This page is empty."}</p></section>
+  if (page.visuals.length === 0) return <section className="dashboard-card report-empty"><p className="stats-muted">{editing ? t("An empty page. Add a visual from the Visuals pane.") : t("This page is empty.")}</p></section>
 
   const order = new Map(inOrder(shown).map((v, i) => [v.id, i]))
   const spot = (v: Spot) => ({ "--left": v.left, "--top": v.top, "--width": v.width, "--height": v.height }) as React.CSSProperties
@@ -140,14 +142,14 @@ export function Canvas({ page, editing, selectedId, onSelect, onPlace, onRemove,
                 <header className={editing ? "report-visual-head movable" : "report-visual-head"} onPointerDown={editing ? event => press(event, original, "move") : undefined}>
                   {editing && <GripVertical className="report-grip" aria-hidden="true" />}
                   <h2 className="report-visual-title">{title}</h2>
-                  {goneDown(v.id) && <button type="button" className="text-action" onClick={() => onUp(v.id)}>Back up</button>}
+                  {goneDown(v.id) && <button type="button" className="text-action" onClick={() => onUp(v.id)}>{t("Back up")}</button>}
                   {editing && <>
-                    <Button variant="ghost" size="icon-sm" aria-pressed={v.id === selectedId} aria-label={`Edit ${title}`} title="Edit" onClick={() => onSelect(v.id === selectedId ? "" : v.id)}><Pencil /></Button>
-                    <Button variant="ghost" size="icon-sm" className="report-remove" aria-label={`Remove ${title}`} title="Remove" onClick={() => onRemove(v)}><Trash2 /></Button>
+                    <Button variant="ghost" size="icon-sm" aria-pressed={v.id === selectedId} aria-label={t("Edit {title}", { title })} title={t("Edit")} onClick={() => onSelect(v.id === selectedId ? "" : v.id)}><Pencil /></Button>
+                    <Button variant="ghost" size="icon-sm" className="report-remove" aria-label={t("Remove {title}", { title })} title={t("Remove")} onClick={() => onRemove(v)}><Trash2 /></Button>
                   </>}
                 </header>
               )}
-              <div className="report-visual-body">{bodies[v.id]}</div>
+              <div className="report-visual-body" tabIndex={0}>{bodies[v.id]}</div>
               {editing && <span className="report-resize" aria-hidden="true" onPointerDown={event => press(event, original, "size")} />}
             </section>
           </div>
