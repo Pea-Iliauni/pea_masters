@@ -1,3 +1,6 @@
+import { shortDate } from "@/lib/i18n/dates"
+import { useLanguage } from "@/lib/language-context"
+import { useT } from "@/lib/i18n"
 import { useEffect, useRef, useState } from "react"
 import { Check, Info, RefreshCw, Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -10,16 +13,17 @@ import { ARGUS_CONNECTED, lastSynced, programmes, students } from "../teaching/a
 import { SectionLoading } from "./SectionLoading"
 import "../teaching/TeachingPage.css"
 
-const syncedLabel = lastSynced ? new Date(lastSynced).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : null
-
 /** Teaching: interests the person enters; programmes and supervised students imported from Argus. */
 export function TeachingSection() {
+  const t = useT()
   const status = useProfileData()
-  if (status !== "ready") return <SectionLoading id="teaching" title="Teaching" status={status} onRetry={retryProfileData} />
+  if (status !== "ready") return <SectionLoading id="teaching" title={t("Teaching")} status={status} onRetry={retryProfileData} />
   return <TeachingEditor />
 }
 
 function TeachingEditor() {
+  const t = useT()
+  const { language } = useLanguage()
   const savedInterests = useStore(savedTeachingInterests)
   const [interests, setInterests] = useState(savedInterests)
   const [saving, setSaving] = useState(false)
@@ -48,7 +52,7 @@ function TeachingEditor() {
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(() => setNotice(false), 4000)
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : "Your teaching interests couldn't be saved. Try again.")
+      setError(cause instanceof ApiError ? t(cause.message) : t("Your teaching interests couldn't be saved. Try again."))
     } finally {
       setSaving(false)
     }
@@ -58,41 +62,41 @@ function TeachingEditor() {
     <section id="teaching" className="profile-section" aria-labelledby="teaching-heading">
       <div className="section-heading">
         <div>
-          <h2 id="teaching-heading">Teaching</h2>
-          <p>Interests are entered by you; programmes and supervised students come from Argus.</p>
+          <h2 id="teaching-heading">{t("Teaching")}</h2>
+          <p>{t("Interests are entered by you; programmes and supervised students come from Argus.")}</p>
         </div>
         <div className="page-actions">
-          <span className="save-status" role="status">{notice && !dirty && <><Check aria-hidden="true" />Changes saved</>}</span>
-          <Button className="dashboard-button" disabled={!dirty || saving} onClick={() => void save()}><Save />{saving ? "Saving…" : "Save"}</Button>
+          <span className="save-status" role="status">{notice && !dirty && <><Check aria-hidden="true" />{t("Changes saved")}</>}</span>
+          <Button className="dashboard-button" disabled={!dirty || saving} onClick={() => void save()}><Save />{saving ? t("Saving…") : t("Save")}</Button>
         </div>
       </div>
 
       {error && <p className="form-error-summary" role="alert">{error}</p>}
       <div className="dashboard-card teaching-card">
         <div className="card-heading">
-          <h3 id="teaching-interests-heading">Teaching interests</h3>
-          <span className="card-meta">Free text keywords</span>
+          <h3 id="teaching-interests-heading">{t("Teaching interests")}</h3>
+          <span className="card-meta">{t("Free text keywords")}</span>
         </div>
-        <KeywordInput id="teaching-interests" keywords={interests} onChange={next => { setInterests(next); setNotice(false) }} label="Teaching interests" inputLabel="New teaching interest" emptyText="No keywords yet. Add the subjects you teach or would like to teach." />
+        <KeywordInput id="teaching-interests" keywords={interests} onChange={next => { setInterests(next); setNotice(false) }} label={t("Teaching interests")} inputLabel={t("New teaching interest")} emptyText={t("No keywords yet. Add the subjects you teach or would like to teach.")} />
       </div>
 
       <div className="dashboard-card teaching-card">
-        <div className="card-heading"><h3>Coordinated programmes &amp; modules</h3></div>
+        <div className="card-heading"><h3>{t("Coordinated programmes & modules")}</h3></div>
         <div className="info-banner">
           <Info aria-hidden="true" />
           <div>
-            <p>{ARGUS_CONNECTED ? "This list is imported automatically" : "Coming from Argus"}</p>
-            <small>{ARGUS_CONNECTED ? "Programmes and modules are pulled from Argus. If something is missing, contact your admin." : "Programmes, modules and supervised students will be imported from Argus once PEA is connected to it."}</small>
+            <p>{ARGUS_CONNECTED ? t("This list is imported automatically") : t("Coming from Argus")}</p>
+            <small>{ARGUS_CONNECTED ? t("Programmes and modules are pulled from Argus. If something is missing, contact your admin.") : t("Programmes, modules and supervised students will be imported from Argus once PEA is connected to it.")}</small>
           </div>
         </div>
         <div className="data-table-wrap">
           <table className="data-table programmes-table">
             <thead>
-              <tr><th scope="col">Module / Programme</th><th scope="col">Level</th><th scope="col">Year</th><th scope="col">ECTS</th></tr>
+              <tr><th scope="col">{t("Module / Programme")}</th><th scope="col">{t("Level")}</th><th scope="col">{t("Year")}</th><th scope="col">{t("ECTS")}</th></tr>
             </thead>
             <tbody>
               {programmes.length === 0
-                ? <tr><td colSpan={4} className="data-table-empty">No programmes imported yet.</td></tr>
+                ? <tr><td colSpan={4} className="data-table-empty">{t("No programmes imported yet.")}</td></tr>
                 : programmes.map(item => <tr key={item.id}><td>{item.name}</td><td>{item.level}</td><td>{item.year}</td><td>{item.ects}</td></tr>)}
             </tbody>
           </table>
@@ -101,23 +105,23 @@ function TeachingEditor() {
 
       <div className="dashboard-card teaching-card">
         <div className="card-heading">
-          <h3>Supervised students</h3>
-          {syncedLabel && <span className="sync-pill"><RefreshCw aria-hidden="true" />Synced from Argus · {syncedLabel}</span>}
+          <h3>{t("Supervised students")}</h3>
+          {lastSynced && <span className="sync-pill"><RefreshCw aria-hidden="true" />{t("Synced from Argus · {date}", { date: shortDate(new Date(lastSynced), language) })}</span>}
         </div>
         <div className="data-table-wrap">
           <table className="data-table students-table">
             <thead>
-              <tr><th scope="col">Student</th><th scope="col">Level</th><th scope="col">Thesis title</th><th scope="col">Status</th></tr>
+              <tr><th scope="col">{t("Student")}</th><th scope="col">{t("Level")}</th><th scope="col">{t("Thesis title")}</th><th scope="col">{t("Status")}</th></tr>
             </thead>
             <tbody>
               {students.length === 0
-                ? <tr><td colSpan={4} className="data-table-empty">No supervised students imported yet.</td></tr>
+                ? <tr><td colSpan={4} className="data-table-empty">{t("No supervised students imported yet.")}</td></tr>
                 : students.map(student => (
                   <tr key={student.id}>
                     <td>{student.name}</td>
                     <td>{student.level}</td>
                     <td>{student.thesis}</td>
-                    <td><span className={`status-badge status-${student.status.toLowerCase()}`}>{student.status}</span></td>
+                    <td><span className={`status-badge status-${student.status.toLowerCase()}`}>{t(student.status)}</span></td>
                   </tr>
                 ))}
             </tbody>

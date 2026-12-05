@@ -4,6 +4,7 @@ import { SeriesBars, Strip, Violin } from "@/components/charts/MoreCharts"
 import { bars, bins, categories, counts, groups, keep, measure, numbersOf, text, VISUALS, type Filter, type Measure, type Visual } from "@/lib/report-model"
 import type { Plot } from "@/lib/plots"
 import type { Shown } from "@/lib/report-excel"
+import { useT } from "@/lib/i18n"
 import { fmt, pText, type Level, type Row, type Variable } from "@/lib/statistics"
 import { AnalysisResult } from "./Results"
 import { Section } from "./Sections"
@@ -26,6 +27,7 @@ export function VisualView({ visual: v, rows, everyone, variables, measures, min
   answer: Shown
   level: Level; levelName: string; personId: string
 }) {
+  const t = useT()
   const label = (key?: string | null) => variables.find(x => x.key === key)?.label ?? key ?? ""
   const own = v.measures.flatMap(id => measures.find(m => m.id === id) ?? [])
   const x = v.x ?? "", y = v.y ?? ""
@@ -42,7 +44,7 @@ export function VisualView({ visual: v, rows, everyone, variables, measures, min
 
   switch (v.type) {
     case "text":
-      return <p className="report-text" data-verbatim>{v.text || "Write something in the Fields pane."}</p>
+      return <p className="report-text" data-verbatim>{v.text || t("Write something in the Fields pane.")}</p>
     case "card":
       return <p className="report-card-value">{fmt(measure(own[0], rows))}{own[0].agg === "share" && measure(own[0], rows) !== null ? "%" : ""}</p>
     case "slicer": {
@@ -60,7 +62,7 @@ export function VisualView({ visual: v, rows, everyone, variables, measures, min
   }
   if (v.type === "section" || v.type === "analysis") {
     if (!answer) return <p className="stats-muted" role="status">Working it out…</p>
-    if ("error" in answer) return <p className="stats-muted">{answer.error}</p>
+    if ("error" in answer) return <p className="stats-muted">{t(answer.error)}</p>
     if ("analysis" in answer) return <div className="report-result"><AnalysisResult analysis={answer.analysis} plot={(v.plot ?? "") as Plot} personId={personId} /></div>
     if (v.section && sectionsOf(answer.dashboard, level).includes(v.section)) return <div className="report-result"><Section bare id={v.section} board={answer.dashboard} levelName={levelName} /></div>
     return <p className="stats-muted">{v.section?.startsWith("person") ? "Choose the Person level and a person above to see this." : "There's nothing to show here at this level."}</p>
@@ -114,7 +116,7 @@ export function VisualView({ visual: v, rows, everyone, variables, measures, min
       if (v.x === v.y) return <p className="stats-muted">Choose two different variables.</p>
       const test = answer
       if (!test) return <p className="stats-muted" role="status">Working it out…</p>
-      if ("error" in test) return <p className="stats-muted">{test.error}</p>
+      if ("error" in test) return <p className="stats-muted">{t(test.error)}</p>
       if (!("analysis" in test)) return null
       const a = test.analysis
       const tests = "tests" in a ? a.tests ?? [] : []

@@ -30,7 +30,8 @@ export const defaultSettings: Settings = {
   },
   reminderLeadDays: "7",
   digest: "weekly",
-  language: "EN",
+  // The browser tests read the English texts
+  language: import.meta.env?.VITE_DEFAULT_LANGUAGE === "EN" ? "EN" : "KA",
   dateFormat: "DD/MM/YYYY",
   timeZone: "Asia/Tbilisi",
   reduceMotion: false,

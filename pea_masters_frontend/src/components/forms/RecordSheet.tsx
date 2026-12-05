@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n"
 import { useRef, useState, type FormEvent } from "react"
 import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -27,6 +28,7 @@ type Props = {
 
 /** Right-hand side panel with a small form, used for adding/editing table rows. */
 export function RecordSheet({ open, onOpenChange, title, description, ...formProps }: Props) {
+  const t = useT()
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="form-sheet" showCloseButton={false}>
@@ -35,7 +37,7 @@ export function RecordSheet({ open, onOpenChange, title, description, ...formPro
             <SheetTitle>{title}</SheetTitle>
             <SheetDescription>{description}</SheetDescription>
           </div>
-          <SheetClose render={<Button variant="outline" size="icon" className="icon-button" aria-label="Close" />}><X /></SheetClose>
+          <SheetClose render={<Button variant="outline" size="icon" className="icon-button" aria-label={t("Close")} />}><X /></SheetClose>
         </div>
         <RecordForm key={formProps.formKey} {...formProps} onCancel={() => onOpenChange(false)} />
       </SheetContent>
@@ -44,6 +46,7 @@ export function RecordSheet({ open, onOpenChange, title, description, ...formPro
 }
 
 function RecordForm({ fields, initialValues, submitLabel, onSave, validate, idPrefix, onCancel }: Omit<Props, "open" | "onOpenChange" | "title" | "description" | "formKey"> & { onCancel: () => void }) {
+  const t = useT()
   const [values, setValues] = useState<Values>(initialValues)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -54,7 +57,7 @@ function RecordForm({ fields, initialValues, submitLabel, onSave, validate, idPr
     event.preventDefault()
     const trimmed = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()]))
     const found: Record<string, string> = {}
-    for (const field of fields) if (field.required && !trimmed[field.name]) found[field.name] = `${field.label} is required.`
+    for (const field of fields) if (field.required && !trimmed[field.name]) found[field.name] = t("{field} is required.", { field: t(field.label) })
     Object.assign(found, Object.fromEntries(Object.entries(validate?.(trimmed) ?? {}).filter(([name]) => !found[name])))
     setErrors(found)
     const firstInvalid = fields.find(field => found[field.name])
@@ -91,10 +94,10 @@ function RecordForm({ fields, initialValues, submitLabel, onSave, validate, idPr
           ))}
         </div>
       </div>
-      {saveError && <p className="form-error-summary record-sheet-error" role="alert">{saveError}</p>}
+      {saveError && <p className="form-error-summary record-sheet-error" role="alert">{t(saveError)}</p>}
       <div className="form-sheet-footer">
-        <Button type="button" variant="outline" className="dashboard-button" onClick={onCancel}>Cancel</Button>
-        <Button type="submit" className="dashboard-button" disabled={saving}>{saving ? "Saving…" : submitLabel}</Button>
+        <Button type="button" variant="outline" className="dashboard-button" onClick={onCancel}>{t("Cancel")}</Button>
+        <Button type="submit" className="dashboard-button" disabled={saving}>{saving ? t("Saving…") : submitLabel}</Button>
       </div>
     </form>
   )

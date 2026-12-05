@@ -147,6 +147,7 @@ class PartScore(BaseModel):
     id: str
     numeral: str
     name: str
+    name_ka: str = ""
     score: float  # entries not rejected, within the item's and the part's limits
     min: float | None
     cap: float | None
@@ -424,7 +425,8 @@ def my_evaluations(user: User = Depends(current_user), db: Session = Depends(get
             review_state=evaluation.review_state, final_score=number(evaluation.final_score),  # type: ignore[arg-type]
             review_comment=evaluation.review_comment, score=float(total),
             total_minimum=evaluation.form_structure.get("total_minimum"),
-            parts=[PartScore(id=p["id"], numeral=p.get("numeral", ""), name=p["name"]["en"], score=float(points),
+            parts=[PartScore(id=p["id"], numeral=p.get("numeral", ""), name=p["name"]["en"],
+                             name_ka=p["name"].get("ka") or "", score=float(points),
                              min=p.get("min"), cap=p.get("cap")) for p, points in parts],
             entries=len(entries), rejected=len(rejected), missing_files=len(missing),
             first_rejected=ref(rejected), first_missing_file=ref(missing)))

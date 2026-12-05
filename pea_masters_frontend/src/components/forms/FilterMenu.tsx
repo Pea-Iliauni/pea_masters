@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n"
 import { Popover } from "@base-ui/react/popover"
 import { Check, ChevronDown } from "lucide-react"
 import "./filter-menu.css"
@@ -21,6 +22,7 @@ export function FilterMenu({ label, allLabel, options, selected, onChange }: {
   selected: ReadonlySet<string>
   onChange: (next: Set<string>) => void
 }) {
+  const t = useT()
   const chosen = options.filter(option => selected.has(option.value))
   const text = chosen.length === 0 ? allLabel : chosen.length === 1 ? chosen[0].label : `${label}: ${chosen.length}`
 
@@ -46,9 +48,9 @@ export function FilterMenu({ label, allLabel, options, selected, onChange }: {
           <Popover.Popup className="filter-menu-popup" aria-label={label}>
             <div className="filter-menu-head">
               <span>{label}</span>
-              {chosen.length > 0 && <button type="button" className="filter-menu-clear" onClick={() => onChange(new Set())}>Clear</button>}
+              {chosen.length > 0 && <button type="button" className="filter-menu-clear" onClick={() => onChange(new Set())}>{t("Clear")}</button>}
             </div>
-            {options.length === 0 ? <p className="filter-menu-empty">Nothing to choose from yet.</p> : (
+            {options.length === 0 ? <p className="filter-menu-empty">{t("Nothing to choose from yet.")}</p> : (
               <ul className="filter-menu-list">
                 {options.map(option => {
                   const implied = option.parent !== undefined && selected.has(option.parent)
@@ -56,7 +58,7 @@ export function FilterMenu({ label, allLabel, options, selected, onChange }: {
                   return (
                     <li key={option.value}>
                       <label className="filter-menu-option" data-child={option.parent !== undefined || undefined} data-implied={implied || undefined}
-                        title={implied ? "Included: its faculty is ticked" : undefined}>
+                        title={implied ? t("Included: its faculty is ticked") : undefined}>
                         <input type="checkbox" className="form-checkbox" checked={checked} disabled={implied} onChange={() => toggle(option.value)} />
                         <span>{option.label}</span>
                         {checked && !implied && <Check aria-hidden="true" className="filter-menu-tick" />}

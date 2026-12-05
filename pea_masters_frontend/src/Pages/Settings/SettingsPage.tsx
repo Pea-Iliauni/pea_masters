@@ -1,3 +1,4 @@
+import { msg, useT } from "@/lib/i18n"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Navigate, useNavigate, useParams } from "react-router"
 import { Bell, Check, Database, Download, Globe, Info, Lock, LogOut, Palette, Save, ShieldCheck, UserRound } from "lucide-react"
@@ -17,13 +18,13 @@ import { timeZones } from "./settingsMock"
 import "./SettingsPage.css"
 
 const sections = [
-  { id: "account", label: "Account", icon: UserRound, description: "Your university account details." },
-  { id: "security", label: "Sign-in & security", icon: ShieldCheck, description: "How you sign in to PEA." },
-  { id: "notifications", label: "Notifications", icon: Bell, description: "What PEA tells you about." },
-  { id: "language", label: "Language & accessibility", icon: Globe, description: "Interface language, date format, time zone and motion." },
-  { id: "customization", label: "Customization", icon: Palette, description: "Colour theme of the app." },
-  { id: "privacy", label: "Privacy", icon: Lock, description: "Control who can see your public profile." },
-  { id: "data", label: "Your data", icon: Database, description: "Download your data or sign out." },
+  { id: "account", label: msg("Account"), icon: UserRound },
+  { id: "security", label: msg("Sign-in & security"), icon: ShieldCheck },
+  { id: "notifications", label: msg("Notifications"), icon: Bell },
+  { id: "language", label: msg("Language & accessibility"), icon: Globe },
+  { id: "customization", label: msg("Customization"), icon: Palette },
+  { id: "privacy", label: msg("Privacy"), icon: Lock },
+  { id: "data", label: msg("Your data"), icon: Database },
 ] as const
 
 type SectionId = (typeof sections)[number]["id"]
@@ -32,11 +33,11 @@ type SectionId = (typeof sections)[number]["id"]
 const preferenceSections: SectionId[] = ["language", "customization", "privacy"]
 
 const notificationEvents: { label: string; hint: string }[] = [
-  { label: "An evaluation form is sent to you", hint: "Or changed before you start filling it in" },
-  { label: "Your coordinator decides", hint: "An entry is rejected, or your form is returned or approved" },
-  { label: "Your deadline is near", hint: "A week before it, if your form isn't submitted yet" },
-  { label: "An Admin makes an exception", hint: "Your deadline is extended, or an approval is reopened" },
-  { label: "Coordinators: a form is submitted", hint: "When one of your researchers submits or resubmits" },
+  { label: msg("An evaluation form is sent to you"), hint: msg("Or changed before you start filling it in") },
+  { label: msg("Your coordinator decides"), hint: msg("An entry is rejected, or your form is returned or approved") },
+  { label: msg("Your deadline is near"), hint: msg("A week before it, if your form isn't submitted yet") },
+  { label: msg("An Admin makes an exception"), hint: msg("Your deadline is extended, or an approval is reopened") },
+  { label: msg("Coordinators: a form is submitted"), hint: msg("When one of your researchers submits or resubmits") },
 ]
 
 const dateFormats: Settings["dateFormat"][] = ["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"]
@@ -75,9 +76,10 @@ function InfoBanner({ title, children }: { title: string; children: ReactNode })
 }
 
 function ReadOnlyField({ label, value }: { label: string; value: string }) {
+  const t = useT()
   return (
     <div className="settings-readonly-field">
-      <dt>{label}<Lock aria-label="Locked" /></dt>
+      <dt>{label}<Lock aria-label={t("Locked")} /></dt>
       <dd>{value}</dd>
     </div>
   )
@@ -85,6 +87,7 @@ function ReadOnlyField({ label, value }: { label: string; value: string }) {
 
 /** /settings/:sectionId */
 export function SettingsPage() {
+  const t = useT()
   const { sectionId } = useParams()
   const navigate = useNavigate()
   const { language, setLanguage } = useLanguage()
@@ -185,25 +188,25 @@ export function SettingsPage() {
   const showSaveActions = preferenceSections.includes(section.id)
 
   return (
-    <WorkspaceLayout breadcrumb={[{ label: "Settings", to: "/settings/account" }, { label: section.label }]}>
+    <WorkspaceLayout breadcrumb={[{ label: t("Settings"), to: "/settings/account" }, { label: t(section.label) }]}>
       {() => (
         <div className="dashboard-content">
           <div className="page-heading">
             <div>
-              <h1>Settings</h1>
-              <p>Manage your account, security and preferences.</p>
+              <h1>{t("Settings")}</h1>
+              <p>{t("Manage your account, security and preferences.")}</p>
             </div>
             {showSaveActions && (
               <div className="page-actions settings-actions">
-                <span className="save-status" role="status">{notice && !dirty && <><Check aria-hidden="true" />Changes saved</>}</span>
-                <Button variant="outline" className="dashboard-button" disabled={!dirty || saving} onClick={cancel}>Cancel</Button>
-                <Button className="dashboard-button" disabled={!dirty || saving} onClick={save}><Save />{saving ? "Saving…" : "Save changes"}</Button>
+                <span className="save-status" role="status">{notice && !dirty && <><Check aria-hidden="true" />{t("Changes saved")}</>}</span>
+                <Button variant="outline" className="dashboard-button" disabled={!dirty || saving} onClick={cancel}>{t("Cancel")}</Button>
+                <Button className="dashboard-button" disabled={!dirty || saving} onClick={save}><Save />{saving ? t("Saving…") : t("Save changes")}</Button>
               </div>
             )}
           </div>
 
           <div className="settings-layout">
-            <nav className="dashboard-card settings-nav" aria-label="Settings sections">
+            <nav className="dashboard-card settings-nav" aria-label={t("Settings sections")}>
               <ul>
                 {sections.map(item => {
                   const Icon = item.icon
@@ -211,7 +214,7 @@ export function SettingsPage() {
                     <li key={item.id}>
                       <button aria-current={item.id === section.id ? "page" : undefined} onClick={() => navigate(`/settings/${item.id}`)}>
                         <Icon aria-hidden="true" />
-                        <span>{item.label}</span>
+                        <span>{t(item.label)}</span>
                       </button>
                     </li>
                   )
@@ -247,14 +250,15 @@ export function SettingsPage() {
 /* ---------- Account ---------- */
 
 function AccountSection({ onEditProfile }: { onEditProfile: () => void }) {
+  const t = useT()
   const { photo } = useProfile()
   const account = useIdentity()
   return (
     <>
       <section className="dashboard-card settings-card" aria-labelledby="account-heading">
         <div className="card-heading">
-          <h2 id="account-heading">Account</h2>
-          <Button variant="outline" className="dashboard-button settings-small-button" onClick={onEditProfile}>Edit public profile</Button>
+          <h2 id="account-heading">{t("Account")}</h2>
+          <Button variant="outline" className="dashboard-button settings-small-button" onClick={onEditProfile}>{t("Edit public profile")}</Button>
         </div>
         <div className="settings-account">
           <div className="settings-account-avatar" aria-hidden="true">{photo ? <img src={photo} alt="" /> : account.initials}</div>
@@ -264,15 +268,14 @@ function AccountSection({ onEditProfile }: { onEditProfile: () => void }) {
           </div>
         </div>
         <dl className="settings-readonly-grid">
-          <ReadOnlyField label="Full name" value={account.fullName} />
-          <ReadOnlyField label="University email" value={account.email} />
-          <ReadOnlyField label="Faculty / School" value={account.faculty || "Not set"} />
-          <ReadOnlyField label="Department" value={account.department || "Not set"} />
-          <ReadOnlyField label="Academic position" value={account.position || "Not set"} />
+          <ReadOnlyField label={t("Full name")} value={account.fullName} />
+          <ReadOnlyField label={t("University email")} value={account.email} />
+          <ReadOnlyField label={t("Faculty / School")} value={account.faculty || t("Not set")} />
+          <ReadOnlyField label={t("Department")} value={account.department || t("Not set")} />
+          <ReadOnlyField label={t("Academic position")} value={account.position || t("Not set")} />
         </dl>
-        <InfoBanner title="Managed by your organization">
-          Your name and email come from your university Google account. Your faculty, department and position are set
-          by your organization's PEA Admin; contact them to change these.
+        <InfoBanner title={t("Managed by your organization")}>
+          {t("Your name and email come from your university Google account. Your faculty, department and position are set by your organization's PEA Admin; contact them to change these.")}
         </InfoBanner>
       </section>
     </>
@@ -283,21 +286,21 @@ function AccountSection({ onEditProfile }: { onEditProfile: () => void }) {
 
 /** PEA has no passwords: people sign in with their university Google account, whose security Google manages. */
 function SecuritySection() {
+  const t = useT()
   const session = useSession()
   return (
     <section className="dashboard-card settings-card" aria-labelledby="signin-heading">
-      <div className="card-heading"><h2 id="signin-heading">How you sign in</h2></div>
-      <div className="form-grid">
-        <ReadOnlyField label="Sign-in method" value="Google (university account)" />
-        <ReadOnlyField label="Account" value={session?.email ?? ""} />
-      </div>
-      <InfoBanner title="No PEA password">
-        You sign in with your university Google account, so there's no separate password to change here. Your password,
-        two-step verification and signed-in devices are managed in your Google account.
+      <div className="card-heading"><h2 id="signin-heading">{t("How you sign in")}</h2></div>
+      <dl className="settings-readonly-grid">
+        <ReadOnlyField label={t("Sign-in method")} value={t("Google (university account)")} />
+        <ReadOnlyField label={t("Account")} value={session?.email ?? ""} />
+      </dl>
+      <InfoBanner title={t("No PEA password")}>
+        {t("You sign in with your university Google account, so there's no separate password to change here. Your password, two-step verification and signed-in devices are managed in your Google account.")}
       </InfoBanner>
       <div className="settings-form-actions">
         <a className="dashboard-button settings-link-button" href="https://myaccount.google.com/security" target="_blank" rel="noreferrer">
-          <ShieldCheck aria-hidden="true" />Open Google account security
+          <ShieldCheck aria-hidden="true" />{t("Open Google account security")}
         </a>
       </div>
     </section>
@@ -308,16 +311,16 @@ function SecuritySection() {
 
 /** What PEA notifies people about. Only in the app for now: there's nothing to switch on or off yet. */
 function NotificationsSection() {
+  const t = useT()
   return (
     <section className="dashboard-card settings-card" aria-labelledby="notify-heading">
-      <div className="card-heading"><h2 id="notify-heading">Notifications</h2></div>
-      <p className="settings-notify-intro">PEA tells you under the bell in the top bar when:</p>
+      <div className="card-heading"><h2 id="notify-heading">{t("Notifications")}</h2></div>
+      <p className="settings-notify-intro">{t("PEA tells you under the bell in the top bar when:")}</p>
       <ul className="settings-notify-list">
-        {notificationEvents.map(event => <li key={event.label}><p className="settings-event-label">{event.label}</p><small className="settings-event-hint">{event.hint}</small></li>)}
+        {notificationEvents.map(event => <li key={event.label}><p className="settings-event-label">{t(event.label)}</p><small className="settings-event-hint">{t(event.hint)}</small></li>)}
       </ul>
-      <InfoBanner title="Email comes later">
-        For now notifications are only shown in PEA itself. Once PEA can send email, you'll be able to choose here which
-        of them also reach your inbox.
+      <InfoBanner title={t("Email comes later")}>
+        {t("For now notifications are only shown in PEA itself. Once PEA can send email, you'll be able to choose here which of them also reach your inbox.")}
       </InfoBanner>
     </section>
   )
@@ -326,23 +329,24 @@ function NotificationsSection() {
 /* ---------- Language & accessibility ---------- */
 
 function LanguageSection({ settings, onChange }: { settings: Settings; onChange: <K extends keyof Settings>(key: K, value: Settings[K]) => void }) {
+  const t = useT()
   const today = new Date()
   return (
     <>
       <section className="dashboard-card settings-card" aria-labelledby="language-heading">
-        <div className="card-heading"><h2 id="language-heading">Language &amp; region</h2></div>
-        <SettingRow id="language" label="Interface language" hint="Also the language you enter profile content in. You can switch it in the top bar too.">
+        <div className="card-heading"><h2 id="language-heading">{t("Language & region")}</h2></div>
+        <SettingRow id="language" label={t("Interface language")} hint={t("Also the language you enter profile content in. You can switch it in the top bar too.")}>
           <select className="form-control settings-select" aria-labelledby="language-label" aria-describedby="language-hint" value={settings.language} onChange={e => onChange("language", e.target.value as Settings["language"])}>
             <option value="EN">English</option>
             <option value="KA" lang="ka">ქართული (Georgian)</option>
           </select>
         </SettingRow>
-        <SettingRow id="date-format" label="Date format" hint={`Today would be shown as ${formatDate(today, settings.dateFormat)}.`}>
+        <SettingRow id="date-format" label={t("Date format")} hint={t("Today would be shown as {date}.", { date: formatDate(today, settings.dateFormat) })}>
           <select className="form-control settings-select" aria-labelledby="date-format-label" aria-describedby="date-format-hint" value={settings.dateFormat} onChange={e => onChange("dateFormat", e.target.value as Settings["dateFormat"])}>
             {dateFormats.map(format => <option key={format} value={format}>{format}</option>)}
           </select>
         </SettingRow>
-        <SettingRow id="time-zone" label="Time zone" hint="Used for deadlines and reminders.">
+        <SettingRow id="time-zone" label={t("Time zone")} hint={t("Used for deadlines and reminders.")}>
           <select className="form-control settings-select" aria-labelledby="time-zone-label" aria-describedby="time-zone-hint" value={settings.timeZone} onChange={e => onChange("timeZone", e.target.value)}>
             {timeZones.map(zone => <option key={zone} value={zone}>{zone.replace("_", " ")}</option>)}
           </select>
@@ -350,8 +354,8 @@ function LanguageSection({ settings, onChange }: { settings: Settings; onChange:
       </section>
 
       <section className="dashboard-card settings-card" aria-labelledby="accessibility-heading">
-        <div className="card-heading"><h2 id="accessibility-heading">Accessibility</h2></div>
-        <SettingRow id="reduce-motion" label="Reduce motion" hint="Turn off animations and sliding panels.">
+        <div className="card-heading"><h2 id="accessibility-heading">{t("Accessibility")}</h2></div>
+        <SettingRow id="reduce-motion" label={t("Reduce motion")} hint={t("Turn off animations and sliding panels.")}>
           <Switch checked={settings.reduceMotion} onChange={value => onChange("reduceMotion", value)} labelledBy="reduce-motion-label" describedBy="reduce-motion-hint" />
         </SettingRow>
       </section>
@@ -362,10 +366,11 @@ function LanguageSection({ settings, onChange }: { settings: Settings; onChange:
 /* ---------- Customization ---------- */
 
 function CustomizationSection({ theme, onChange }: { theme: Settings["theme"]; onChange: (theme: Settings["theme"]) => void }) {
+  const t = useT()
   return (
     <section className="dashboard-card settings-card" aria-labelledby="theme-heading">
-      <div className="card-heading"><h2 id="theme-heading">Colour theme</h2></div>
-      <p className="settings-card-intro" id="theme-hint">Pick a theme to preview it across the app, then save changes to keep it.</p>
+      <div className="card-heading"><h2 id="theme-heading">{t("Colour theme")}</h2></div>
+      <p className="settings-card-intro" id="theme-hint">{t("Pick a theme to preview it across the app, then save changes to keep it.")}</p>
       <div className="theme-grid" role="radiogroup" aria-labelledby="theme-heading" aria-describedby="theme-hint">
         {themes.map(option => {
           const selected = option.id === theme
@@ -373,15 +378,15 @@ function CustomizationSection({ theme, onChange }: { theme: Settings["theme"]; o
             <label key={option.id} className="theme-option">
               <input type="radio" name="theme" value={option.id} checked={selected} onChange={() => onChange(option.id)} className="sr-only" />
               <span className="theme-swatches" aria-hidden="true">
-                {option.swatches.map(swatch => <span key={swatch.name} style={{ background: swatch.hex }} title={`${swatch.name} ${swatch.hex}`} />)}
+                {option.swatches.map(swatch => <span key={swatch.name} style={{ background: swatch.hex }} title={`${t(swatch.name)} ${swatch.hex}`} />)}
               </span>
               <span className="theme-option-body">
                 <span className="theme-option-title">
-                  <span>{option.name}</span>
-                  <span className="theme-mode">{option.mode === "dark" ? "Dark" : "Light"}</span>
+                  <span>{t(option.name)}</span>
+                  <span className="theme-mode">{option.mode === "dark" ? t("Dark") : t("Light")}</span>
                   {selected && <Check className="theme-selected" aria-hidden="true" />}
                 </span>
-                <small>{option.description}</small>
+                <small>{t(option.description)}</small>
               </span>
             </label>
           )
@@ -394,12 +399,13 @@ function CustomizationSection({ theme, onChange }: { theme: Settings["theme"]; o
 /* ---------- Privacy ---------- */
 
 const visibilityOptions: { value: "public" | "private"; label: string; hint: string }[] = [
-  { value: "public", label: "Everyone at the university", hint: "Anyone signed in to PEA can open your profile from the People page." },
-  { value: "private", label: "Private", hint: "Only you, your organization's Admins and your Coordinator, who review you. Others see your name and department, and that your profile is private." },
+  { value: "public", label: msg("Everyone at the university"), hint: msg("Anyone signed in to PEA can open your profile from the People page.") },
+  { value: "private", label: msg("Private"), hint: msg("Only you, your organization's Admins and your Coordinator, who review you. Others see your name and department, and that your profile is private.") },
 ]
 
 /** Saved on the server right away (app/profiles.py, PUT /me/profile/visibility) */
 function ProfileVisibility() {
+  const t = useT()
   const { profile } = useMyProfile()
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
@@ -414,9 +420,9 @@ function ProfileVisibility() {
     setMessage(null)
     try {
       await saveVisibility({ is_public: value === "public" })
-      setMessage({ ok: true, text: value === "public" ? "Your profile is visible to everyone at the university." : "Your profile is private." })
+      setMessage({ ok: true, text: value === "public" ? t("Your profile is visible to everyone at the university.") : t("Your profile is private.") })
     } catch (cause) {
-      setMessage({ ok: false, text: cause instanceof ApiError ? cause.message : "Couldn't save. Please try again." })
+      setMessage({ ok: false, text: cause instanceof ApiError ? t(cause.message) : t("Couldn't save. Please try again.") })
     } finally {
       setSaving(false)
       setPending(null)
@@ -425,15 +431,15 @@ function ProfileVisibility() {
 
   return (
     <section className="dashboard-card settings-card" aria-labelledby="visibility-heading" aria-busy={saving}>
-      <div className="card-heading"><h2 id="visibility-heading">Who can see your profile</h2></div>
+      <div className="card-heading"><h2 id="visibility-heading">{t("Who can see your profile")}</h2></div>
       <div className="settings-radio-group" role="radiogroup" aria-labelledby="visibility-heading">
         {visibilityOptions.map(option => (
           <label key={option.value} className="settings-radio">
             <input type="radio" name="profile-visibility" value={option.value} checked={current === option.value}
               disabled={current === null || saving} onChange={() => void choose(option.value)} />
             <span>
-              <span className="settings-radio-label">{option.label}</span>
-              <small>{option.hint}</small>
+              <span className="settings-radio-label">{t(option.label)}</span>
+              <small>{t(option.hint)}</small>
             </span>
           </label>
         ))}
@@ -445,6 +451,7 @@ function ProfileVisibility() {
 
 /** "Show my email" and "Show my photo": saved on the server right away, like the visibility choice */
 function ProfileShows({ hidden }: { hidden: boolean }) {
+  const t = useT()
   const { profile } = useMyProfile()
   // A switch shows its new position at once; if saving fails it goes back
   const [pending, setPending] = useState<{ show_email?: boolean; show_photo?: boolean }>({})
@@ -456,7 +463,7 @@ function ProfileShows({ hidden }: { hidden: boolean }) {
     try {
       await saveVisibility({ [key]: value })
     } catch (cause) {
-      setFailure(cause instanceof ApiError ? cause.message : "Couldn't save. Please try again.")
+      setFailure(cause instanceof ApiError ? t(cause.message) : t("Couldn't save. Please try again."))
     } finally {
       setPending(current => {
         const next = { ...current }
@@ -470,10 +477,10 @@ function ProfileShows({ hidden }: { hidden: boolean }) {
   const off = !profile || hidden
   return (
     <>
-      <SettingRow id="show-email" label="Show my email address" hint="On the People page and your profile. Your Admins and Coordinator always see it.">
+      <SettingRow id="show-email" label={t("Show my email address")} hint={t("On the People page and your profile. Your Admins and Coordinator always see it.")}>
         <Switch checked={value("show_email")} onChange={next => void toggle("show_email", next)} labelledBy="show-email-label" describedBy="show-email-hint" disabled={off} />
       </SettingRow>
-      <SettingRow id="show-photo" label="Show my photo" hint="Otherwise colleagues see your initials. Your Admins and Coordinator always see it.">
+      <SettingRow id="show-photo" label={t("Show my photo")} hint={t("Otherwise colleagues see your initials. Your Admins and Coordinator always see it.")}>
         <Switch checked={value("show_photo")} onChange={next => void toggle("show_photo", next)} labelledBy="show-photo-label" describedBy="show-photo-hint" disabled={off} />
       </SettingRow>
       {failure && <p className="field-error" role="alert">{failure}</p>}
@@ -482,6 +489,7 @@ function ProfileShows({ hidden }: { hidden: boolean }) {
 }
 
 function PrivacySection({ settings, onChange }: { settings: Settings; onChange: <K extends keyof Settings>(key: K, value: Settings[K]) => void }) {
+  const t = useT()
   const { profile } = useMyProfile()
   const hidden = profile ? !profile.is_public : false
   return (
@@ -489,14 +497,14 @@ function PrivacySection({ settings, onChange }: { settings: Settings; onChange: 
       <ProfileVisibility />
 
       <section className="dashboard-card settings-card" aria-labelledby="shown-heading">
-        <div className="card-heading"><h2 id="shown-heading">What your profile shows</h2></div>
+        <div className="card-heading"><h2 id="shown-heading">{t("What your profile shows")}</h2></div>
         <ProfileShows hidden={hidden} />
-        <SettingRow id="indexing" label="Let search engines find my profile" hint="Your profile can appear in Google and other search results.">
+        <SettingRow id="indexing" label={t("Let search engines find my profile")} hint={t("Your profile can appear in Google and other search results.")}>
           <Switch checked={settings.searchIndexing && !hidden} onChange={value => onChange("searchIndexing", value)} labelledBy="indexing-label" describedBy="indexing-hint" disabled={hidden} />
         </SettingRow>
         {hidden && (
-          <InfoBanner title="Your profile is private">
-            These options apply again when you make your profile visible.
+          <InfoBanner title={t("Your profile is private")}>
+            {t("These options apply again when you make your profile visible.")}
           </InfoBanner>
         )}
       </section>
@@ -507,6 +515,7 @@ function PrivacySection({ settings, onChange }: { settings: Settings; onChange: 
 /* ---------- Your data ---------- */
 
 function DataSection({ settings, onSignOut }: { settings: Settings; onSignOut: () => void }) {
+  const t = useT()
   const account = useIdentity()
   const download = () => {
     const data = { exportedAt: new Date().toISOString(), account, settings }
@@ -521,23 +530,23 @@ function DataSection({ settings, onSignOut }: { settings: Settings; onSignOut: (
   return (
     <>
       <section className="dashboard-card settings-card" aria-labelledby="export-heading">
-        <div className="card-heading"><h2 id="export-heading">Download your data</h2></div>
-        <SettingRow id="export" label="Export a copy" hint="Your account details and settings as a JSON file.">
-          <Button variant="outline" className="dashboard-button" onClick={download}><Download />Download</Button>
+        <div className="card-heading"><h2 id="export-heading">{t("Download your data")}</h2></div>
+        <SettingRow id="export" label={t("Export a copy")} hint={t("Your account details and settings as a JSON file.")}>
+          <Button variant="outline" className="dashboard-button" onClick={download}><Download />{t("Download")}</Button>
         </SettingRow>
       </section>
 
       <section className="dashboard-card settings-card" aria-labelledby="session-heading">
-        <div className="card-heading"><h2 id="session-heading">Sign out</h2></div>
-        <SettingRow id="sign-out" label="Sign out on this device" hint="You'll need your university email and password to sign in again.">
-          <Button variant="outline" className="dashboard-button" onClick={onSignOut}><LogOut />Sign out</Button>
+        <div className="card-heading"><h2 id="session-heading">{t("Sign out")}</h2></div>
+        <SettingRow id="sign-out" label={t("Sign out on this device")} hint={t("You'll sign in again with your university Google account.")}>
+          <Button variant="outline" className="dashboard-button" onClick={onSignOut}><LogOut />{t("Sign out")}</Button>
         </SettingRow>
       </section>
 
       <section className="dashboard-card settings-card" aria-labelledby="close-heading">
-        <div className="card-heading"><h2 id="close-heading">Close account</h2></div>
-        <InfoBanner title="Accounts are managed by Ilia State University">
-          Your account is closed automatically when you leave the university. To close it sooner, contact your faculty admin.
+        <div className="card-heading"><h2 id="close-heading">{t("Close account")}</h2></div>
+        <InfoBanner title={t("Accounts are managed by Ilia State University")}>
+          {t("Your account is closed automatically when you leave the university. To close it sooner, contact your faculty admin.")}
         </InfoBanner>
       </section>
     </>

@@ -3,13 +3,14 @@
  * and layout work. The rows come from the server, which sends only the people the viewer may see; everything here
  * happens on those rows in the browser, so clicking a bar changes the page at once.
  */
+import { msg } from "./i18n/msg"
 import { groupOf, type Counts, type Group } from "./plots"
 import { METHODS, variableLabel } from "./several"
 import type { AnalysisSource, Bin, DatasetOut, Include, Level, Row, Variable } from "./statistics"
 import { SECTION_TITLES } from "./statistics-report"
 
 /** Colours that stay apart for colour-blind people, in the order of --series-1 to --series-8 (Charts.css) */
-export const COLOURS = ["blue", "orange", "aqua", "yellow", "magenta", "green", "violet", "red"] as const
+export const COLOURS = [msg("blue"), msg("orange"), msg("aqua"), msg("yellow"), msg("magenta"), msg("green"), msg("violet"), msg("red")] as const
 export type Colour = (typeof COLOURS)[number]
 export type Filter = { field: string; values?: string[] | null; min?: number | null; max?: number | null }
 export type Condition = { field: string; op: "is" | "not" | "least" | "most"; value: string }
@@ -248,21 +249,21 @@ export const inOrder = (visuals: Visual[]) => [...visuals].sort((a, b) => a.top 
 
 export type Wells = { x?: "category" | "number" | "any"; xOptional?: boolean; y?: "category" | "number" | "any"; measures?: "one" | "many" }
 export const VISUALS: Record<VisualType, { label: string; wells: Wells; size: [number, number]; xLabel?: string; yLabel?: string }> = {
-  card: { label: "Card", wells: { measures: "one" }, size: [3, 3] },
-  bar: { label: "Bars", wells: { x: "category", measures: "one" }, size: [6, 7], xLabel: "Groups" },
-  stacked: { label: "Stacked bars", wells: { x: "category", y: "category" }, size: [6, 8], xLabel: "Groups", yLabel: "Colours" },
-  histogram: { label: "Histogram", wells: { y: "number" }, size: [6, 8], yLabel: "Number" },
-  box: { label: "Box plot", wells: { x: "category", xOptional: true, y: "number" }, size: [6, 7], xLabel: "Groups", yLabel: "Number" },
-  violin: { label: "Violin plot", wells: { x: "category", xOptional: true, y: "number" }, size: [6, 8], xLabel: "Groups", yLabel: "Number" },
-  strip: { label: "Dots", wells: { x: "category", xOptional: true, y: "number" }, size: [6, 7], xLabel: "Groups", yLabel: "Number" },
-  scatter: { label: "Scatter plot", wells: { x: "number", y: "number" }, size: [6, 9], xLabel: "Across", yLabel: "Up" },
-  heatmap: { label: "Heat map", wells: { x: "category", y: "category" }, size: [6, 7], xLabel: "Rows", yLabel: "Columns" },
-  table: { label: "Table", wells: { x: "category", measures: "many" }, size: [6, 8], xLabel: "Rows" },
-  slicer: { label: "Slicer", wells: { x: "category" }, size: [3, 5], xLabel: "Choose by" },
-  text: { label: "Text", wells: {}, size: [12, 2] },
-  section: { label: "Overview section", wells: {}, size: [12, 10] },
-  analysis: { label: "Analysis", wells: {}, size: [12, 14] },
-  test: { label: "Statistical test", wells: { x: "any", y: "any" }, size: [6, 6], xLabel: "First variable", yLabel: "Second variable" },
+  card: { label: msg("Card"), wells: { measures: "one" }, size: [3, 3] },
+  bar: { label: msg("Bars"), wells: { x: "category", measures: "one" }, size: [6, 7], xLabel: msg("Groups") },
+  stacked: { label: msg("Stacked bars"), wells: { x: "category", y: "category" }, size: [6, 8], xLabel: msg("Groups"), yLabel: msg("Colours") },
+  histogram: { label: msg("Histogram"), wells: { y: "number" }, size: [6, 8], yLabel: msg("Number") },
+  box: { label: msg("Box plot"), wells: { x: "category", xOptional: true, y: "number" }, size: [6, 7], xLabel: msg("Groups"), yLabel: msg("Number") },
+  violin: { label: msg("Violin plot"), wells: { x: "category", xOptional: true, y: "number" }, size: [6, 8], xLabel: msg("Groups"), yLabel: msg("Number") },
+  strip: { label: msg("Dots"), wells: { x: "category", xOptional: true, y: "number" }, size: [6, 7], xLabel: msg("Groups"), yLabel: msg("Number") },
+  scatter: { label: msg("Scatter plot"), wells: { x: "number", y: "number" }, size: [6, 9], xLabel: msg("Across"), yLabel: msg("Up") },
+  heatmap: { label: msg("Heat map"), wells: { x: "category", y: "category" }, size: [6, 7], xLabel: msg("Rows"), yLabel: msg("Columns") },
+  table: { label: msg("Table"), wells: { x: "category", measures: "many" }, size: [6, 8], xLabel: msg("Rows") },
+  slicer: { label: msg("Slicer"), wells: { x: "category" }, size: [3, 5], xLabel: msg("Choose by") },
+  text: { label: msg("Text"), wells: {}, size: [12, 2] },
+  section: { label: msg("Overview section"), wells: {}, size: [12, 10] },
+  analysis: { label: msg("Analysis"), wells: {}, size: [12, 14] },
+  test: { label: msg("Statistical test"), wells: { x: "any", y: "any" }, size: [6, 6], xLabel: msg("First variable"), yLabel: msg("Second variable") },
 }
 
 export function newVisual(type: VisualType, variables: Variable[], others: Visual[]): Visual {
@@ -329,16 +330,16 @@ const newPage = (name: string, visuals: Visual[], drill: Drill | null = null): P
 export const emptyPage = (name: string) => newPage(name, [])
 
 /** "Blank", or a page per level, linked: choosing a faculty, department or person opens its page */
-export function template(kind: "blank" | "levels"): Definition {
+export function template(kind: "blank" | "levels", g: (text: string) => string = text => text): Definition {
   const pages = kind === "blank" ? [newPage("Page 1", [])] : [
-    newPage("University", [...cards(), blank("bar", [0, 3, 6, 7], { x: "faculty", measures: ["median_score"] }),
+    newPage(g("University"), [...cards(), blank("bar", [0, 3, 6, 7], { x: "faculty", measures: ["median_score"] }),
       blank("histogram", [6, 3, 6, 8], { y: "score", minimum: true }), blank("stacked", [0, 10, 6, 8], { x: "faculty", y: "status", mode: "shares" }),
       blank("test", [6, 11, 6, 7], { x: "faculty", y: "score" })]),
-    newPage("Faculty", [...cards(), blank("slicer", [0, 3, 3, 8], { x: "faculty" }), blank("box", [3, 3, 9, 8], { x: "department", y: "score", minimum: true }),
+    newPage(g("Faculty"), [...cards(), blank("slicer", [0, 3, 3, 8], { x: "faculty" }), blank("box", [3, 3, 9, 8], { x: "department", y: "score", minimum: true }),
       blank("table", [0, 11, 12, 8], { x: "department", measures: ["people", "median_score", "meets", "rejection"] })], "faculty"),
-    newPage("Department", [...cards(), blank("slicer", [0, 3, 3, 8], { x: "department" }), blank("table", [3, 3, 9, 8], { x: "person", measures: ["median_score", "entries", "citations"] }),
+    newPage(g("Department"), [...cards(), blank("slicer", [0, 3, 3, 8], { x: "department" }), blank("table", [3, 3, 9, 8], { x: "person", measures: ["median_score", "entries", "citations"] }),
       blank("scatter", [0, 11, 6, 9], { x: "entries", y: "score" }), blank("strip", [6, 11, 6, 7], { x: "position", y: "score" })], "department"),
-    newPage("Person", [blank("slicer", [0, 0, 3, 8], { x: "person" }), ...["median_score", "median_claimed", "entries"].map((id, i) => blank("card", [3 + i * 3, 0, 3, 3], { measures: [id] })),
+    newPage(g("Person"), [blank("slicer", [0, 0, 3, 8], { x: "person" }), ...["median_score", "median_claimed", "entries"].map((id, i) => blank("card", [3 + i * 3, 0, 3, 3], { measures: [id] })),
       blank("table", [3, 3, 9, 5], { x: "person", measures: ["median_score", "entries", "wos", "citations", "outputs"] })], "person"),
   ]
   return { period_id: null, form_ref: null, include: "submitted", level: "university", unit_id: null, person_id: null, language: "en", colour: null, pages, filters: [], measures: [], bookmarks: [] }

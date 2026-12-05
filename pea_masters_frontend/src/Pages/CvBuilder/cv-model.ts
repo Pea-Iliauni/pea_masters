@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n"
 import { api } from "@/lib/api"
 
 /**
@@ -68,29 +69,29 @@ export type CvData = {
 
 export const PUBLICATION_TYPES: readonly PublicationType[] = ["Journal article", "Conference paper", "Book", "Book chapter", "Preprint", "Thesis", "Report"]
 export const PUBLICATION_STATUSES: readonly PublicationStatus[] = ["Published", "In press", "Under review", "Preprint"]
-export const TALK_TYPES: readonly TalkType[] = ["Invited talk", "Keynote", "Contributed talk", "Poster", "Seminar"]
+export const TALK_TYPES: readonly TalkType[] = [msg("Invited talk"), msg("Keynote"), msg("Contributed talk"), msg("Poster"), msg("Seminar")]
 export const CITATION_STYLES: readonly CitationStyle[] = ["APA", "IEEE", "Harvard"]
 
 export type SectionMeta = { label: string; source: string }
 
 /** Where each section's content comes from, shown in "Sections & layout" */
 export const SECTION_META: Record<SectionId, SectionMeta> = {
-  summary: { label: "Research statement", source: "CV builder" },
-  interests: { label: "Research interests", source: "My profile → Research, or CV builder" },
-  appointments: { label: "Academic appointments", source: "Qualifications → Employment" },
-  education: { label: "Education", source: "Qualifications → Education" },
-  publications: { label: "Publications", source: "My profile → Research outputs" },
-  outputs: { label: "Datasets & software", source: "My profile → Research outputs" },
-  grants: { label: "Grants & research projects", source: "My profile → Research" },
-  talks: { label: "Talks & presentations", source: "CV builder" },
-  teaching: { label: "Teaching", source: "Teaching" },
-  supervision: { label: "Student supervision", source: "Teaching" },
-  awards: { label: "Awards & honours", source: "Qualifications → Awards" },
-  memberships: { label: "Memberships", source: "Qualifications → Memberships" },
-  service: { label: "Professional service", source: "Qualifications → Committees, Other" },
-  patents: { label: "Patents", source: "Qualifications → Patents" },
-  languages: { label: "Languages", source: "Qualifications → Languages" },
-  metrics: { label: "Research metrics", source: "CV builder" },
+  summary: { label: msg("Research statement"), source: msg("CV builder") },
+  interests: { label: msg("Research interests"), source: msg("My profile → Research, or CV builder") },
+  appointments: { label: msg("Academic appointments"), source: msg("Qualifications → Employment") },
+  education: { label: msg("Education"), source: msg("Qualifications → Education") },
+  publications: { label: msg("Publications"), source: msg("My profile → Research outputs") },
+  outputs: { label: msg("Datasets & software"), source: msg("My profile → Research outputs") },
+  grants: { label: msg("Grants & research projects"), source: msg("My profile → Research") },
+  talks: { label: msg("Talks & presentations"), source: msg("CV builder") },
+  teaching: { label: msg("Teaching"), source: msg("Teaching") },
+  supervision: { label: msg("Student supervision"), source: msg("Teaching") },
+  awards: { label: msg("Awards & honours"), source: msg("Qualifications → Awards") },
+  memberships: { label: msg("Memberships"), source: msg("Qualifications → Memberships") },
+  service: { label: msg("Professional service"), source: msg("Qualifications → Committees, Other") },
+  patents: { label: msg("Patents"), source: msg("Qualifications → Patents") },
+  languages: { label: msg("Languages"), source: msg("Qualifications → Languages") },
+  metrics: { label: msg("Research metrics"), source: msg("CV builder") },
 }
 
 const DEFAULT_ORDER: SectionId[] = [

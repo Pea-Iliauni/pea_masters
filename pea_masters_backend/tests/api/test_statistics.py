@@ -153,6 +153,7 @@ def test_analyses_and_dashboards_through_the_api(as_admin, base, team):  # noqa:
     assert bad.status_code == 422
 
     board = head.post(f"{base}/statistics/dashboard", json={**set_body(period_id), "level": "department"}).json()
+    assert board["names_ka"]["ISU academic staff self-assessment"]
     assert board["kpis"]["people"] == 1 and board["kpis"]["submitted"] == 1
     assert [i["label"] for i in board["items"]][0].startswith("2.1")
     person = head.post(f"{base}/statistics/dashboard", json={

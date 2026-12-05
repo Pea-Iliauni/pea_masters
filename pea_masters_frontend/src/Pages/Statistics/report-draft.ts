@@ -3,6 +3,8 @@
  * it's saved. Every change can be undone. Changing someone else's published report makes it a copy of one's own.
  */
 import { useRef, useState } from "react"
+import { translator, useT } from "@/lib/i18n"
+import { useLanguage, type Language } from "@/lib/language-context"
 import { emptyPage, freePlace, type Bookmark, type Colour, type Definition, type Filter, type Measure, type Page, type Visual } from "@/lib/report-model"
 import type { Report } from "@/lib/reports"
 
@@ -11,7 +13,8 @@ export type Doc = { name: string; pages: Page[]; filters: Filter[]; measures: Me
 export type SetFields = Pick<Definition, "period_id" | "form_ref" | "include" | "level" | "unit_id" | "person_id">
 
 export const MAX_VISUALS = 20
-const empty = (): Doc => ({ name: "", pages: [emptyPage("Page 1")], filters: [], measures: [], bookmarks: [], language: "en", colour: null })
+/** A new report is in the language of the site */
+const empty = (language: Language): Doc => ({ name: "", pages: [emptyPage(translator(language)("Page {n}", { n: 1 }))], filters: [], measures: [], bookmarks: [], language: language === "KA" ? "ka" : "en", colour: null })
 const docOf = (report: Report): Doc => {
   const { pages, filters, measures, bookmarks, language, colour } = report.definition
   return { name: report.name, pages, filters, measures, bookmarks, language, colour }
@@ -19,7 +22,9 @@ const docOf = (report: Report): Doc => {
 const fieldsOf = (d: SetFields): SetFields => ({ period_id: d.period_id, form_ref: d.form_ref, include: d.include, level: d.level, unit_id: d.unit_id ?? null, person_id: d.person_id ?? null })
 
 export function useReportDraft() {
-  const [history, setHistory] = useState(() => ({ past: [] as Doc[], now: empty(), future: [] as Doc[] }))
+  const t = useT()
+  const { language } = useLanguage()
+  const [history, setHistory] = useState(() => ({ past: [] as Doc[], now: empty(language), future: [] as Doc[] }))
   const [report, setReport] = useState<Report | null>(null)
   const [clean, setClean] = useState("")
   const [pageId, setPageId] = useState("")
@@ -29,6 +34,15 @@ export function useReportDraft() {
   const doc = history.now
   const page = doc.pages.find(p => p.id === pageId) ?? doc.pages[0]
   const visuals = doc.pages.flatMap(p => p.visuals)
+
+  // The site's language was changed before anything was done: the untouched report follows it
+  const [started, setStarted] = useState(language)
+  if (started !== language) {
+    setStarted(language)
+    if (!report && visuals.length === 0 && history.past.length + history.future.length === 0) {
+      setHistory({ past: [], now: { ...doc, pages: empty(language).pages, language: empty(language).language }, future: [] })
+    }
+  }
 
   const start = (next: Doc, from: Report | null, edit: boolean) => {
     typing.current = ""
@@ -43,7 +57,7 @@ export function useReportDraft() {
     const same = box !== "" && box === typing.current
     typing.current = box
     const theirs = report && !report.mine
-    const now = { ...doc, ...(theirs ? { name: `Copy of ${doc.name}`.slice(0, 120) } : {}), ...next }
+    const now = { ...doc, ...(theirs ? { name: t("Copy of {name}", { name: doc.name }).slice(0, 120) } : {}), ...next }
     setHistory(h => ({ past: same ? h.past : [...h.past.slice(-49), h.now], now, future: [] }))
     if (theirs) {
       setReport(null)
@@ -66,9 +80,9 @@ export function useReportDraft() {
       change({ pages: doc.pages.map(p => (p.id === page.id ? { ...p, visuals: all } : p)) })
     },
     open: (from: Report) => start(docOf(from), from, false),
-    fresh: (next: Partial<Doc> = {}) => start({ ...empty(), ...next }, null, true),
+    fresh: (next: Partial<Doc> = {}) => start({ ...empty(language), ...next }, null, true),
     /** Their own copy of a report, not saved yet */
-    copy: () => start({ ...doc, name: `Copy of ${doc.name}`.slice(0, 120) }, null, true),
+    copy: () => start({ ...doc, name: t("Copy of {name}", { name: doc.name }).slice(0, 120) }, null, true),
     saved: (from: Report) => { setReport(from); setClean(JSON.stringify(doc)) },
     published: (from: Report) => setReport(from),
     dirty: (fields: SetFields) => report

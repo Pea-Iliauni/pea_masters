@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n"
 import { useRef, type KeyboardEvent, type ReactNode } from "react"
 import { AlertDialog } from "@base-ui/react/alert-dialog"
 import type { LucideIcon } from "lucide-react"
@@ -52,7 +53,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, c
 }
 
 /** Confirmation dialog with the same look as "Delete this entry?" on Qualifications */
-export function ConfirmDialog({ open, title, description, confirmLabel, cancelLabel = "Cancel", danger, onConfirm, onCancel }: {
+export function ConfirmDialog({ open, title, description, confirmLabel, cancelLabel, danger, onConfirm, onCancel }: {
   open: boolean
   title: string
   description: ReactNode
@@ -62,6 +63,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel, cancelLa
   onConfirm: () => void
   onCancel: () => void
 }) {
+  const t = useT()
   return (
     <AlertDialog.Root open={open} onOpenChange={next => { if (!next) onCancel() }}>
       <AlertDialog.Portal>
@@ -70,7 +72,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel, cancelLa
           <AlertDialog.Title className="confirm-title">{title}</AlertDialog.Title>
           <AlertDialog.Description className="confirm-description" render={<div />}>{description}</AlertDialog.Description>
           <div className="confirm-actions">
-            <AlertDialog.Close render={<Button variant="outline" className="dashboard-button" />}>{cancelLabel}</AlertDialog.Close>
+            <AlertDialog.Close render={<Button variant="outline" className="dashboard-button" />}>{cancelLabel ?? t("Cancel")}</AlertDialog.Close>
             <Button className={`dashboard-button ${danger ? "danger-solid" : ""}`} onClick={onConfirm}>{confirmLabel}</Button>
           </div>
         </AlertDialog.Popup>

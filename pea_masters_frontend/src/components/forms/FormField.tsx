@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n"
 import type { FieldDef } from "./field-types"
 import "./forms.css"
 
@@ -11,6 +12,7 @@ type Props = {
 }
 
 export function FormField({ field, value, error, onChange, idPrefix = "field" }: Props) {
+  const t = useT()
   const id = `${idPrefix}-${field.name}`
   const describedBy = [field.hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined
   const common = {
@@ -25,25 +27,25 @@ export function FormField({ field, value, error, onChange, idPrefix = "field" }:
 
   return (
     <div className={`form-field span-${field.span ?? 4}`}>
-      <label htmlFor={id}>{field.label}{field.required && <span aria-hidden="true"> *</span>}</label>
+      <label htmlFor={id}>{t(field.label)}{field.required && <span aria-hidden="true"> *</span>}</label>
       {field.type === "textarea" ? (
-        <textarea {...common} rows={field.rows ?? 4} placeholder={field.placeholder} onChange={e => onChange(e.target.value)} />
+        <textarea {...common} rows={field.rows ?? 4} placeholder={field.placeholder && t(field.placeholder)} onChange={e => onChange(e.target.value)} />
       ) : field.type === "select" ? (
         <select {...common} data-empty={!value || undefined} onChange={e => onChange(e.target.value)}>
-          <option value="" disabled>Select…</option>
-          {field.options?.map(option => <option key={option} value={option}>{option}</option>)}
+          <option value="" disabled>{t("Select…")}</option>
+          {field.options?.map(option => <option key={option} value={option}>{t(option)}</option>)}
         </select>
       ) : (
         <input
           {...common}
           type={field.type}
           max={field.type === "date" ? "9999-12-31" : undefined}
-          placeholder={field.placeholder}
+          placeholder={field.placeholder && t(field.placeholder)}
           onChange={e => onChange(e.target.value)}
         />
       )}
-      {field.hint && <p id={`${id}-hint`} className="field-hint">{field.hint}</p>}
-      {error && <p id={`${id}-error`} className="field-error">{error}</p>}
+      {field.hint && <p id={`${id}-hint`} className="field-hint">{t(field.hint)}</p>}
+      {error && <p id={`${id}-error`} className="field-error">{t(error)}</p>}
     </div>
   )
 }

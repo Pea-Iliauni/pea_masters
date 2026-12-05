@@ -214,15 +214,15 @@ def test_heads_of_department_cannot_set_positions(as_admin, signed_in, base, db)
 
 def test_identifiers_are_checked_and_stored_in_canonical_form(researcher, db):
     profile = researcher.put(f"{ME}/identifiers", json={
-        "orcid": "https://orcid.org/0000-0002-1825-0097", "researcher_id": "abc-1234-2020",
+        "researcher_id": "abc-1234-2020",
         "scopus_id": "https://www.scopus.com/authid/detail.uri?authorId=57190000000"}).json()
-    assert profile["identifiers"] == {"orcid": "0000-0002-1825-0097", "researcher_id": "ABC-1234-2020",
+    assert profile["identifiers"] == {"orcid": None, "researcher_id": "ABC-1234-2020",
                                       "scopus_id": "57190000000"}
     assert researcher.get(ME).json()["identifiers"]["researcher_id"] == "ABC-1234-2020"
 
     # Fields left out stay; an empty value removes one
     profile = researcher.put(f"{ME}/identifiers", json={"scopus_id": ""}).json()
-    assert profile["identifiers"] == {"orcid": "0000-0002-1825-0097", "researcher_id": "ABC-1234-2020",
+    assert profile["identifiers"] == {"orcid": None, "researcher_id": "ABC-1234-2020",
                                       "scopus_id": None}
 
 

@@ -1,3 +1,4 @@
+import { msg, useT } from "@/lib/i18n"
 import { useEffect, useRef, useState } from "react"
 import { Check, Info, Languages, Plus, Save, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -11,9 +12,9 @@ import "../qualifications/LanguagesPage.css"
 
 const SECTION_ID = "languages"
 const SKILLS = [
-  { key: "read", label: "Read" },
-  { key: "write", label: "Write" },
-  { key: "speak", label: "Speak" },
+  { key: "read", label: msg("Read") },
+  { key: "write", label: msg("Write") },
+  { key: "speak", label: msg("Speak") },
 ] as const
 
 type Skill = (typeof SKILLS)[number]["key"]
@@ -26,6 +27,7 @@ const isBlank = (row: Row) => !row.language && SKILLS.every(skill => !row[skill.
 
 /** Languages: all of them edited at once in a table, with a level for reading, writing and speaking. */
 export function LanguagesSection({ onEmptied }: { onEmptied: () => void }) {
+  const t = useT()
   const { entries, replaceSection } = useQualifications()
   const saved = entries[SECTION_ID] ?? []
   const [rows, setRows] = useState<Row[]>(() => saved.length ? saved.map(toRow) : [emptyRow()])
@@ -102,7 +104,7 @@ export function LanguagesSection({ onEmptied }: { onEmptied: () => void }) {
         setNotice(true)
         if (next.length === 0) onEmptied()
       })
-      .catch((cause: unknown) => setSaveError(cause instanceof ApiError ? cause.message : "Your languages couldn't be saved. Try again."))
+      .catch((cause: unknown) => setSaveError(cause instanceof ApiError ? t(cause.message) : t("Your languages couldn't be saved. Try again.")))
       .finally(() => setSaving(false))
   }
 
@@ -116,66 +118,66 @@ export function LanguagesSection({ onEmptied }: { onEmptied: () => void }) {
         <div className="section-title">
           <span className="section-icon" aria-hidden="true"><Languages /></span>
           <div>
-            <h2 id="languages-heading">Languages{count > 0 && <span className="count-badge">{count}</span>}</h2>
-            <p>Every language you read, write or speak, with your level for each skill.</p>
+            <h2 id="languages-heading">{t("Languages")}{count > 0 && <span className="count-badge">{count}</span>}</h2>
+            <p>{t("Every language you read, write or speak, with your level for each skill.")}</p>
           </div>
         </div>
         <div className="page-actions">
-          <span className="save-status" role="status">{notice && !dirty && <><Check aria-hidden="true" />Languages saved</>}</span>
-          <Button variant="outline" className="dashboard-button" onClick={addRow}><Plus />Add language</Button>
-          <Button className="dashboard-button" disabled={!dirty || saving} onClick={save}><Save />{saving ? "Saving…" : "Save"}</Button>
+          <span className="save-status" role="status">{notice && !dirty && <><Check aria-hidden="true" />{t("Languages saved")}</>}</span>
+          <Button variant="outline" className="dashboard-button" onClick={addRow}><Plus />{t("Add language")}</Button>
+          <Button className="dashboard-button" disabled={!dirty || saving} onClick={save}><Save />{saving ? t("Saving…") : t("Save")}</Button>
         </div>
       </div>
 
       {saveError && <p className="form-error-summary" role="alert">{saveError}</p>}
       {errorCount > 0 && (
         <p className="form-error-summary" role="alert">
-          Complete the highlighted {errorCount === 1 ? "row" : "rows"}: each language needs a level for reading, writing and speaking.
+          {t(errorCount === 1 ? "Complete the highlighted row: each language needs a level for reading, writing and speaking." : "Complete the highlighted rows: each language needs a level for reading, writing and speaking.")}
         </p>
       )}
 
       <div className="dashboard-card languages-card">
-        <div ref={tableRef} className="languages-table" role="table" aria-label="Your languages">
+        <div ref={tableRef} className="languages-table" role="table" aria-label={t("Your languages")}>
           <div className="languages-row languages-head" role="row">
-            <span role="columnheader">Language</span>
-            {SKILLS.map(skill => <span key={skill.key} role="columnheader">{skill.label}</span>)}
-            <span role="columnheader"><span className="sr-only">Actions</span></span>
+            <span role="columnheader">{t("Language")}</span>
+            {SKILLS.map(skill => <span key={skill.key} role="columnheader">{t(skill.label)}</span>)}
+            <span role="columnheader"><span className="sr-only">{t("Actions")}</span></span>
           </div>
 
           {rows.map((row, index) => {
             const rowErrors = errors[row.id] ?? {}
-            const name = row.language || `row ${index + 1}`
+            const name = row.language ? t(row.language) : t("row {n}", { n: index + 1 })
             return (
               <div key={row.id} className="languages-row" role="row">
-                <div role="cell" className="languages-cell" data-label="Language">
-                  <select id={`language-${row.id}`} className="form-control" aria-label={`Language, row ${index + 1}`}
+                <div role="cell" className="languages-cell" data-label={t("Language")}>
+                  <select id={`language-${row.id}`} className="form-control" aria-label={t("Language, row {n}", { n: index + 1 })}
                     aria-invalid={rowErrors.language || undefined} data-empty={!row.language || undefined}
                     value={row.language} onChange={e => update(row.id, "language", e.target.value)}>
-                    <option value="" disabled>Select language…</option>
+                    <option value="" disabled>{t("Select language…")}</option>
                     {LANGUAGES.map(language => (
                       // A language can only be listed once
-                      <option key={language} value={language} disabled={language !== row.language && chosenLanguages.has(language) && language !== "Other"}>{language}</option>
+                      <option key={language} value={language} disabled={language !== row.language && chosenLanguages.has(language) && language !== "Other"}>{t(language)}</option>
                     ))}
                   </select>
                 </div>
                 {SKILLS.map(skill => (
-                  <div key={skill.key} role="cell" className="languages-cell" data-label={skill.label}>
-                    <select id={`${skill.key}-${row.id}`} className="form-control" aria-label={`${skill.label} level for ${name}`}
+                  <div key={skill.key} role="cell" className="languages-cell" data-label={t(skill.label)}>
+                    <select id={`${skill.key}-${row.id}`} className="form-control" aria-label={t("{skill} level for {name}", { skill: t(skill.label), name })}
                       aria-invalid={rowErrors[skill.key] || undefined} data-empty={!row[skill.key] || undefined}
                       value={row[skill.key]} onChange={e => update(row.id, skill.key, e.target.value)}>
-                      <option value="" disabled>Level…</option>
-                      {LEVELS.map(level => <option key={level.value} value={level.value}>{level.label}</option>)}
+                      <option value="" disabled>{t("Level…")}</option>
+                      {LEVELS.map(level => <option key={level.value} value={level.value}>{t(level.label)}</option>)}
                     </select>
                   </div>
                 ))}
                 <div role="cell" className="languages-cell languages-remove">
-                  <Button variant="outline" size="icon" className="icon-button danger" aria-label={`Remove ${name}`} onClick={() => removeRow(row.id)}><Trash2 /></Button>
+                  <Button variant="outline" size="icon" className="icon-button danger" aria-label={t("Remove {name}", { name })} onClick={() => removeRow(row.id)}><Trash2 /></Button>
                 </div>
               </div>
             )
           })}
         </div>
-        <p className="languages-note"><Info aria-hidden="true" />Levels follow the CEFR scale (A1-C2). Choose “Native” for your first language.</p>
+        <p className="languages-note"><Info aria-hidden="true" />{t("Levels follow the CEFR scale (A1-C2). Choose “Native” for your first language.")}</p>
       </div>
     </section>
   )

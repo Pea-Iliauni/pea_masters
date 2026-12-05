@@ -9,6 +9,7 @@
  * People can also make their own palettes from two or three colours (src/lib/palette.ts works out the base colours
  * and keeps them readable); those are saved in the browser and chosen as "custom:<id>".
  */
+import { msg } from "./i18n/msg"
 import { derivePalette, type CustomPalette, type PaletteInput, type PaletteTokens } from "./palette"
 
 export type ThemeId = "light" | "dark" | "black-gold" | "autumn" | "twilight" | "monochrome-beach" | "earth" | "ocean" | "berry"
@@ -42,99 +43,99 @@ export type Theme = {
 export const themes: Theme[] = [
   {
     id: "light",
-    name: "PEA Light",
-    description: "The original look: university burgundy on soft white.",
+    name: msg("PEA Light"),
+    description: msg("The original look: university burgundy on soft white."),
     mode: "light",
     swatches: [
-      { name: "Burgundy", hex: "#8C2433" }, { name: "Rose", hex: "#A63446" }, { name: "Blush", hex: "#F5E1E4" },
-      { name: "Soft white", hex: "#F7F5F5" }, { name: "Ink", hex: "#1E1A1B" },
+      { name: msg("Burgundy"), hex: "#8C2433" }, { name: msg("Rose"), hex: "#A63446" }, { name: msg("Blush"), hex: "#F5E1E4" },
+      { name: msg("Soft white"), hex: "#F7F5F5" }, { name: msg("Ink"), hex: "#1E1A1B" },
     ],
   },
   {
     id: "dark",
-    name: "PEA Dark",
-    description: "The same burgundy, easy on the eyes in low light.",
+    name: msg("PEA Dark"),
+    description: msg("The same burgundy, easy on the eyes in low light."),
     mode: "dark",
     swatches: [
-      { name: "Night", hex: "#161314" }, { name: "Charcoal", hex: "#211C1D" }, { name: "Rose", hex: "#C4475B" },
-      { name: "Pink", hex: "#F08A9B" }, { name: "Pale grey", hex: "#F2EEEE" },
+      { name: msg("Night"), hex: "#161314" }, { name: msg("Charcoal"), hex: "#211C1D" }, { name: msg("Rose"), hex: "#C4475B" },
+      { name: msg("Pink"), hex: "#F08A9B" }, { name: msg("Pale grey"), hex: "#F2EEEE" },
     ],
     tokens: { canvas: "#161314", surface: "#211c1d", text: "#f2eeee", accent: "#c4475b", accentText: "#f08a9b", onAccent: "#ffffff", ring: "#e06a7d" },
   },
   {
     id: "black-gold",
-    name: "Black & Gold Elegance",
-    description: "Black and Prussian blue lit by vivid orange: sophisticated, bold and formal.",
+    name: msg("Black & Gold Elegance"),
+    description: msg("Black and Prussian blue lit by vivid orange: sophisticated, bold and formal."),
     mode: "dark",
     swatches: [
-      { name: "Black", hex: "#000000" }, { name: "Prussian Blue", hex: "#14213D" }, { name: "Orange", hex: "#FCA311" },
-      { name: "Alabaster Grey", hex: "#E5E5E5" }, { name: "White", hex: "#FFFFFF" },
+      { name: msg("Black"), hex: "#000000" }, { name: msg("Prussian Blue"), hex: "#14213D" }, { name: msg("Orange"), hex: "#FCA311" },
+      { name: msg("Alabaster Grey"), hex: "#E5E5E5" }, { name: msg("White"), hex: "#FFFFFF" },
     ],
     tokens: { canvas: "#000000", surface: "#14213d", text: "#e5e5e5", accent: "#fca311", accentText: "#fca311", onAccent: "#000000", ring: "#fca311" },
   },
   {
     id: "autumn",
-    name: "Warm Autumn Glow",
-    description: "Deep crimson, molten amber, blazing orange, honey gold and soft ivory blend for fiery autumn warmth.",
+    name: msg("Warm Autumn Glow"),
+    description: msg("Deep crimson, molten amber, blazing orange, honey gold and soft ivory blend for fiery autumn warmth."),
     mode: "light",
     swatches: [
-      { name: "Deep Space Blue", hex: "#003049" }, { name: "Flag Red", hex: "#D62828" }, { name: "Princeton Orange", hex: "#F77F00" },
-      { name: "Sunflower Gold", hex: "#FCBF49" }, { name: "Vanilla Custard", hex: "#EAE2B7" },
+      { name: msg("Deep Space Blue"), hex: "#003049" }, { name: msg("Flag Red"), hex: "#D62828" }, { name: msg("Princeton Orange"), hex: "#F77F00" },
+      { name: msg("Sunflower Gold"), hex: "#FCBF49" }, { name: msg("Vanilla Custard"), hex: "#EAE2B7" },
     ],
     tokens: { canvas: "#f5f1dc", surface: "#fffdf6", text: "#003049", accent: "#d62828", accentText: "#b3201f", onAccent: "#ffffff", ring: "#f77f00" },
   },
   {
     id: "twilight",
-    name: "Golden Twilight",
-    description: "Midnight navy and sapphire set off sparkling yellows, capturing the intrigue of nightfall’s gold.",
+    name: msg("Golden Twilight"),
+    description: msg("Midnight navy and sapphire set off sparkling yellows, capturing the intrigue of nightfall’s gold."),
     mode: "dark",
     swatches: [
-      { name: "Ink Black", hex: "#000814" }, { name: "Prussian Blue", hex: "#001D3D" }, { name: "Oxford Navy", hex: "#003566" },
-      { name: "School Bus Yellow", hex: "#FFC300" }, { name: "Gold", hex: "#FFD60A" },
+      { name: msg("Ink Black"), hex: "#000814" }, { name: msg("Prussian Blue"), hex: "#001D3D" }, { name: msg("Oxford Navy"), hex: "#003566" },
+      { name: msg("School Bus Yellow"), hex: "#FFC300" }, { name: msg("Gold"), hex: "#FFD60A" },
     ],
     tokens: { canvas: "#000814", surface: "#001d3d", text: "#eef2f8", accent: "#ffc300", accentText: "#ffd60a", onAccent: "#000814", ring: "#ffc300" },
   },
   {
     id: "monochrome-beach",
-    name: "Monochrome Beach",
-    description: "Slate grey, teal and ivory blend seamlessly for a crisp, understated and sophisticated look.",
+    name: msg("Monochrome Beach"),
+    description: msg("Slate grey, teal and ivory blend seamlessly for a crisp, understated and sophisticated look."),
     mode: "light",
     swatches: [
-      { name: "Graphite", hex: "#353535" }, { name: "Stormy Teal", hex: "#3C6E71" }, { name: "White", hex: "#FFFFFF" },
-      { name: "Dust Grey", hex: "#D9D9D9" }, { name: "Yale Blue", hex: "#284B63" },
+      { name: msg("Graphite"), hex: "#353535" }, { name: msg("Stormy Teal"), hex: "#3C6E71" }, { name: msg("White"), hex: "#FFFFFF" },
+      { name: msg("Dust Grey"), hex: "#D9D9D9" }, { name: msg("Yale Blue"), hex: "#284B63" },
     ],
     tokens: { canvas: "#f2f2f2", surface: "#ffffff", text: "#353535", accent: "#3c6e71", accentText: "#284b63", onAccent: "#ffffff", ring: "#3c6e71" },
   },
   {
     id: "earth",
-    name: "Neutral Earth Tones",
-    description: "Rich charcoals, wheat, soft tan, bone white and muted brown express chic, subtle sophistication.",
+    name: msg("Neutral Earth Tones"),
+    description: msg("Rich charcoals, wheat, soft tan, bone white and muted brown express chic, subtle sophistication."),
     mode: "light",
     swatches: [
-      { name: "Black", hex: "#0A0908" }, { name: "Jet Black", hex: "#22333B" }, { name: "Soft Linen", hex: "#EAE0D5" },
-      { name: "Tan", hex: "#C6AC8F" }, { name: "Stone Brown", hex: "#5E503F" },
+      { name: msg("Black"), hex: "#0A0908" }, { name: msg("Jet Black"), hex: "#22333B" }, { name: msg("Soft Linen"), hex: "#EAE0D5" },
+      { name: msg("Tan"), hex: "#C6AC8F" }, { name: msg("Stone Brown"), hex: "#5E503F" },
     ],
     tokens: { canvas: "#eee6dc", surface: "#faf6f1", text: "#0a0908", accent: "#5e503f", accentText: "#5e503f", onAccent: "#ffffff", ring: "#22333b" },
   },
   {
     id: "ocean",
-    name: "Ocean Breeze",
-    description: "Deep teal, sky blue, soft grey, warm sand and bold orange evoke coastal energy.",
+    name: msg("Ocean Breeze"),
+    description: msg("Deep teal, sky blue, soft grey, warm sand and bold orange evoke coastal energy."),
     mode: "light",
     swatches: [
-      { name: "Stormy Teal", hex: "#16697A" }, { name: "Pacific Blue", hex: "#489FB5" }, { name: "Sky Blue", hex: "#82C0CC" },
-      { name: "Alabaster Grey", hex: "#EDE7E3" }, { name: "Amber Glow", hex: "#FFA62B" },
+      { name: msg("Stormy Teal"), hex: "#16697A" }, { name: msg("Pacific Blue"), hex: "#489FB5" }, { name: msg("Sky Blue"), hex: "#82C0CC" },
+      { name: msg("Alabaster Grey"), hex: "#EDE7E3" }, { name: msg("Amber Glow"), hex: "#FFA62B" },
     ],
     tokens: { canvas: "#f4f0ed", surface: "#ffffff", text: "#0e3a44", accent: "#16697a", accentText: "#16697a", onAccent: "#ffffff", ring: "#489fb5" },
   },
   {
     id: "berry",
-    name: "Bold Berry",
-    description: "Caramel, blush, berry velvet and deepest violet exude playful boldness with a magnetic charm.",
+    name: msg("Bold Berry"),
+    description: msg("Caramel, blush, berry velvet and deepest violet exude playful boldness with a magnetic charm."),
     mode: "light",
     swatches: [
-      { name: "Soft Apricot", hex: "#F9DBBD" }, { name: "Cotton Candy", hex: "#FFA5AB" }, { name: "Blush Rose", hex: "#DA627D" },
-      { name: "Cherry Rose", hex: "#A53860" }, { name: "Crimson Violet", hex: "#450920" },
+      { name: msg("Soft Apricot"), hex: "#F9DBBD" }, { name: msg("Cotton Candy"), hex: "#FFA5AB" }, { name: msg("Blush Rose"), hex: "#DA627D" },
+      { name: msg("Cherry Rose"), hex: "#A53860" }, { name: msg("Crimson Violet"), hex: "#450920" },
     ],
     tokens: { canvas: "#fcefe3", surface: "#fffaf5", text: "#450920", accent: "#a53860", accentText: "#a53860", onAccent: "#ffffff", ring: "#da627d" },
   },

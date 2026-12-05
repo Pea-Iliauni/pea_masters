@@ -5,6 +5,9 @@ import {
   badgeCount, isToday, markAllRead, markRead, timeAgo, toneOf, useNotifications, useNotificationsRequest,
   type AppNotification, type NotificationKind,
 } from "@/lib/notifications"
+import { useT } from "@/lib/i18n"
+import { notificationInGeorgian } from "@/lib/i18n/notifications-ka"
+import { useLanguage } from "@/lib/language-context"
 import type { EvaluationLinkState } from "@/Pages/EvaluationForm/evaluation-model"
 import "./notifications.css"
 
@@ -23,6 +26,7 @@ type Tab = "all" | "unread"
 
 /** Bell button in the top bar and the notifications pop-up that opens below it (and grows to fill the page). */
 export function NotificationsMenu() {
+  const t = useT()
   const navigate = useNavigate()
   const { items: notifications, unread: unreadCount } = useNotifications()
   const [open, setOpen] = useState(false)
@@ -103,7 +107,7 @@ export function NotificationsMenu() {
       <button
         ref={buttonRef}
         className="notification-button"
-        aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        aria-label={unreadCount ? t("Notifications, {n} unread", { n: unreadCount }) : t("Notifications")}
         aria-expanded={open}
         aria-controls="notifications-panel"
         onClick={() => (open ? close() : setOpen(true))}
@@ -117,7 +121,7 @@ export function NotificationsMenu() {
         id="notifications-panel"
         className="notif-panel"
         role="dialog"
-        aria-label="Notifications"
+        aria-label={t("Notifications")}
         data-open={open || undefined}
         data-expanded={expanded || undefined}
         inert={!open}
@@ -125,22 +129,22 @@ export function NotificationsMenu() {
         <div className="notif-frame">
           <header className="notif-head">
             <div className="notif-title">
-              <h2>Notifications</h2>
-              {unreadCount > 0 && <span className="notif-count" aria-label={`${unreadCount} unread`}>{badgeCount(unreadCount)}</span>}
+              <h2>{t("Notifications")}</h2>
+              {unreadCount > 0 && <span className="notif-count" aria-label={t("{n} unread", { n: unreadCount })}>{badgeCount(unreadCount)}</span>}
             </div>
             <div className="notif-head-actions">
               <button className="notif-mark-all" onClick={markAllRead} disabled={unreadCount === 0}>
-                <Check aria-hidden />{unreadCount ? "Mark all read" : "All read"}
+                <Check aria-hidden />{unreadCount ? t("Mark all read") : t("All read")}
               </button>
-              {expanded && <button className="notif-icon-button" aria-label="Show fewer notifications" onClick={() => setExpanded(false)}><Minimize2 aria-hidden /></button>}
-              {expanded && <button className="notif-icon-button" aria-label="Close notifications" onClick={close}><X aria-hidden /></button>}
+              {expanded && <button className="notif-icon-button" aria-label={t("Show fewer notifications")} onClick={() => setExpanded(false)}><Minimize2 aria-hidden /></button>}
+              {expanded && <button className="notif-icon-button" aria-label={t("Close notifications")} onClick={close}><X aria-hidden /></button>}
             </div>
           </header>
 
-          <div className="notif-tabs" role="tablist" aria-label="Filter notifications">
+          <div className="notif-tabs" role="tablist" aria-label={t("Filter notifications")}>
             {(["all", "unread"] as const).map(id => (
               <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-                {id === "all" ? `All (${notifications.length})` : `Unread (${unreadCount})`}
+                {id === "all" ? t("All ({n})", { n: notifications.length }) : t("Unread ({n})", { n: unreadCount })}
               </button>
             ))}
           </div>
@@ -152,19 +156,19 @@ export function NotificationsMenu() {
               ? (
                 <div className="notif-empty">
                   <span><Bell aria-hidden /></span>
-                  <p>{tab === "unread" ? "You're all caught up" : "No notifications yet"}</p>
-                  <small>Forms sent to you, review decisions and deadline reminders appear here.</small>
+                  <p>{tab === "unread" ? t("You're all caught up") : t("No notifications yet")}</p>
+                  <small>{t("Forms sent to you, review decisions and deadline reminders appear here.")}</small>
                 </div>
               )
-              : <>{group("Today", today)}{group("Earlier", earlier)}</>}
+              : <>{group(t("Today"), today)}{group(t("Earlier"), earlier)}</>}
           </div>
         </div>
 
         <footer className="notif-foot">
           <div className="notif-frame">
             {expanded
-              ? <button onClick={() => setExpanded(false)}>Show fewer<Minimize2 aria-hidden /></button>
-              : <button onClick={() => setExpanded(true)}>View all notifications<ChevronRight aria-hidden /></button>}
+              ? <button onClick={() => setExpanded(false)}>{t("Show fewer")}<Minimize2 aria-hidden /></button>
+              : <button onClick={() => setExpanded(true)}>{t("View all notifications")}<ChevronRight aria-hidden /></button>}
           </div>
         </footer>
       </div>
@@ -173,17 +177,20 @@ export function NotificationsMenu() {
 }
 
 function NotificationRow({ item, unread, onOpen }: { item: AppNotification; unread: boolean; onOpen: () => void }) {
+  const t = useT()
+  const { language } = useLanguage()
+  const text = language === "KA" ? notificationInGeorgian(item.kind, item.title, item.detail) : item
   const KindIcon = kindIcons[item.kind]
   return (
     <li>
       <button className="notif-row" data-unread={unread || undefined} onClick={onOpen}>
         <span className={`notif-icon tone-${toneOf[item.kind] ?? "info"}`}>{KindIcon ? <KindIcon aria-hidden /> : <Bell aria-hidden />}</span>
         <span className="notif-text">
-          <span className="notif-row-title">{item.title}</span>
-          <span className="notif-row-detail">{item.detail}</span>
-          <time dateTime={new Date(item.at).toISOString()}>{timeAgo(item.at)}</time>
+          <span className="notif-row-title">{text.title}</span>
+          <span className="notif-row-detail">{text.detail}</span>
+          <time dateTime={new Date(item.at).toISOString()}>{timeAgo(item.at, t)}</time>
         </span>
-        {unread && <span className="notif-dot" aria-label="Unread" />}
+        {unread && <span className="notif-dot" aria-label={t("Unread")} />}
       </button>
     </li>
   )

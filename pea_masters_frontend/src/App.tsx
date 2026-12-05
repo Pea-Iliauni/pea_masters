@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from "react"
 import { Navigate, Route, Routes, useLocation } from "react-router"
+import { useT } from "./lib/i18n"
 import { RequireAuth } from "./components/RequireAuth"
 import { RequireStaff } from "./components/RequireStaff"
 import { LoginPage } from "./Pages/Login/LoginPage"
@@ -37,12 +38,13 @@ function ToPeople() {
 
 /** Shown while a page's file loads: nothing at first, so a quick load doesn't flash a message */
 function PageLoading() {
+  const t = useT()
   const [visible, setVisible] = useState(false)
   useEffect(() => {
     const timer = window.setTimeout(() => setVisible(true), 400)
     return () => window.clearTimeout(timer)
   }, [])
-  return <p className="page-loading" role="status">{visible ? "Loading…" : ""}</p>
+  return <p className="page-loading" role="status">{visible ? t("Loading…") : ""}</p>
 }
 
 function App() {

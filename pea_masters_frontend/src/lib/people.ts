@@ -1,3 +1,4 @@
+import { msg } from "./i18n/msg"
 import { api } from "./api"
 import type { Role } from "./auth"
 
@@ -59,13 +60,13 @@ export function localName(name: LocalizedName, language: "KA" | "EN") {
   return (language === "KA" ? name.ka || name.en : name.en || name.ka) ?? ""
 }
 
-export const roleLabels: Record<Role, string> = { admin: "Admin", coordinator: "Coordinator", member: "Researcher" }
+export const roleLabels: Record<Role, string> = { admin: msg("Admin"), coordinator: msg("Coordinator"), member: msg("Researcher") }
 export const roleHints: Record<Role, string> = {
-  admin: "The organization's responsible person: manages people, roles and structure.",
-  coordinator: "Coordinates a department: sends and reviews its Researchers' evaluations.",
-  member: "Keeps a researcher profile and submits evaluations.",
+  admin: msg("The organization's responsible person: manages people, roles and structure."),
+  coordinator: msg("Coordinates a department: sends and reviews its Researchers' evaluations."),
+  member: msg("Keeps a researcher profile and submits evaluations."),
 }
-export const statusLabels: Record<PersonStatus, string> = { invited: "Invited", active: "Active", deactivated: "Deactivated" }
+export const statusLabels: Record<PersonStatus, string> = { invited: msg("Invited"), active: msg("Active"), deactivated: msg("Deactivated") }
 
 export type FacultyGroup = { faculty: Unit | null; departments: Unit[] }
 

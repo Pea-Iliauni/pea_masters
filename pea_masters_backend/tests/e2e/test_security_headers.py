@@ -43,7 +43,8 @@ def preview(servers):
     if not port_free(PREVIEW_PORT):  # an old preview would answer with an old policy
         pytest.exit(f"Port {PREVIEW_PORT} is in use. Stop whatever runs there and try again.")
     bun = shutil.which("bun")
-    built = subprocess.run([bun, "run", "build"], cwd=FRONTEND, capture_output=True, text=True)
+    built = subprocess.run([bun, "run", "build"], cwd=FRONTEND, capture_output=True, text=True,
+                           env={**os.environ, "VITE_DEFAULT_LANGUAGE": "EN"})
     assert built.returncode == 0, built.stdout[-2000:] + built.stderr[-2000:]
     env = {**os.environ, "PEA_API_URL": f"http://127.0.0.1:{API_PORT}", "PEA_CSP": policy()}
     process = subprocess.Popen([bun, "x", "vite", "preview", "--port", str(PREVIEW_PORT), "--strictPort"],
@@ -110,6 +111,17 @@ def test_every_page_works_under_the_policy(preview, browser, organization):
     page.goto("/admin/people/import")
     with page.expect_download():
         page.get_by_role("button", name="Download template").click()
+    # Reading a CV (PDF) runs in a worker of its own
+    maker = browser.new_page()
+    maker.set_content("<p>ORCID 0000-0002-1825-0097</p>")
+    pdf = maker.pdf()
+    maker.close()
+    page.goto("/cv-builder")
+    page.get_by_role("tab", name="Research outputs").click()
+    page.get_by_role("button", name="Import from your CV").click()
+    page.get_by_role("dialog").locator("input[type=file]").set_input_files(
+        {"name": "cv.pdf", "mimeType": "application/pdf", "buffer": pdf})
+    expect(page.get_by_role("dialog")).to_contain_text("cv.pdf: no DOIs in it.")
     page.wait_for_timeout(500)
     assert blocked(page, console) == []
     context.close()

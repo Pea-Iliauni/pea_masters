@@ -140,7 +140,8 @@ def review_out(db: Session, evaluation: Evaluation) -> ReviewOut:
         reviewed_at=evaluation.reviewed_at, reviewed_by=reviewer.display_name if reviewer else None,
         final_score=number(evaluation.final_score),
         score=float(score_of(evaluation.form_structure, entries)),
-        parts=[PartScore(id=part["id"], numeral=part.get("numeral", ""), name=part["name"]["en"], score=float(points),
+        parts=[PartScore(id=part["id"], numeral=part.get("numeral", ""), name=part["name"]["en"],
+                         name_ka=part["name"].get("ka") or "", score=float(points),
                          min=part.get("min"), cap=part.get("cap"))
                for part, points in scores_of(evaluation.form_structure, entries, {"approved"})[1]],
         total_minimum=evaluation.form_structure.get("total_minimum"),

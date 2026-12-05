@@ -224,9 +224,13 @@ def set_my_visibility(body: VisibilityIn, request: Request, user: User = Depends
 @router.put("/api/v1/me/profile/identifiers", response_model=ProfileOut)
 def update_my_identifiers(body: Identifiers, request: Request, user: User = Depends(current_user),
                           db: Session = Depends(get_db)):
-    """Sets the person's ORCID iD, ResearcherID and Scopus Author ID. Fields left out are unchanged; an empty
-    string or null removes one. Values are checked and stored in their canonical form."""
+    """Sets the person's ResearcherID and Scopus Author ID. Fields left out are unchanged; an empty string or null
+    removes one. Values are checked and stored in their canonical form. An ORCID iD can only be removed here: it's
+    added by signing in to ORCID (app/orcid.py)."""
     profile = profile_of(db, user.id)
+    if body.orcid and body.orcid != profile.identifiers.get("orcid"):
+        raise problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "orcid_not_connected",
+                      "Connect your ORCID iD by signing in to ORCID; it can't be typed in.")
     identifiers = dict(profile.identifiers)
     for key in body.model_fields_set:
         value = getattr(body, key)

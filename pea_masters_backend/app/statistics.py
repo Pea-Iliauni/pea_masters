@@ -832,7 +832,7 @@ def dashboard_endpoint(org_id: uuid.UUID, body: DashboardIn, actor: Actor = Depe
     role = allowed(db, actor, org_id)
     data = build_dataset(db, org_id, actor, role, body)
     return {"period": to_out(data.period), "form_name": data.form_name, "variables": data.variables,
-            "web_of_science": wos_status(data),
+            "names_ka": data.names_ka, "web_of_science": wos_status(data),
             **dashboard(data, body.level, str(body.person_id) if body.person_id else None)}
 
 

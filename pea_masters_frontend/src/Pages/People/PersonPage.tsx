@@ -1,3 +1,4 @@
+import { msg, useT } from "@/lib/i18n"
 import { useEffect, useMemo, useState } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router"
 import { ArrowLeft, FileText, Lock } from "lucide-react"
@@ -21,6 +22,7 @@ import "./PeoplePage.css"
  * what the People page shows and says it's private, except to the person and those who review them.
  */
 export function PersonPage() {
+  const t = useT()
   const { userId = "" } = useParams()
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -41,8 +43,7 @@ export function PersonPage() {
       .then(result => { if (!cancelled) setLoaded({ for: key, page: result, error: "" }) })
       .catch(cause => {
         if (cancelled) return
-        setLoaded({ for: key, page: null, error: cause instanceof ApiError && cause.status === 404 ? "This person isn't in PEA, or is no longer active." :
-          cause instanceof ApiError ? cause.message : "Couldn't load this profile. Please try again." })
+        setLoaded({ for: key, page: null, error: cause instanceof ApiError && cause.status === 404 ? msg("This person isn't in PEA, or is no longer active.") : cause instanceof ApiError ? cause.message : msg("Couldn't load this profile. Please try again.") })
       })
     return () => { cancelled = true }
   }, [orgId, userId])
@@ -70,12 +71,12 @@ export function PersonPage() {
       research: page.research,
       outputs: page.outputs.map(output => ({
         id: output.id,
-        kind: OUTPUT_KINDS[output.kind]?.label ?? output.subtype,
+        kind: t(OUTPUT_KINDS[output.kind]?.label ?? output.subtype),
         citation: outputCitation(output),
         link: output.doi ? `https://doi.org/${output.doi}` : output.url || null,
       })),
     }
-  }, [page, language, organization])
+  }, [page, language, organization, t])
 
   // The CV, built the way the CV builder's visitor view builds it
   const cv = useMemo(() => {
@@ -83,35 +84,34 @@ export function PersonPage() {
     const saved = normaliseCv(page.cv)
     if (!saved) return null
     const entries = Object.fromEntries(Object.entries(page.entries).map(([id, list]) => [id, list.map(entry => ({ ...entry, documents: [] }))]))
-    const name = (ref: { name: Record<string, string> } | null) => (ref ? localName(ref.name, language) : "")
+    // The CV is in English, whatever the site's language
+    const name = (ref: { name: Record<string, string> } | null) => (ref ? localName(ref.name, "EN") : "")
     const person = {
-      fullName: page.person.display_name, email: page.person.email, organization: data.organization,
+      fullName: page.person.display_name, email: page.person.email, organization: name(organization ?? null),
       position: name(page.person.position), department: name(page.person.department), faculty: name(page.person.faculty),
     }
     const familyName = page.person.display_name.trim().split(/\s+/).pop() ?? ""
     const sections = buildCvSections(saved, entries, { asVisitor: true, ownFamilyName: familyName, research: page.research, outputs: page.outputs })
     return { saved, sections, person }
-  }, [page, data, language])
+  }, [page, data, organization])
 
-  const title = page?.person.display_name ?? "Profile"
+  const title = page?.person.display_name ?? t("Profile")
   return (
-    <WorkspaceLayout breadcrumb={[{ label: "People", to: `/people${orgId ? `?org=${orgId}` : ""}` }, { label: title }]}>
+    <WorkspaceLayout breadcrumb={[{ label: t("People"), to: `/people${orgId ? `?org=${orgId}` : ""}` }, { label: title }]}>
       {() => (
         <div className="dashboard-content person-page">
           <div className="page-actions person-page-actions">
-            <Button variant="outline" className="dashboard-button" onClick={() => navigate(-1)}><ArrowLeft />Back</Button>
-            {page?.own && <Button variant="outline" className="dashboard-button" onClick={() => navigate("/profile")}>Edit my profile</Button>}
+            <Button variant="outline" className="dashboard-button" onClick={() => navigate(-1)}><ArrowLeft />{t("Back")}</Button>
+            {page?.own && <Button variant="outline" className="dashboard-button" onClick={() => navigate("/profile")}>{t("Edit my profile")}</Button>}
           </div>
 
-          {error && <div className="form-error-summary" role="alert">{error}</div>}
-          {!page && !error && <p role="status" className="muted">Loading…</p>}
+          {error && <div className="form-error-summary" role="alert">{t(error)}</div>}
+          {!page && !error && <p role="status" className="muted">{t("Loading…")}</p>}
 
           {page && page.private && page.visible && (
             <div className="person-private-note" role="note">
               <Lock aria-hidden="true" />
-              <span>{page.own
-                ? "Your profile is private: only you, your organization's Admins and your Coordinator see this. Change it in Settings → Privacy."
-                : `${page.person.display_name}'s profile is private. You see it because you review them.`}</span>
+              <span>{page.own ? t("Your profile is private: only you, your organization's Admins and your Coordinator see this. Change it in Settings → Privacy.") : t("{name}'s profile is private. You see it because you review them.", { name: page.person.display_name })}</span>
             </div>
           )}
 
@@ -123,8 +123,8 @@ export function PersonPage() {
                 <p className="muted">
                   {[page.person.position, page.person.department, page.person.faculty].filter(Boolean).map(ref => localName(ref!.name, language)).join(" · ")}
                 </p>
-                <div className="role-chips">{page.person.roles.map(role => <span key={role} className={`role-chip role-${role}`}>{roleLabels[role]}</span>)}</div>
-                <p className="person-private-message"><Lock aria-hidden="true" />{page.person.display_name} keeps their profile private, so only their department details are shown.</p>
+                <div className="role-chips">{page.person.roles.map(role => <span key={role} className={`role-chip role-${role}`}>{t(roleLabels[role])}</span>)}</div>
+                <p className="person-private-message"><Lock aria-hidden="true" />{t("{name} keeps their profile private, so only their department details are shown.", { name: page.person.display_name })}</p>
               </div>
             </section>
           )}
@@ -135,7 +135,7 @@ export function PersonPage() {
 
           {page?.visible && cv && (
             <section className="person-cv" aria-labelledby="person-cv-heading">
-              <h2 id="person-cv-heading"><FileText aria-hidden="true" />CV</h2>
+              <h2 id="person-cv-heading"><FileText aria-hidden="true" />{t("CV")}</h2>
               <div className="cv-paper-scroll person-cv-paper">
                 <CvPreview cv={cv.saved} sections={cv.sections} person={cv.person} asVisitor />
               </div>
@@ -144,7 +144,7 @@ export function PersonPage() {
           {page?.visible && !cv && page.own && (
             <p className="person-private-note" role="note">
               <Lock aria-hidden="true" />
-              <span>Your CV isn't shown here because it's private or not saved yet. Make it public in the CV builder to show it.</span>
+              <span>{t("Your CV isn't shown here because it's private or not saved yet. Make it public in the CV builder to show it.")}</span>
             </p>
           )}
         </div>

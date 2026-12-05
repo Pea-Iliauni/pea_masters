@@ -6,6 +6,8 @@
  */
 import { useLayoutEffect, useRef } from "react"
 import { fit } from "@/components/charts/scales"
+import { useLanguage } from "@/lib/language-context"
+import { useWords } from "./words"
 
 type T = (text: string) => string
 const ATTRIBUTES = ["aria-label", "title"]
@@ -50,13 +52,12 @@ function translate(root: HTMLElement, t: T, texts: WeakMap<Text, { from: string;
 
 export function InGeorgian({ t, children }: { t: T; children: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
-  const latest = useRef(t)
+  const texts = useRef(new WeakMap<Text, { from: string; to: string }>())
+  const attributes = useRef(new WeakMap<Element, Record<string, { from: string; to: string }>>())
   useLayoutEffect(() => {
-    latest.current = t
     const element = root.current
     if (!element) return
-    const texts = new WeakMap<Text, { from: string; to: string }>(), attributes = new WeakMap<Element, Record<string, { from: string; to: string }>>()
-    const run = () => translate(element, latest.current, texts, attributes)
+    const run = () => translate(element, t, texts.current, attributes.current)
     run()
     const observer = new MutationObserver(() => {
       run()
@@ -64,8 +65,13 @@ export function InGeorgian({ t, children }: { t: T; children: React.ReactNode })
     })
     observer.observe(element, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...ATTRIBUTES, "data-full", "data-fit"] })
     return () => observer.disconnect()
-    // Drawn anew for each translator (the parent gives it a key), so it's set up once
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [t])
   return <div ref={root} lang="ka" className="in-georgian">{children}</div>
+}
+
+/** What's inside in the site's language: results and charts outside reports (a report has a language of its own) */
+export function InWords({ children }: { children: React.ReactNode }) {
+  const { language } = useLanguage()
+  const words = useWords()
+  return language === "KA" ? <InGeorgian t={words}>{children}</InGeorgian> : children
 }

@@ -1,3 +1,4 @@
+import type { T } from "@/lib/i18n"
 import type { EvaluationFormDetail, FormInput, FormItem, FormPart, Localized } from "@/lib/evaluations"
 
 /*
@@ -94,40 +95,40 @@ export function toInput(draft: Draft): FormInput {
 /** What's wrong, keyed by field: "name", "total_minimum", "<part id>.name", "<item id>.points", ... */
 export type Problems = Record<string, string>
 
-function checkNumber(problems: Problems, key: string, value: string, { min = 0, max, whole = false, required = false }:
+function checkNumber(t: T, problems: Problems, key: string, value: string, { min = 0, max, whole = false, required = false }:
   { min?: number; max: number; whole?: boolean; required?: boolean }) {
   if (value.trim() === "") {
-    if (required) problems[key] = "Required."
+    if (required) problems[key] = t("Required.")
     return
   }
   const n = Number(value)
-  if (!Number.isFinite(n)) problems[key] = "Enter a number."
-  else if (whole && !Number.isInteger(n)) problems[key] = "Enter a whole number."
-  else if (n < min) problems[key] = `Can't be less than ${min}.`
-  else if (n > max) problems[key] = `Can't be more than ${max}.`
+  if (!Number.isFinite(n)) problems[key] = t("Enter a number.")
+  else if (whole && !Number.isInteger(n)) problems[key] = t("Enter a whole number.")
+  else if (n < min) problems[key] = t("Can't be less than {n}.", { n: min })
+  else if (n > max) problems[key] = t("Can't be more than {n}.", { n: max })
 }
 
-export function validate(draft: Draft): Problems {
+export function validate(draft: Draft, t: T): Problems {
   const problems: Problems = {}
-  if (!draft.name.en.trim()) problems.name = "Give the form a name."
-  checkNumber(problems, "total_minimum", draft.total_minimum, { max: 100000 })
-  if (draft.parts.length === 0) problems.parts = "A form needs at least one part."
-  if (draft.parts.length > LIMITS.parts) problems.parts = `A form can have at most ${LIMITS.parts} parts.`
+  if (!draft.name.en.trim()) problems.name = t("Give the form a name.")
+  checkNumber(t, problems, "total_minimum", draft.total_minimum, { max: 100000 })
+  if (draft.parts.length === 0) problems.parts = t("A form needs at least one part.")
+  if (draft.parts.length > LIMITS.parts) problems.parts = t("A form can have at most {n} parts.", { n: LIMITS.parts })
   for (const part of draft.parts) {
-    if (!part.name.en.trim()) problems[`${part.id}.name`] = "Give the part a name."
-    checkNumber(problems, `${part.id}.min`, part.min, { max: 100000 })
-    checkNumber(problems, `${part.id}.cap`, part.cap, { max: 100000 })
+    if (!part.name.en.trim()) problems[`${part.id}.name`] = t("Give the part a name.")
+    checkNumber(t, problems, `${part.id}.min`, part.min, { max: 100000 })
+    checkNumber(t, problems, `${part.id}.cap`, part.cap, { max: 100000 })
     if (!problems[`${part.id}.cap`] && part.min.trim() && part.cap.trim() && Number(part.cap) < Number(part.min)) {
-      problems[`${part.id}.cap`] = "Can't be less than the minimum."
+      problems[`${part.id}.cap`] = t("Can't be less than the minimum.")
     }
-    if (part.items.length === 0) problems[`${part.id}.items`] = "Add at least one item, or remove the part."
-    if (part.items.length > LIMITS.items) problems[`${part.id}.items`] = `A part can have at most ${LIMITS.items} items.`
+    if (part.items.length === 0) problems[`${part.id}.items`] = t("Add at least one item, or remove the part.")
+    if (part.items.length > LIMITS.items) problems[`${part.id}.items`] = t("A part can have at most {n} items.", { n: LIMITS.items })
     for (const item of part.items) {
-      if (!item.name.en.trim()) problems[`${item.id}.name`] = "Give the item a name."
-      checkNumber(problems, `${item.id}.points`, item.points, { max: LIMITS.points, required: true })
-      checkNumber(problems, `${item.id}.max_points`, item.max_points, { max: LIMITS.maxPoints })
-      checkNumber(problems, `${item.id}.max_entries`, item.max_entries, { min: 1, max: LIMITS.entries, whole: true })
-      if (item.variable && !item.rule.trim()) problems[`${item.id}.rule`] = "Explain how the points are worked out."
+      if (!item.name.en.trim()) problems[`${item.id}.name`] = t("Give the item a name.")
+      checkNumber(t, problems, `${item.id}.points`, item.points, { max: LIMITS.points, required: true })
+      checkNumber(t, problems, `${item.id}.max_points`, item.max_points, { max: LIMITS.maxPoints })
+      checkNumber(t, problems, `${item.id}.max_entries`, item.max_entries, { min: 1, max: LIMITS.entries, whole: true })
+      if (item.variable && !item.rule.trim()) problems[`${item.id}.rule`] = t("Explain how the points are worked out.")
     }
   }
   return problems
@@ -141,8 +142,9 @@ export function copyName(name: string, taken: string[]) {
   return candidate
 }
 
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-export const countLabel = (parts: number, items: number) => `${plural(parts, "part")} · ${plural(items, "item")}`
+export const partsCount = (n: number, t: T) => t(n === 1 ? "{n} part" : "{n} parts", { n })
+export const itemsCount = (n: number, t: T) => t(n === 1 ? "{n} item" : "{n} items", { n })
+export const countLabel = (parts: number, items: number, t: T) => `${partsCount(parts, t)} · ${itemsCount(items, t)}`
 
 /** Points as people read them: 50, 2.5 */
-export const pts = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(1)} pts`
+export const points = (value: number, t: T) => t("{n} pts", { n: Number.isInteger(value) ? value : value.toFixed(1) })

@@ -7,9 +7,11 @@ Science checks, "Missing from your form" and the CV builder's imports, as the Ad
 The browser tests share one database and units can't be deleted, so this file must sort after test_people_page.py,
 which expects to find a single faculty."""
 
+import io
 import re
+import zipfile
 from datetime import date, timedelta
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from playwright.sync_api import Page, expect
 from sqlalchemy import select
@@ -19,6 +21,7 @@ from app.evaluations import BUILT_IN_FORMS, built_in_structure
 from app.models import Evaluation
 from tests.e2e import fake_clarivate
 from tests.e2e.conftest import APP_URL
+from tests.e2e.test_georgian import accessible, fits
 
 FACULTY = "School of Life Sciences"
 DEPARTMENT = "Plant Genetics"
@@ -521,7 +524,7 @@ def test_research_output_overview(admin_page: Page, google_sign_in, shot):
 
 def test_connect_orcid_and_import_works(admin_page: Page, shot):
     """"Connect ORCID iD" sends the person to ORCID (the fake one approves at once) and back; the iD is then verified.
-    The CV builder imports the record's public works. Disconnecting makes the iD editable again."""
+    The CV builder imports the record's public works. It can be removed, but not typed in."""
     page = admin_page
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -561,8 +564,9 @@ def test_connect_orcid_and_import_works(admin_page: Page, shot):
     expect(on_this_cv).not_to_be_checked()
 
     page.get_by_role("button", name="My profile", exact=True).click()
-    card.get_by_role("button", name="Disconnect to change it").click()
-    expect(card.get_by_role("textbox", name="ORCID iD")).to_have_value(fake_clarivate.ORCID_ID)
+    card.get_by_role("button", name="Remove").click()
+    expect(card.get_by_role("link", name=fake_clarivate.ORCID_ID)).to_have_count(0)
+    expect(card.get_by_role("textbox", name="ORCID iD")).to_have_count(0)
     expect(card.get_by_role("link", name="Connect ORCID iD")).to_be_visible()
 
     assert not errors, errors
@@ -674,3 +678,149 @@ def test_the_evaluation_form_offers_outputs_from_the_profile(admin_page: Page, s
     dialog.get_by_role("button", name="Cancel").click()
 
     assert not errors, errors
+
+
+CV_HTML = """<h1>Curriculum vitae</h1>
+<p>ORCID: 0000-0002-1825-0097</p><p>Grant FR-1234-2019, phone 599123456</p><p>Scopus Author ID: 57190000000</p>
+<p>1. Researcher E. Mountain barley. doi:10.5555/pea.cv.mine.</p>
+<p>2. Someone else's work, 10.5555/pea.cv.theirs</p>
+<p>3. A typo: 10.5555/pea.cv.typo</p>
+<p>4. A slow one: 10.5555/pea.cv.slow</p>
+<p>5. <a href="https://doi.org/10.5555/pea.cv.linked">Alpine wheat (full text)</a></p>
+<p>ბიოგრაფია ქართულად</p>"""
+
+
+def make_pdf(browser, html: str) -> bytes:
+    page = browser.new_page()
+    page.set_content(html)
+    pdf = page.pdf()
+    page.close()
+    return pdf
+
+
+WORD_XML = """<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+<w:p><w:r><w:t>ბიოგრაფია</w:t></w:r></w:p>
+<w:p><w:r><w:t>Mountain barley. 10.5555/pea.</w:t></w:r><w:r><w:t>cv.mine</w:t></w:r></w:p>
+<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Desert rice 10.5555/pea.cv.theirs</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:del><w:r><w:delText>10.5555/pea.cv.deleted</w:delText></w:r></w:del><w:r><w:t>Slow oats</w:t></w:r>
+<w:r><w:instrText>HYPERLINK "https://doi.org/10.5555/pea.cv.slow"</w:instrText></w:r></w:p></w:body></w:document>"""
+WORD_LINKS = """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="a"
+Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"
+Target="https://doi.org/10.5555/pea.cv.linked" TargetMode="External"/></Relationships>"""
+
+
+def make_docx() -> bytes:
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as docx:
+        docx.writestr("word/document.xml", WORD_XML)
+        docx.writestr("word/_rels/document.xml.rels", WORD_LINKS)
+    return out.getvalue()
+
+
+def crossref_answers(route, slow: list[str]):
+    doi = unquote(route.request.url.split("/works/")[1])
+    family = RESEARCHER[0].split()[-1]
+    works = {"10.5555/pea.cv.mine": ("Mountain barley", family), "10.5555/pea.cv.theirs": ("Desert rice", "Other"),
+             "10.5555/pea.cv.linked": ("Alpine wheat", family), "10.5555/pea.cv.slow": ("Slow oats", family)}
+    if doi == "10.5555/pea.cv.slow" and not slow:
+        slow.append(doi)
+        return route.fulfill(status=503, body="busy")
+    if doi not in works:
+        return route.fulfill(status=404, body="Resource not found.")
+    title, author = works[doi]
+    return route.fulfill(status=200, json={"message": {
+        "type": "journal-article", "title": [title], "author": [{"family": author, "given": "Test"}],
+        "container-title": ["Planta"], "issued": {"date-parts": [[2025]]}, "DOI": doi}})
+
+
+def test_import_from_a_cv(browser, google_sign_in, shot):
+    """A CV (PDF) is read in the browser: its DOIs and identifiers are offered, the person chooses, and the file is
+    never uploaded"""
+    page = google_sign_in(RESEARCHER[1], RESEARCHER[0])
+    errors: list[str] = []
+    sent: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda request: sent.append(request.post_data or "") if request.method != "GET" else None)
+    slow: list[str] = []
+    page.route("https://api.crossref.org/**", lambda route: crossref_answers(route, slow))
+    page.route("https://api.datacite.org/**", lambda route: route.fulfill(status=404, body="no"))
+    page.goto("/profile")
+    page.locator("#add-more").get_by_role("button", name="Research outputs").click()
+    page.locator("#outputs").get_by_role("button", name="Import from your CV").click()
+    sheet = page.get_by_role("dialog")
+    choose = sheet.locator("input[type=file]")
+
+    # Files it can't use say why
+    choose.set_input_files({"name": "cv.docx", "mimeType": "application/pdf", "buffer": b"PK not a pdf"})
+    expect(sheet.get_by_role("alert")).to_contain_text("This isn't a PDF or a Word file")
+    choose.set_input_files({"name": "cv.doc", "mimeType": "application/msword",
+                            "buffer": bytes.fromhex("d0cf11e0a1b11ae1") + b"old"})
+    expect(sheet.get_by_role("alert")).to_contain_text("old Word file")
+    choose.set_input_files({"name": "cv.docx", "mimeType": "", "buffer": b"PK\x03\x04 broken"})
+    expect(sheet.get_by_role("alert")).to_contain_text("This Word file couldn't be read")
+    choose.set_input_files({"name": "cv.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.7 broken"})
+    expect(sheet.get_by_role("alert")).to_contain_text("couldn't be read")
+    choose.set_input_files({"name": "scan.pdf", "mimeType": "application/pdf", "buffer": make_pdf(browser, "<hr>")})
+    expect(sheet.get_by_role("alert")).to_contain_text("probably a scan")
+
+    choose.set_input_files({"name": "my-cv.pdf", "mimeType": "application/pdf", "buffer": make_pdf(browser, CV_HTML)})
+    expect(sheet).to_contain_text("my-cv.pdf: 5 DOIs in it.")
+    expect(sheet.get_by_role("button", name=re.compile("^Add 3 to my profile"))).to_be_enabled()
+    expect(sheet.get_by_role("checkbox", name=re.compile("57190000000"))).to_be_checked()
+    # An ORCID iD is connected by signing in to ORCID, so it isn't taken from a CV
+    expect(sheet).not_to_contain_text("0000-0002-1825-0097")
+    expect(sheet.get_by_role("checkbox", name=re.compile("^Mountain barley"))).to_be_checked()
+    expect(sheet.get_by_role("checkbox", name=re.compile("^Alpine wheat"))).to_be_checked()  # only in a link
+    expect(sheet.get_by_role("checkbox", name=re.compile("^Desert rice"))).not_to_be_checked()  # someone else's
+    expect(sheet).to_contain_text("check them for typos: 10.5555/pea.cv.typo")
+    expect(sheet).not_to_contain_text("FR-1234-2019")
+    expect(sheet).to_contain_text("1 couldn't be looked up right now")
+    sheet.get_by_role("button", name="Try them again").click()
+    expect(sheet.get_by_role("checkbox", name=re.compile("^Slow oats"))).to_be_checked()
+    shot(page, "profile-05-import-from-cv")
+    sheet.get_by_role("checkbox", name=re.compile("^Slow oats")).uncheck()
+    sheet.get_by_role("button", name="Add 3 to my profile").click()
+    expect(page.locator("#outputs .section-notice")).to_have_text(
+        "1 research identifier was added to your profile. 2 outputs were added to your profile.")
+    cards = page.locator("#outputs .output-card")
+    expect(cards).to_have_count(2)
+    expect(page.get_by_role("textbox", name="Scopus Author ID")).to_have_value("57190000000")
+    expect(page.locator("#identifiers")).not_to_contain_text("0000-0002-1825-0097")
+    assert not any("Curriculum" in body or "%PDF" in body for body in sent)
+
+    # Again: what's there isn't offered twice
+    page.locator("#outputs").get_by_role("button", name="Import from your CV").click()
+    sheet.locator("input[type=file]").set_input_files(
+        {"name": "my-cv.pdf", "mimeType": "application/pdf", "buffer": make_pdf(browser, CV_HTML)})
+    expect(sheet).to_contain_text("5 DOIs in it, 2 already on your profile.")
+    expect(sheet.get_by_role("checkbox", name=re.compile("57190000000"))).to_have_count(0)
+
+    # A Word file: two on the profile already, one in a table, one only in a link
+    sheet.get_by_role("button", name="Choose another file").click()
+    sheet.locator("input[type=file]").set_input_files(
+        {"name": "my-cv.docx", "mimeType": "application/octet-stream", "buffer": make_docx()})
+    expect(sheet).to_contain_text("my-cv.docx: 4 DOIs in it, 2 already on your profile.")
+    expect(sheet.get_by_role("checkbox", name=re.compile("^Slow oats"))).to_be_checked()
+    expect(sheet.get_by_role("checkbox", name=re.compile("^Desert rice"))).not_to_be_checked()
+    assert not errors, errors
+
+
+def test_evaluation_form_in_georgian(admin_page: Page, organization, shot):
+    page = admin_page
+    give_form(organization, open_period(page, organization["org_id"]))
+    page.goto("/evaluation-form")
+    page.get_by_role("button", name="KA").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("შეფასების ფორმა")
+    expect(page.get_by_role("tab", name=re.compile("სწავლების კომპონენტი"))).to_be_visible()
+    expect(page.locator(".evaluation-columns")).not_to_contain_text(re.compile("Subtotal|Submit|Deadline|Required"))
+    accessible(page)
+    shot(page, "georgian-08-evaluation-form")
+    page.get_by_role("button", name="კოორდინატორს მიწერა").click()
+    expect(page.get_by_role("dialog", name="კოორდინატორთან დაკავშირება")).to_be_visible()
+    accessible(page)
+    page.keyboard.press("Escape")
+    for width in (1100, 360):
+        page.set_viewport_size({"width": width, "height": 800})
+        fits(page)
+    shot(page, "georgian-09-evaluation-form-phone")
+    page.get_by_role("button", name="EN").click()

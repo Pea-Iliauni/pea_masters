@@ -1,3 +1,5 @@
+import { useLanguage } from "@/lib/language-context"
+import { msg, useT } from "@/lib/i18n"
 import { useEffect, useMemo, useState } from "react"
 import { Navigate, useLocation, useParams } from "react-router"
 import { AlertDialog } from "@base-ui/react/alert-dialog"
@@ -36,6 +38,8 @@ function scrollToSection(id: string, behavior: ScrollBehavior = "smooth") {
  * one place to add the others, then teaching and research. A contents list on the side jumps to each part.
  */
 export function ProfilePage() {
+  const t = useT()
+  const { language } = useLanguage()
   const { status, profile } = useMyProfile()
   const { entries, status: entriesStatus, reload, deleteEntry, notice, flash } = useQualifications()
   const location = useLocation()
@@ -103,20 +107,20 @@ export function ProfilePage() {
     const section = ordered.find(s => s.id === deleting.sectionId)
     setDeleting(null)
     deleteEntry(deleting.sectionId, deleting.entryId!)
-      .then(() => flash(`${capitalize(section?.noun ?? "entry")} deleted.`))
-      .catch(() => flash("That entry couldn't be deleted. Try again."))
+      .then(() => flash(t("{noun} deleted.", { noun: capitalize(t(section?.noun ?? msg("entry"))) })))
+      .catch(() => flash(t("That entry couldn't be deleted. Try again.")))
   }
 
   const deletingSection = deleting ? ordered.find(s => s.id === deleting.sectionId) : undefined
   const deletingEntry = deleting && deletingSection ? entries[deleting.sectionId]?.find(e => e.id === deleting.entryId) : undefined
 
   return (
-    <WorkspaceLayout breadcrumb={[{ label: "My profile" }]}>
+    <WorkspaceLayout breadcrumb={[{ label: t("My profile") }]}>
       {() => !profile ? (
         <div className="dashboard-content">
-          <div className="page-heading"><div><h1>My profile</h1></div></div>
+          <div className="page-heading"><div><h1>{t("My profile")}</h1></div></div>
           <div className="dashboard-card" role={status === "error" ? "alert" : "status"}>
-            {status === "error" ? "Your profile couldn't be loaded. Check your connection and reload the page." : "Loading your profile…"}
+            {status === "error" ? t("Your profile couldn't be loaded. Check your connection and reload the page.") : t("Loading your profile…")}
           </div>
         </div>
       ) : (
@@ -129,10 +133,10 @@ export function ProfilePage() {
 
               <AboutSection profile={profile} />
 
-              <p className="profile-group-label">Professional &amp; qualifications</p>
+              <p className="profile-group-label">{t("Professional & qualifications")}</p>
               {entriesStatus !== "ready" && (
                 <div className="dashboard-card" role={entriesStatus === "error" ? "alert" : "status"}>
-                  {entriesStatus === "error" ? <>Your profile sections couldn't be loaded. <Button variant="link" onClick={reload}>Try again</Button></> : "Loading your profile sections…"}
+                  {entriesStatus === "error" ? <>{t("Your profile sections couldn't be loaded.")} <Button variant="link" onClick={reload}>{t("Try again")}</Button></> : t("Loading your profile sections…")}
                 </div>
               )}
               {entriesStatus === "ready" && shown.map(section => section.id === "languages"
@@ -153,12 +157,12 @@ export function ProfilePage() {
 
               {entriesStatus === "ready" && offerMore && (
                 <section id="add-more" className="dashboard-card add-more" aria-labelledby="add-more-heading">
-                  <h2 id="add-more-heading">Add to your profile</h2>
-                  <p>Sections you haven't filled in yet. Add only what applies to you.</p>
+                  <h2 id="add-more-heading">{t("Add to your profile")}</h2>
+                  <p>{t("Sections you haven't filled in yet. Add only what applies to you.")}</p>
                   <div className="add-more-chips">
                     {!showOutputs && (
                       <button type="button" className="add-chip" disabled={editor !== null} onClick={revealOutputs}>
-                        <BookOpen aria-hidden="true" /><span>Research outputs</span><Plus aria-hidden="true" className="add-chip-plus" />
+                        <BookOpen aria-hidden="true" /><span>{t("Research outputs")}</span><Plus aria-hidden="true" className="add-chip-plus" />
                       </button>
                     )}
                     {hidden.map(section => {
@@ -168,7 +172,7 @@ export function ProfilePage() {
                           onClick={() => section.id === "languages"
                             ? (setRevealed(current => new Set(current).add("languages")), requestAnimationFrame(() => scrollToSection("languages")))
                             : openEditor(section.id, null)}>
-                          <Icon aria-hidden="true" /><span>{section.label}</span><Plus aria-hidden="true" className="add-chip-plus" />
+                          <Icon aria-hidden="true" /><span>{t(section.label)}</span><Plus aria-hidden="true" className="add-chip-plus" />
                         </button>
                       )
                     })}
@@ -176,35 +180,35 @@ export function ProfilePage() {
                 </section>
               )}
 
-              <p className="profile-group-label">Teaching &amp; research</p>
+              <p className="profile-group-label">{t("Teaching & research")}</p>
               <TeachingSection />
               <ResearchSection />
               {showOutputs && <ResearchOutputsSection onEmptied={() => setRevealed(current => { const next = new Set(current); next.delete("outputs"); return next })} />}
             </div>
 
-            <nav className="dashboard-card profile-contents" aria-label="On this page">
-              <p className="profile-contents-title">On this page</p>
+            <nav className="dashboard-card profile-contents" aria-label={t("On this page")}>
+              <p className="profile-contents-title">{t("On this page")}</p>
               <ul>
-                <ContentsLink id="general" label="General information" active={active} done={!!(profile.biography.en || profile.biography.ka || profile.photo_url)} />
+                <ContentsLink id="general" label={t("General information")} active={active} done={!!(profile.biography.en || profile.biography.ka || profile.photo_url)} />
               </ul>
-              <p className="profile-contents-group">Professional &amp; qualifications</p>
+              <p className="profile-contents-group">{t("Professional & qualifications")}</p>
               <ul>
                 {shown.map(section => (
-                  <ContentsLink key={section.id} id={section.id} label={section.label} active={active} count={entries[section.id]?.length ?? 0} />
+                  <ContentsLink key={section.id} id={section.id} label={t(section.label)} active={active} count={entries[section.id]?.length ?? 0} />
                 ))}
                 {offerMore && (
                   <li>
                     <button type="button" className="contents-add" aria-current={active === "add-more" ? "location" : undefined} onClick={() => scrollToSection("add-more")}>
-                      <Plus aria-hidden="true" /><span>Add {hidden.length + (showOutputs ? 0 : 1) === 1 ? "1 more section" : `${hidden.length + (showOutputs ? 0 : 1)} more sections`}</span>
+                      <Plus aria-hidden="true" /><span>{t(hidden.length + (showOutputs ? 0 : 1) === 1 ? "Add {n} more section" : "Add {n} more sections", { n: hidden.length + (showOutputs ? 0 : 1) })}</span>
                     </button>
                   </li>
                 )}
               </ul>
-              <p className="profile-contents-group">Teaching &amp; research</p>
+              <p className="profile-contents-group">{t("Teaching & research")}</p>
               <ul>
-                <ContentsLink id="teaching" label="Teaching" active={active} />
-                <ContentsLink id="research" label="Research" active={active} />
-                {showOutputs && <ContentsLink id="outputs" label="Research outputs" active={active} count={outputs.outputs.length} />}
+                <ContentsLink id="teaching" label={t("Teaching")} active={active} />
+                <ContentsLink id="research" label={t("Research")} active={active} />
+                {showOutputs && <ContentsLink id="outputs" label={t("Research outputs")} active={active} count={outputs.outputs.length} />}
               </ul>
             </nav>
           </div>
@@ -215,13 +219,13 @@ export function ProfilePage() {
             <AlertDialog.Portal>
               <AlertDialog.Backdrop className="confirm-backdrop" />
               <AlertDialog.Popup className="confirm-dialog">
-                <AlertDialog.Title className="confirm-title">Delete this entry?</AlertDialog.Title>
+                <AlertDialog.Title className="confirm-title">{t("Delete this entry?")}</AlertDialog.Title>
                 <AlertDialog.Description className="confirm-description">
-                  “{deletingSection && deletingEntry ? entryTitle(deletingSection, deletingEntry) : ""}” will be removed from your profile. This can't be undone.
+                  {t("“{title}” will be removed from your profile. This can't be undone.", { title: deletingSection && deletingEntry ? entryTitle(deletingSection, deletingEntry, { t, language }) : "" })}
                 </AlertDialog.Description>
                 <div className="confirm-actions">
-                  <AlertDialog.Close render={<Button variant="outline" className="dashboard-button" />}>Cancel</AlertDialog.Close>
-                  <Button className="dashboard-button danger-solid" onClick={confirmDelete}>Delete</Button>
+                  <AlertDialog.Close render={<Button variant="outline" className="dashboard-button" />}>{t("Cancel")}</AlertDialog.Close>
+                  <Button className="dashboard-button danger-solid" onClick={confirmDelete}>{t("Delete")}</Button>
                 </div>
               </AlertDialog.Popup>
             </AlertDialog.Portal>
@@ -233,10 +237,11 @@ export function ProfilePage() {
 }
 
 function ContentsLink({ id, label, active, count, done }: { id: string; label: string; active: string; count?: number; done?: boolean }) {
+  const t = useT()
   return (
     <li>
       <button type="button" aria-current={active === id ? "location" : undefined} onClick={() => scrollToSection(id)}>
-        {done !== undefined && (done ? <Check aria-label="Filled in" className="contents-done" /> : <CircleDashed aria-label="Not filled in yet" />)}
+        {done !== undefined && (done ? <Check aria-label={t("Filled in")} className="contents-done" /> : <CircleDashed aria-label={t("Not filled in yet")} />)}
         <span>{label}</span>
         {count !== undefined && count > 0 && <span className="count-badge">{count}</span>}
       </button>
