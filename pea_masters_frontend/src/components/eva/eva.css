@@ -1,0 +1,93 @@
+/* EVA, the assistant: its face (EvaFace.tsx), top-bar button, side panel and dashboard card */
+
+.eva-face { display: block; flex-shrink: 0; overflow: visible; }
+.eva-face .eva-ear { fill: var(--color-brand-600); }
+.eva-face .eva-shell { fill: #FFFFFF; stroke: var(--color-brand-600); stroke-width: 4; }
+.eva-face .eva-visor { fill: #1E1A1B; }
+.eva-face .eva-features { fill: none; stroke: #FBEFF1; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.eva-face .eva-dots circle { fill: #FBEFF1; stroke: none; }
+.eva-face .eva-blush ellipse { fill: #E46A82; opacity: 0.85; }
+.eva-face .eva-sparkle { fill: var(--color-brand-600); }
+.eva-face .eva-badge circle { fill: var(--color-danger-600); stroke: #FFFFFF; stroke-width: 3; }
+.eva-face .eva-badge text { fill: #FFFFFF; font: 700 17px/1 system-ui, sans-serif; }
+.eva-face .eva-check circle { fill: var(--color-success-600); stroke: #FFFFFF; stroke-width: 3; }
+.eva-face .eva-check path { fill: none; stroke: #FFFFFF; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.eva-face .eva-question { fill: var(--color-brand-600); font: 800 28px/1 system-ui, sans-serif; }
+
+/* A little life: blinking at rest, dots while thinking */
+@media (prefers-reduced-motion: no-preference) {
+  .eva-face[data-mood="idle"] .eva-eyes { transform-box: fill-box; transform-origin: center; animation: eva-blink 5s infinite; }
+  .eva-face[data-mood="thinking"] .eva-dots circle { animation: eva-dot 1.2s infinite ease-in-out; }
+  .eva-face[data-mood="thinking"] .eva-dots circle:nth-child(2) { animation-delay: 0.15s; }
+  .eva-face[data-mood="thinking"] .eva-dots circle:nth-child(3) { animation-delay: 0.3s; }
+  .eva-float { animation: eva-float 4s infinite ease-in-out; }
+}
+@keyframes eva-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes eva-dot { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes eva-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* Top-bar button */
+.eva-button { position: relative; display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 99px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--color-brand-600); background: var(--color-brand-50); border: 1px solid var(--color-brand-100); }
+.eva-button:hover { background: var(--color-brand-100); }
+.eva-button-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; display: grid; place-items: center; font-size: 11px; line-height: 1; font-weight: 700; color: #FFFFFF; background: var(--color-danger-600); border: 2px solid var(--card); }
+.eva-button.needs-attention { border-color: var(--color-warning-600); background: var(--color-warning-50); }
+.eva-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (max-width: 767.98px) { .eva-button > span { display: none; } .eva-button { padding: 3px; } }
+
+/* Side panel */
+.eva-panel[data-slot="sheet-content"] { width: 100%; max-width: 440px; gap: 0; padding: 0; background: var(--card); }
+.eva-panel-header { display: flex; align-items: center; gap: 12px; padding: 18px 56px 16px 20px; border-bottom: 1px solid var(--border); }
+.eva-panel-header h2 { font-size: 17px; line-height: 24px; font-weight: 700; color: var(--foreground); }
+.eva-panel-header p { font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+.eva-messages { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.eva-welcome { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 12px 8px 4px; }
+.eva-welcome h3 { font-size: 16px; font-weight: 700; color: var(--foreground); }
+.eva-welcome p { font-size: 13px; line-height: 20px; color: var(--muted-foreground); }
+.eva-starters { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 6px; }
+.eva-starters button { text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); font-size: 13px; line-height: 18px; cursor: pointer; color: var(--foreground); }
+.eva-starters button:hover { border-color: var(--color-brand-200); background: var(--color-brand-50); }
+.eva-message { display: flex; gap: 8px; align-items: flex-start; max-width: 100%; }
+.eva-message.from-user { justify-content: flex-end; }
+.eva-bubble { padding: 10px 12px; border-radius: 14px; font-size: 13.5px; line-height: 21px; overflow-wrap: anywhere; color: var(--foreground); }
+.eva-message.from-user .eva-bubble { max-width: 85%; background: var(--color-brand-600); color: #FFFFFF; border-bottom-right-radius: 4px; white-space: pre-wrap; }
+.eva-message.from-eva .eva-bubble { max-width: calc(100% - 44px); background: var(--muted); border-bottom-left-radius: 4px; }
+.eva-bubble p + p, .eva-bubble p + ul, .eva-bubble ul + p { margin-top: 8px; }
+.eva-bubble ul { padding-left: 18px; list-style: disc; }
+.eva-bubble li + li { margin-top: 3px; }
+.eva-status { font-size: 12px; color: var(--muted-foreground); font-style: italic; }
+.eva-error { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--color-danger-50); color: var(--color-danger-600); }
+.eva-composer { border-top: 1px solid var(--border); padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 8px; }
+.eva-input { display: flex; gap: 8px; align-items: flex-end; }
+.eva-input textarea { flex: 1; resize: none; min-height: 40px; max-height: 140px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); font-size: 14px; line-height: 20px; color: var(--foreground); }
+.eva-input textarea:focus { outline: 2px solid var(--ring); outline-offset: 0; }
+.eva-input button { height: 40px; width: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: 10px; background: var(--color-brand-600); color: #FFFFFF; cursor: pointer; }
+.eva-input button:disabled { opacity: 0.45; cursor: default; }
+.eva-composer-foot { display: flex; justify-content: space-between; gap: 12px; font-size: 11.5px; line-height: 16px; color: var(--muted-foreground); }
+.eva-composer-foot button { color: var(--color-brand-600); cursor: pointer; white-space: nowrap; }
+
+/* Dashboard card */
+.eva-card { display: flex; flex-direction: column; gap: 16px; }
+.eva-card-intro { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 14px; background: linear-gradient(135deg, var(--color-brand-50), var(--card)); border: 1px solid var(--color-brand-100); }
+.eva-card-intro p { font-size: 13.5px; line-height: 20px; color: var(--foreground); }
+.eva-card-intro p strong { display: block; font-size: 15px; color: var(--color-brand-700); margin-bottom: 2px; }
+.eva-card-intro .eva-card-intro-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.eva-suggestions { display: flex; flex-direction: column; gap: 8px; }
+.eva-suggestion { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); text-align: left; cursor: pointer; width: 100%; }
+.eva-suggestion:hover { border-color: var(--color-brand-200); background: var(--color-brand-50); }
+.eva-suggestion > svg:first-child { width: 18px; height: 18px; color: var(--color-brand-600); flex-shrink: 0; }
+.eva-suggestion div { flex: 1; min-width: 0; }
+.eva-suggestion p { font-size: 13.5px; line-height: 19px; font-weight: 600; color: var(--foreground); }
+.eva-suggestion small { font-size: 12px; line-height: 17px; color: var(--muted-foreground); }
+.eva-suggestion > svg:last-child { width: 16px; height: 16px; color: var(--muted-foreground); flex-shrink: 0; }
+.eva-all-good { display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: var(--muted-foreground); }
+
+/* Admin settings */
+.eva-settings-roles { display: flex; flex-direction: column; }
+.eva-settings-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.eva-settings-numbers label { display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; font-size: 13px; font-weight: 600; color: var(--foreground); }
+.eva-settings-numbers input, .eva-settings-numbers select { height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); font-size: 14px; font-weight: 400; color: var(--foreground); }
+.eva-settings-numbers label > span { min-height: 44px; display: flex; align-items: flex-end; }
+.eva-settings-numbers small { font-weight: 400; color: var(--muted-foreground); font-size: 12px; }
+.eva-connection { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.eva-connection.ok { color: var(--color-success-600); }
+.eva-connection.off { color: var(--color-warning-600); }

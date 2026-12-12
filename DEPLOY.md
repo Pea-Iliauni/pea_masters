@@ -151,6 +151,21 @@ docker compose run --rm -T --no-deps api sh -c 'rm -rf /data/storage/* && tar -C
 docker compose up -d --wait
 ```
 
+## EVA, the AI assistant
+
+EVA stays hidden until the server has an API key and an Admin switches it on.
+
+1. Check that the server can reach Anthropic (the university firewall must allow it):
+   `curl -sS -o /dev/null -w "%{http_code}\n" https://api.anthropic.com/v1/messages`. Any number (401, 405...)
+   means it's reachable; a timeout means it's blocked: ask IT to allow `api.anthropic.com` on port 443.
+2. Put the key in `deploy/.env` as `ANTHROPIC_API_KEY=...` (from the Claude Console, workspace "PEA", with a monthly spend
+   limit set there), then `docker compose up -d api`.
+3. In PEA, an Admin opens **Settings → EVA assistant**, checks "Connected to the AI service", and switches EVA on for
+   the roles that should have it. The daily limit per person, the monthly total and the model are set there too.
+
+EVA only reads (its tools use the person's own permissions), chats aren't stored, and file contents are never sent.
+The database keeps only questions and tokens per person per day (`assistant_usage`), for the limits.
+
 ## Everyday commands
 
 Run these in `~/pea_masters/deploy`:
@@ -177,8 +192,9 @@ Logs are capped at 50 MB per container. The containers start again on their own 
   from the browser (another video site, an API called from a page), add it to the policy, or the browser blocks it.
   `tests/e2e/test_security_headers.py` checks every page against the policy.
 - The API refuses data changes sent from other websites and limits some actions per person: sign-in, uploads, Web of
-  Science / Crossref / ORCID lookups and people imports (`app/security.py`). Someone over a limit is asked to wait a
-  few minutes. The counts are kept per API worker, so the real ceiling is about twice the number in the rules.
+  Science / Crossref / ORCID lookups, people imports and questions to EVA (`app/security.py`). Someone over a limit
+  is asked to wait a few minutes. The counts are kept per API worker, so the real ceiling is about twice the number
+  in the rules.
 - Dependabot (`.github/dependabot.yml`) proposes library updates every Monday, and CI checks the libraries for known
   vulnerabilities on every pull request.
 - Requests to the API are refused above **25 MB** (`deploy/Caddyfile`, answered with 413 before anything reaches the

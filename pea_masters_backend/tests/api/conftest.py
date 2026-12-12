@@ -17,6 +17,8 @@ os.environ["ORCID_CLIENT_SECRET"] = "test-orcid-secret"
 os.environ["ORCID_BASE_URL"] = "https://orcid.test"
 os.environ["ORCID_REDIRECT_URI"] = "https://forwarder.test/pea-orcid/callback/"
 os.environ["CLARIVATE_API_KEY"] = "test-key"  # Clarivate itself is replaced in tests/api/test_wos.py
+os.environ["ANTHROPIC_API_KEY"] = ""  # EVA never calls Anthropic in tests: the stand-in answers
+os.environ["ASSISTANT_FAKE"] = "true"
 os.environ["STORAGE_DIR"] = tempfile.mkdtemp(prefix="pea-test-storage-")  # uploads go to a throwaway folder
 
 import pytest  # noqa: E402
@@ -33,7 +35,8 @@ from app.profiles import profile_of  # noqa: E402
 from app.security import limiter
 
 TABLES = ", ".join([  # emptied before every test; child tables first
-    "research_outputs", "notifications", "evaluation_entry_files", "evaluation_entries", "evaluations",
+    "assistant_usage", "research_outputs", "notifications", "evaluation_entry_files", "evaluation_entries",
+    "evaluations",
     "evaluation_forms",
     "evaluation_periods",
     "cvs", "profile_entry_files", "profile_entries", "external_lookups",

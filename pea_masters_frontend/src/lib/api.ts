@@ -11,9 +11,9 @@ export class ApiError extends Error {
   }
 }
 
-type Detail = { code?: unknown; message?: unknown } | { msg?: unknown }[] | string | null | undefined
+export type Detail = { code?: unknown; message?: unknown } | { msg?: unknown }[] | string | null | undefined
 
-function toError(status: number, detail: Detail): ApiError {
+export function toError(status: number, detail: Detail): ApiError {
   if (detail && typeof detail === "object" && !Array.isArray(detail) && typeof detail.message === "string") {
     return new ApiError(status, typeof detail.code === "string" ? detail.code : "error", detail.message)
   }

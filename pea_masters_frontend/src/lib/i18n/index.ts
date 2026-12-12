@@ -19,8 +19,9 @@ import { SETTINGS } from "./ka-settings"
 import { PRIVACY } from "./ka-privacy"
 import { PEOPLE } from "./ka-people"
 import { REVIEWS } from "./ka-reviews"
+import { ASSISTANT } from "./ka-assistant"
 
-export const KA: Record<string, string> = { ...SHELL, ...HOME, ...EVALUATION, ...ISU_FORM, ...PROFILE, ...CV, ...SETTINGS, ...PRIVACY, ...PEOPLE, ...REVIEWS, ...STATISTICS }
+export const KA: Record<string, string> = { ...SHELL, ...HOME, ...EVALUATION, ...ISU_FORM, ...PROFILE, ...CV, ...SETTINGS, ...PRIVACY, ...PEOPLE, ...REVIEWS, ...STATISTICS, ...ASSISTANT }
 
 export type T = (text: string, values?: Record<string, string | number>) => string
 

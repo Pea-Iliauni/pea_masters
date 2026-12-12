@@ -22,13 +22,13 @@ const SRC = join(import.meta.dir, "../src")
 /** Pages that are fully translated. In Statistics, the results themselves are translated by lib/report-ka.ts. CvPreview is the CV itself, which is in English. */
 const DONE = [
   "App.tsx", "Pages/Login/LoginForm.tsx", "Pages/Login/LoginPage.tsx", "Pages/MainPage/HomePage.tsx", "components/layout/AppTopbar.tsx",
-  "components/layout/NotificationsMenu.tsx", "components/ui/app-sidebar.tsx", "components/ui/sheet.tsx", "components/ui/sidebar.tsx",
+  "components/layout/NotificationsMenu.tsx", "components/eva/EvaPanel.tsx", "components/eva/EvaCard.tsx", "components/ui/app-sidebar.tsx", "components/ui/sheet.tsx", "components/ui/sidebar.tsx",
   "components/media/VideoPlayer.tsx", ...["StatisticsPage", "ReportTab", "Canvas", "ReportLook", "Panes", "SeveralForm", "WebOfScience"].map(f => `Pages/Statistics/${f}.tsx`), ...["components/forms", "Pages/EvaluationForm", "Pages/Profile", "Pages/CvBuilder", "Pages/Settings", "Pages/Privacy",
   "Pages/People", "Pages/Evaluations", "Pages/EvaluationForms"].flatMap(folder =>
     (readdirSync(join(SRC, folder), { recursive: true, encoding: "utf8" })).filter(f => f.endsWith(".tsx") && f !== "CvPreview.tsx").map(f => `${folder}/${f.replaceAll("\\", "/")}`)),
 ]
 /** Names, the same in every language, and values the code compares with */
-const NAMES = new Set(["PEA", "Outlook", "Georgian", "https://", "In review", "Book chapter", "Conference paper",
+const NAMES = new Set(["PEA", "EVA", "Outlook", "Georgian", "https://", "In review", "Book chapter", "Conference paper",
   "English", "ქართული (Georgian)", "Google:", "Crossref:", "ORCID:", "Clarivate Web of Science:",
   "Web of Science", "Excel", "PDF", "page filters", "PEA statistics report", "+995 5XX XX XX XX", "Invited talk",
   "name.surname@iliauni.edu.ge", "Associate Professor", "School of Business, Technology and Education", "Teaching", "Department of Computer Science evaluation"])

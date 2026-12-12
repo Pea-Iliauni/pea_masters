@@ -1,7 +1,7 @@
 import { msg, useT } from "@/lib/i18n"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Navigate, useNavigate, useParams } from "react-router"
-import { Bell, Check, Database, Download, Globe, Info, Lock, LogOut, Palette, Save, ShieldCheck, UserRound } from "lucide-react"
+import { Bell, Check, Database, Download, Globe, Info, Lock, LogOut, Palette, Save, ShieldCheck, Sparkles, UserRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { WorkspaceLayout } from "@/components/layout/WorkspaceLayout"
 import { Switch } from "@/components/forms/Switch"
@@ -14,6 +14,7 @@ import { applyDisplaySettings, loadPalettes, loadSettings, savePalettes, saveSet
 import { applyPalette, customThemeId, themes } from "@/lib/themes"
 import type { CustomPalette, PaletteInput } from "@/lib/palette"
 import { PalettesSection } from "./PalettesSection"
+import { AssistantSection } from "./AssistantSection"
 import { timeZones } from "./settingsMock"
 import "./SettingsPage.css"
 
@@ -25,6 +26,7 @@ const sections = [
   { id: "customization", label: msg("Customization"), icon: Palette },
   { id: "privacy", label: msg("Privacy"), icon: Lock },
   { id: "data", label: msg("Your data"), icon: Database },
+  { id: "assistant", label: msg("EVA assistant"), icon: Sparkles }, // Admins only
 ] as const
 
 type SectionId = (typeof sections)[number]["id"]
@@ -91,6 +93,7 @@ export function SettingsPage() {
   const { sectionId } = useParams()
   const navigate = useNavigate()
   const { language, setLanguage } = useLanguage()
+  const session = useSession()
 
   const [saved, setSaved] = useState<Settings>(() => ({ ...loadSettings(), language }))
   const [draft, setDraft] = useState<Settings>(saved)
@@ -132,7 +135,9 @@ export function SettingsPage() {
   }, [dirty])
 
   // /settings with no section shows Account directly (redirecting would flash an empty frame)
-  const section = sectionId === undefined ? sections[0] : sections.find(item => item.id === sectionId)
+  const isAdmin = !!session && (session.isRoot || session.organizations.some(org => org.roles.includes("admin")))
+  const visibleSections = sections.filter(item => item.id !== "assistant" || isAdmin)
+  const section = sectionId === undefined ? sections[0] : visibleSections.find(item => item.id === sectionId)
   if (!section) return <Navigate to="/settings/account" replace />
 
   const update = <K extends keyof Settings>(key: K, value: Settings[K]) => {
@@ -208,7 +213,7 @@ export function SettingsPage() {
           <div className="settings-layout">
             <nav className="dashboard-card settings-nav" aria-label={t("Settings sections")}>
               <ul>
-                {sections.map(item => {
+                {visibleSections.map(item => {
                   const Icon = item.icon
                   return (
                     <li key={item.id}>
@@ -238,6 +243,7 @@ export function SettingsPage() {
                 </>
               )}
               {section.id === "privacy" && <PrivacySection settings={draft} onChange={update} />}
+              {section.id === "assistant" && <AssistantSection />}
               {section.id === "data" && <DataSection settings={saved} onSignOut={() => { void signOut(); navigate("/login", { replace: true }) }} />}
             </div>
           </div>

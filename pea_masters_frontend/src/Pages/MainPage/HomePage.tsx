@@ -5,6 +5,7 @@ import { WorkspaceSidebarProvider } from "@/components/layout/WorkspaceSidebarPr
 import { AppTopbar } from "@/components/layout/AppTopbar"
 import { AppSidebar, DashboardIcon as Icon } from "@/components/ui/app-sidebar"
 import { Button } from "@/components/ui/button"
+import { EvaCard } from "@/components/eva/EvaCard"
 import { api } from "@/lib/api"
 import { peopleOrganizations, useSession } from "@/lib/auth"
 import { myEvaluationsApi, type EntryRef, type EvaluationPeriod, type MyEvaluationBrief } from "@/lib/evaluations"
@@ -162,6 +163,7 @@ export function HomePage() {
 
           <div className="dashboard-columns">
             <div className="dashboard-stack">
+              <EvaCard />
               {current && (
                 <Card title={t("Evaluation progress")} action={<Button variant="ghost" className="soft-button" onClick={() => navigate("/evaluation-form")}>{t("Open form")}<Icon name="imgIconChevR" /></Button>}>
                   <div className="progress-list">{current.parts.map(part => {

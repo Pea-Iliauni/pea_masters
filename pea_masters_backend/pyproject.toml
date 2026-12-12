@@ -15,6 +15,7 @@ dependencies = [
     "pillow>=13.0.0",
     "numpy>=2.5.5",
     "scipy>=1.18.1",
+    "anthropic>=2.14.0,<2.15",  # EVA (app/assistant_model.py); kept at least two weeks old
 ]
 
 [dependency-groups]

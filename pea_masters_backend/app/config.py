@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     orcid_base_url: str = "https://orcid.org"  # https://sandbox.orcid.org for testing
     orcid_api_url: str = ""  # default: the public API next to orcid_base_url (pub.orcid.org/v3.0)
     orcid_redirect_uri: str = ""  # default: PUBLIC_URL + /api/v1/orcid/callback
+    # EVA, the AI assistant (app/assistant.py). Empty key: EVA isn't connected and stays off.
+    anthropic_api_key: str = ""
+    # A stand-in that answers without calling Anthropic, for tests and for trying the panel without a key.
+    # Never on the live site.
+    assistant_fake: bool = False
     # Interactive API documentation at /api/docs. Unset: on in development, off in production.
     api_docs: bool | None = None
 
@@ -68,6 +73,8 @@ class Settings(BaseSettings):
             problems.append("DATABASE_URL still uses the development password; give the database a strong one")
         if not (self.google_client_id and self.google_client_secret):
             problems.append("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are needed for sign-in")
+        if self.assistant_fake:
+            problems.append("ASSISTANT_FAKE must be off: it answers with made-up text instead of the AI")
         if problems:
             raise ValueError("PEA isn't configured for production:\n- " + "\n- ".join(problems))
         if self.orcid_client_id and "sandbox." in self.orcid_base_url:

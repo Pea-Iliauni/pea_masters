@@ -13,6 +13,18 @@ export const SERVER: Record<string, string> = {
   "This request came from another website, so PEA refused it.": "მოთხოვნა სხვა ვებსაიტიდან მოვიდა, ამიტომ PEA-მ უარყო.",
   "{1}. Please wait {2} minute{3} and try again.": "ძალიან ბევრი მცდელობაა. დაელოდეთ {2} წუთს და სცადეთ თავიდან.",
 
+  // EVA, the assistant
+  "EVA isn't switched on for you.": "EVA თქვენთვის ჩართული არ არის.",
+  "EVA isn't connected to the AI service yet.": "EVA ჯერ არ არის დაკავშირებული AI სერვისთან.",
+  "You've asked EVA {1} questions today, the daily limit. Ask again tomorrow.": "დღეს EVA-ს {1} კითხვა დაუსვით, რაც დღიური ლიმიტია. სცადეთ ხვალ.",
+  "EVA has reached this month's limit for the university. It will be back next month.": "EVA-მ უნივერსიტეტის ამ თვის ლიმიტს მიაღწია. მომავალ თვეს ისევ ხელმისაწვდომი იქნება.",
+  "EVA can't help with that request.": "EVA ამ მოთხოვნაში ვერ დაგეხმარებათ.",
+  "EVA is busy right now. Please try again in a minute.": "EVA ახლა დაკავებულია. სცადეთ ერთ წუთში.",
+  "EVA can't reach the AI service right now. Please try again later.": "EVA ახლა AI სერვისს ვერ უკავშირდება. სცადეთ მოგვიანებით.",
+  "EVA had a problem answering. Please try again later.": "EVA-ს პასუხის გაცემისას შეფერხება შეექმნა. სცადეთ მოგვიანებით.",
+  "the conversation must start and end with a question": "საუბარი კითხვით უნდა იწყებოდეს და მთავრდებოდეს",
+  "questions and answers must take turns": "კითხვები და პასუხები ერთმანეთს უნდა მისდევდეს",
+
   // Written by the browser when the server gives no message of its own (lib/api.ts)
   "Your session has ended. Please sign in again.": "თქვენი სესია დასრულდა. შედით თავიდან.",
   "That's too large to send. Use a smaller file (at most 10 MB) and try again.": "გასაგზავნი ფაილი ძალიან დიდია. გამოიყენეთ უფრო პატარა (მაქსიმუმ 10 მბ) და სცადეთ თავიდან.",

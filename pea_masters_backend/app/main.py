@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import (
+    assistant,
     crossref,
     cv,
     evaluation_results,
@@ -87,6 +88,7 @@ app.include_router(wos.router)
 app.include_router(crossref.router)
 app.include_router(research_output.router)
 app.include_router(orcid.router)
+app.include_router(assistant.router)
 
 
 @app.get("/api/v1/health", tags=["meta"])

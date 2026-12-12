@@ -7,8 +7,8 @@ don't come from a browser page, so they can't ride on someone's login and are le
 
 Rate limits: a few actions that are expensive or can be abused get a ceiling per person (their session) or, before
 sign-in, per address: signing in, uploading files, looking things up in Web of Science, Crossref and ORCID (whose
-daily quota PEA shares), and importing lists of people. Counted in memory per API worker (the server runs two), so
-the ceilings are approximate, which is enough to stop a runaway script.
+daily quota PEA shares), importing lists of people, and questions to EVA. Counted in memory per API worker (the
+server runs two), so the ceilings are approximate, which is enough to stop a runaway script.
 """
 
 import hashlib
@@ -78,6 +78,9 @@ RULES = [
          re.compile(r"^/api/v1/(wos/|crossref/|orcid/me/works|orgs/[^/]+/(research-output|statistics/web-of-science)$"
                 r"|me/research-outputs/import$)"),
          120, 600, "Too many lookups"),
+    # EVA has its own daily limit (app/assistant.py); this stops a script from sending many questions at once
+    Rule("assistant", frozenset({"POST"}), re.compile(r"^/api/v1/me/assistant/chat$"),
+         20, 600, "Too many questions to EVA"),
     Rule("people-import", frozenset({"POST"}), re.compile(r"^/api/v1/orgs/[^/]+/people/import$"),
          60, 600, "Too many lists sent"),
 ]

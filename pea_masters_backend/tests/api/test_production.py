@@ -10,6 +10,7 @@ GOOD = {
     "public_url": "https://pea.example.edu", "secure_cookies": True,
     "session_secret": "k" * 48, "google_client_id": "id.apps.googleusercontent.com", "google_client_secret": "secret",
     "database_url": "postgresql+psycopg://pea:Long-Strong-Password-1@db:5432/pea",
+    "assistant_fake": False,  # the tests' own environment switches EVA's stand-in on
 }
 
 
@@ -28,6 +29,7 @@ def test_production_settings_are_accepted():
     ({"session_secret": "short"}, "SESSION_SECRET"),
     ({"database_url": "postgresql+psycopg://pea:pea@127.0.0.1:5434/pea"}, "DATABASE_URL"),
     ({"google_client_secret": ""}, "GOOGLE_CLIENT_ID"),
+    ({"assistant_fake": True}, "ASSISTANT_FAKE"),
 ])
 def test_development_values_are_refused_on_an_https_address(change, complaint):
     with pytest.raises(ValidationError) as refused:

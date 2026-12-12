@@ -50,6 +50,7 @@ class Action(StrEnum):
     REVIEW_EVALUATIONS = "evaluations.review"  # approve or reject entries and forms (coordinators: their own)
     MAKE_EVALUATION_EXCEPTIONS = "evaluations.exceptions"  # one person: a later deadline, or reopen an approval
     VIEW_STATISTICS = "statistics.view"  # Administration → Statistics (coordinators: the people they coordinate)
+    MANAGE_ASSISTANT = "assistant.manage"  # EVA, the AI assistant: who may use it, limits, model
 
 
 # Which organization roles may perform each action. Root (the developers) may do everything, everywhere.
@@ -73,6 +74,7 @@ POLICY: dict[Action, frozenset[str]] = {
     Action.REVIEW_EVALUATIONS: frozenset({"admin", "coordinator"}),
     Action.MAKE_EVALUATION_EXCEPTIONS: frozenset({"admin"}),
     Action.VIEW_STATISTICS: frozenset({"admin", "coordinator"}),
+    Action.MANAGE_ASSISTANT: frozenset({"admin"}),
 }
 
 # Strongest first; the strongest role that allows an action is the one acted under
@@ -92,6 +94,11 @@ class Actor:
 
 def get_actor(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Actor:
     """Dependency: the signed-in user with their current roles."""
+    return load_actor(db, user, client_ip(request))
+
+
+def load_actor(db: Session, user: User, ip: str | None = None) -> Actor:
+    """The user with their current roles, outside a request (e.g. the assistant's tools)."""
     rows = db.execute(
         select(RoleAssignment.organization_id, RoleAssignment.role)
         .outerjoin(OrganizationMembership, (OrganizationMembership.user_id == RoleAssignment.user_id)
@@ -100,7 +107,7 @@ def get_actor(request: Request, user: User = Depends(current_user), db: Session 
                # Root has no organization; organization roles count only while the membership is active
                (RoleAssignment.role == "root") | (OrganizationMembership.status == "active"))
     ).all()
-    actor = Actor(user=user, is_root=False, ip=client_ip(request))
+    actor = Actor(user=user, is_root=False, ip=ip)
     for org_id, role in rows:
         if role == "root":
             actor.is_root = True

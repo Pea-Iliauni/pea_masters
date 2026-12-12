@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n"
 import { useLanguage, type Language } from "@/lib/language-context"
 import { useIdentity } from "@/lib/profile"
 import { NotificationsMenu } from "./NotificationsMenu"
+import { EvaButton } from "@/components/eva/EvaPanel"
 import "./app-shell.css"
 
 const languages: Language[] = ["KA", "EN"]
@@ -24,6 +25,7 @@ export function AppTopbar({ children }: { children: ReactNode }) {
         <div className="language-switch" role="group" aria-label={t("Language")}>
           {languages.map(lang => <button key={lang} aria-pressed={language === lang} onClick={() => setLanguage(lang)}>{lang}</button>)}
         </div>
+        <EvaButton />
         <NotificationsMenu />
       </div>
     </header>
