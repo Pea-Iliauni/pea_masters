@@ -151,10 +151,10 @@ export const themes: Theme[] = [
     mode: "light",
     group: "university",
     swatches: [
-      { name: msg("Royal blue"), hex: "#0060B0" }, { name: msg("Gold"), hex: "#E0B070" }, { name: msg("Pale blue"), hex: "#DCEAF7" },
-      { name: msg("Ice white"), hex: "#F4F8FC" }, { name: msg("Navy"), hex: "#12294A" },
+      { name: msg("Royal blue"), hex: "#0066B2" }, { name: msg("Gold"), hex: "#DCAF6C" }, { name: msg("Pale blue"), hex: "#DDECF7" },
+      { name: msg("Ice white"), hex: "#F7FAFD" }, { name: msg("Navy"), hex: "#102B43" },
     ],
-    tokens: { canvas: "#eaf5ff", surface: "#fcfeff", text: "#12294a", accent: "#0060b0", accentText: "#0060b0", onAccent: "#ffffff", ring: "#af8242" },
+    tokens: { canvas: "#e9f6ff", surface: "#fcfeff", text: "#102b43", accent: "#0063ad", accentText: "#0063ad", onAccent: "#ffffff", ring: "#af8440" },
   },
   {
     id: "gtu",
@@ -163,10 +163,10 @@ export const themes: Theme[] = [
     mode: "light",
     group: "university",
     swatches: [
-      { name: msg("Violet"), hex: "#7B4DFF" }, { name: msg("Steel grey"), hex: "#8A8499" }, { name: msg("Lavender"), hex: "#EDEAF5" },
-      { name: msg("Ghost white"), hex: "#F8F8FC" }, { name: msg("Graphite"), hex: "#2A2830" },
+      { name: msg("Violet"), hex: "#7650FF" }, { name: msg("Steel grey"), hex: "#878099" }, { name: msg("Lavender"), hex: "#EDEBF5" },
+      { name: msg("Ghost white"), hex: "#FAF8FF" }, { name: msg("Graphite"), hex: "#2C2932" },
     ],
-    tokens: { canvas: "#f4f1fd", surface: "#fefdff", text: "#2a2830", accent: "#6e3aed", accentText: "#6e3aed", onAccent: "#ffffff", ring: "#8a8499" },
+    tokens: { canvas: "#f4f2fc", surface: "#fdfdff", text: "#2c2932", accent: "#693ded", accentText: "#693ded", onAccent: "#ffffff", ring: "#878099" },
   },
   {
     id: "tsmu",
@@ -175,10 +175,10 @@ export const themes: Theme[] = [
     mode: "light",
     group: "university",
     swatches: [
-      { name: msg("Steel blue"), hex: "#2F5A8A" }, { name: msg("Coral"), hex: "#E06A5E" }, { name: msg("Pale blue"), hex: "#E3EDF7" },
-      { name: msg("Ice white"), hex: "#F4F8FC" }, { name: msg("Deep navy"), hex: "#172838" },
+      { name: msg("Steel blue"), hex: "#2C5275" }, { name: msg("Coral"), hex: "#E06459" }, { name: msg("Pale blue"), hex: "#E2EDF5" },
+      { name: msg("Ice white"), hex: "#F7FAFC" }, { name: msg("Deep navy"), hex: "#152534" },
     ],
-    tokens: { canvas: "#ebf5ff", surface: "#fcfeff", text: "#172838", accent: "#2f5a8a", accentText: "#2f5a8a", onAccent: "#ffffff", ring: "#dd675b" },
+    tokens: { canvas: "#eaf5fd", surface: "#fcfeff", text: "#152534", accent: "#2c5275", accentText: "#2c5275", onAccent: "#ffffff", ring: "#e06459" },
   },
   {
     id: "atsu",
@@ -187,10 +187,10 @@ export const themes: Theme[] = [
     mode: "light",
     group: "university",
     swatches: [
-      { name: msg("Academic red"), hex: "#8B0E12" }, { name: msg("Grey"), hex: "#777777" }, { name: msg("Blush"), hex: "#F3DFE1" },
-      { name: msg("Soft white"), hex: "#FBF6F4" }, { name: msg("Ink"), hex: "#2B2424" },
+      { name: msg("Academic red"), hex: "#8B090B" }, { name: msg("Grey"), hex: "#707070" }, { name: msg("Blush"), hex: "#F2DEDE" },
+      { name: msg("Soft white"), hex: "#FAF7F5" }, { name: msg("Ink"), hex: "#292525" },
     ],
-    tokens: { canvas: "#ffeff0", surface: "#fffdfd", text: "#2b2424", accent: "#8b0e12", accentText: "#8b0e12", onAccent: "#ffffff", ring: "#777777" },
+    tokens: { canvas: "#ffefef", surface: "#fffdfd", text: "#292525", accent: "#8b090b", accentText: "#8b090b", onAccent: "#ffffff", ring: "#707070" },
   },
   {
     id: "bsu",
@@ -199,10 +199,10 @@ export const themes: Theme[] = [
     mode: "light",
     group: "university",
     swatches: [
-      { name: msg("Sea blue"), hex: "#0099DD" }, { name: msg("Lagoon"), hex: "#3BB3DA" }, { name: msg("Pale aqua"), hex: "#DCF2FA" },
-      { name: msg("Foam white"), hex: "#F5FBFE" }, { name: msg("Deep navy"), hex: "#000066" },
+      { name: msg("Sea blue"), hex: "#0098DA" }, { name: msg("Lagoon"), hex: "#39B3D7" }, { name: msg("Pale aqua"), hex: "#DDF3FC" },
+      { name: msg("Foam white"), hex: "#F5FBFE" }, { name: msg("Deep navy"), hex: "#010066" },
     ],
-    tokens: { canvas: "#e3f8ff", surface: "#fbfeff", text: "#000066", accent: "#006797", accentText: "#006797", onAccent: "#ffffff", ring: "#0397bd" },
+    tokens: { canvas: "#e4f7ff", surface: "#fbfeff", text: "#010066", accent: "#006999", accentText: "#006999", onAccent: "#ffffff", ring: "#0097b9" },
   },
   {
     id: "kiu",
@@ -211,10 +211,10 @@ export const themes: Theme[] = [
     mode: "light",
     group: "university",
     swatches: [
-      { name: msg("Academic blue"), hex: "#1A4683" }, { name: msg("Bright blue"), hex: "#3E7DC2" }, { name: msg("Pale blue"), hex: "#DCEAF8" },
-      { name: msg("Ice white"), hex: "#F4F8FC" }, { name: msg("Navy"), hex: "#12294A" },
+      { name: msg("Academic blue"), hex: "#183C6D" }, { name: msg("Bright blue"), hex: "#3B77B4" }, { name: msg("Pale blue"), hex: "#DCE9F6" },
+      { name: msg("Ice white"), hex: "#F6F9FC" }, { name: msg("Navy"), hex: "#142842" },
     ],
-    tokens: { canvas: "#ebf5ff", surface: "#fcfeff", text: "#12294a", accent: "#1a4683", accentText: "#1a4683", onAccent: "#ffffff", ring: "#3e7dc2" },
+    tokens: { canvas: "#ebf5ff", surface: "#fcfeff", text: "#142842", accent: "#183c6d", accentText: "#183c6d", onAccent: "#ffffff", ring: "#3b77b4" },
   },
   {
     id: "ssu",
@@ -223,10 +223,10 @@ export const themes: Theme[] = [
     mode: "light",
     group: "university",
     swatches: [
-      { name: msg("Blue"), hex: "#1A6BAE" }, { name: msg("Heraldic gold"), hex: "#E8B94A" }, { name: msg("Cream"), hex: "#FAEBCB" },
-      { name: msg("Ivory"), hex: "#FDFAF3" }, { name: msg("Indigo"), hex: "#303A7A" },
+      { name: msg("Blue"), hex: "#126DAA" }, { name: msg("Heraldic gold"), hex: "#E6B94C" }, { name: msg("Cream"), hex: "#F9EBC9" },
+      { name: msg("Ivory"), hex: "#FBFAF5" }, { name: msg("Indigo"), hex: "#303776" },
     ],
-    tokens: { canvas: "#fdf3dd", surface: "#fffdf9", text: "#262f68", accent: "#1165a8", accentText: "#1165a8", onAccent: "#ffffff", ring: "#af8400" },
+    tokens: { canvas: "#fcf3dd", surface: "#fffdf9", text: "#303776", accent: "#0567a4", accentText: "#0567a4", onAccent: "#ffffff", ring: "#ae8400" },
   },
   {
     id: "gsu",
@@ -235,10 +235,10 @@ export const themes: Theme[] = [
     mode: "light",
     group: "university",
     swatches: [
-      { name: msg("Navy"), hex: "#172E68" }, { name: msg("Antique gold"), hex: "#CFB97B" }, { name: msg("Pale gold"), hex: "#F7E7B6" },
-      { name: msg("Ivory"), hex: "#FCF8F0" }, { name: msg("Midnight"), hex: "#0F1F45" },
+      { name: msg("Navy"), hex: "#142B62" }, { name: msg("Antique gold"), hex: "#CEB877" }, { name: msg("Pale gold"), hex: "#F7E8B4" },
+      { name: msg("Ivory"), hex: "#FBF9F1" }, { name: msg("Midnight"), hex: "#101D3B" },
     ],
-    tokens: { canvas: "#fbf3dd", surface: "#fffdf8", text: "#0f1f45", accent: "#172e68", accentText: "#172e68", onAccent: "#ffffff", ring: "#9c874a" },
+    tokens: { canvas: "#faf4dd", surface: "#fffdf7", text: "#101d3b", accent: "#142b62", accentText: "#142b62", onAccent: "#ffffff", ring: "#9f8949" },
   },
   {
     id: "tesau",
@@ -247,10 +247,10 @@ export const themes: Theme[] = [
     mode: "light",
     group: "university",
     swatches: [
-      { name: msg("Maroon"), hex: "#7A1023" }, { name: msg("Champagne"), hex: "#D4B577" }, { name: msg("Sand"), hex: "#F3E5C6" },
-      { name: msg("Ivory"), hex: "#FCF8F2" }, { name: msg("Dark wine"), hex: "#3A1A22" },
+      { name: msg("Maroon"), hex: "#761324" }, { name: msg("Champagne"), hex: "#D6B875" }, { name: msg("Sand"), hex: "#F4E7C9" },
+      { name: msg("Ivory"), hex: "#FBF8F1" }, { name: msg("Dark wine"), hex: "#351A22" },
     ],
-    tokens: { canvas: "#fcf3dd", surface: "#fffdf9", text: "#3a1a22", accent: "#7a1023", accentText: "#7a1023", onAccent: "#ffffff", ring: "#a48649" },
+    tokens: { canvas: "#fcf3dd", surface: "#fffdf9", text: "#351a22", accent: "#761324", accentText: "#761324", onAccent: "#ffffff", ring: "#a38644" },
   },
   {
     id: "sjsu",
@@ -259,10 +259,10 @@ export const themes: Theme[] = [
     mode: "light",
     group: "university",
     swatches: [
-      { name: msg("Mountain blue"), hex: "#2E86B0" }, { name: msg("Gold"), hex: "#E6C67A" }, { name: msg("Glacier blue"), hex: "#B1DFEA" },
-      { name: msg("Snow white"), hex: "#F1FAFC" }, { name: msg("Deep blue"), hex: "#1A3F5C" },
+      { name: msg("Mountain blue"), hex: "#3185AA" }, { name: msg("Gold"), hex: "#E4C77A" }, { name: msg("Glacier blue"), hex: "#B0DFEA" },
+      { name: msg("Snow white"), hex: "#F3FAFC" }, { name: msg("Deep blue"), hex: "#163F59" },
     ],
-    tokens: { canvas: "#dff9ff", surface: "#fafeff", text: "#1a3f5c", accent: "#00688f", accentText: "#00688f", onAccent: "#ffffff", ring: "#a6873b" },
+    tokens: { canvas: "#dff9ff", surface: "#fafeff", text: "#163f59", accent: "#076a8e", accentText: "#076a8e", onAccent: "#ffffff", ring: "#a4883b" },
   },
 ]
 
