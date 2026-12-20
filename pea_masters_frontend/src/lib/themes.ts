@@ -13,6 +13,7 @@ import { msg } from "./i18n/msg"
 import { derivePalette, type CustomPalette, type PaletteInput, type PaletteTokens } from "./palette"
 
 export type ThemeId = "light" | "dark" | "black-gold" | "autumn" | "twilight" | "monochrome-beach" | "earth" | "ocean" | "berry"
+  | "tsu" | "gtu" | "tsmu" | "atsu" | "bsu" | "kiu" | "ssu" | "gsu" | "tesau" | "sjsu"
 
 type ThemeTokens = {
   /** Page background behind the cards */
@@ -36,6 +37,8 @@ export type Theme = {
   name: string
   description: string
   mode: "light" | "dark"
+  /** University themes are listed in their own group */
+  group?: "university"
   swatches: { name: string; hex: string }[]
   tokens?: ThemeTokens
 }
@@ -138,6 +141,128 @@ export const themes: Theme[] = [
       { name: msg("Cherry Rose"), hex: "#A53860" }, { name: msg("Crimson Violet"), hex: "#450920" },
     ],
     tokens: { canvas: "#fcefe3", surface: "#fffaf5", text: "#450920", accent: "#a53860", accentText: "#a53860", onAccent: "#ffffff", ring: "#da627d" },
+  },
+  // University themes: each university's colours, kept readable (tests/themes.test.ts). Ilia State University's is
+  // PEA Light above.
+  {
+    id: "tsu",
+    name: msg("Tbilisi State University"),
+    description: msg("Royal blue and gold."),
+    mode: "light",
+    group: "university",
+    swatches: [
+      { name: msg("Royal blue"), hex: "#0060B0" }, { name: msg("Gold"), hex: "#E0B070" }, { name: msg("Pale blue"), hex: "#DCEAF7" },
+      { name: msg("Ice white"), hex: "#F4F8FC" }, { name: msg("Navy"), hex: "#12294A" },
+    ],
+    tokens: { canvas: "#eaf5ff", surface: "#fcfeff", text: "#12294a", accent: "#0060b0", accentText: "#0060b0", onAccent: "#ffffff", ring: "#af8242" },
+  },
+  {
+    id: "gtu",
+    name: msg("Georgian Technical University"),
+    description: msg("Violet and steel grey."),
+    mode: "light",
+    group: "university",
+    swatches: [
+      { name: msg("Violet"), hex: "#7B4DFF" }, { name: msg("Steel grey"), hex: "#8A8499" }, { name: msg("Lavender"), hex: "#EDEAF5" },
+      { name: msg("Ghost white"), hex: "#F8F8FC" }, { name: msg("Graphite"), hex: "#2A2830" },
+    ],
+    tokens: { canvas: "#f4f1fd", surface: "#fefdff", text: "#2a2830", accent: "#6e3aed", accentText: "#6e3aed", onAccent: "#ffffff", ring: "#8a8499" },
+  },
+  {
+    id: "tsmu",
+    name: msg("Tbilisi State Medical University"),
+    description: msg("Steel blue and coral."),
+    mode: "light",
+    group: "university",
+    swatches: [
+      { name: msg("Steel blue"), hex: "#2F5A8A" }, { name: msg("Coral"), hex: "#E06A5E" }, { name: msg("Pale blue"), hex: "#E3EDF7" },
+      { name: msg("Ice white"), hex: "#F4F8FC" }, { name: msg("Deep navy"), hex: "#172838" },
+    ],
+    tokens: { canvas: "#ebf5ff", surface: "#fcfeff", text: "#172838", accent: "#2f5a8a", accentText: "#2f5a8a", onAccent: "#ffffff", ring: "#dd675b" },
+  },
+  {
+    id: "atsu",
+    name: msg("Akaki Tsereteli State University"),
+    description: msg("Academic red and grey."),
+    mode: "light",
+    group: "university",
+    swatches: [
+      { name: msg("Academic red"), hex: "#8B0E12" }, { name: msg("Grey"), hex: "#777777" }, { name: msg("Blush"), hex: "#F3DFE1" },
+      { name: msg("Soft white"), hex: "#FBF6F4" }, { name: msg("Ink"), hex: "#2B2424" },
+    ],
+    tokens: { canvas: "#ffeff0", surface: "#fffdfd", text: "#2b2424", accent: "#8b0e12", accentText: "#8b0e12", onAccent: "#ffffff", ring: "#777777" },
+  },
+  {
+    id: "bsu",
+    name: msg("Batumi Shota Rustaveli State University"),
+    description: msg("Coastal blue."),
+    mode: "light",
+    group: "university",
+    swatches: [
+      { name: msg("Sea blue"), hex: "#0099DD" }, { name: msg("Lagoon"), hex: "#3BB3DA" }, { name: msg("Pale aqua"), hex: "#DCF2FA" },
+      { name: msg("Foam white"), hex: "#F5FBFE" }, { name: msg("Deep navy"), hex: "#000066" },
+    ],
+    tokens: { canvas: "#e3f8ff", surface: "#fbfeff", text: "#000066", accent: "#006797", accentText: "#006797", onAccent: "#ffffff", ring: "#0397bd" },
+  },
+  {
+    id: "kiu",
+    name: msg("Kutaisi International University"),
+    description: msg("Modern academic blue."),
+    mode: "light",
+    group: "university",
+    swatches: [
+      { name: msg("Academic blue"), hex: "#1A4683" }, { name: msg("Bright blue"), hex: "#3E7DC2" }, { name: msg("Pale blue"), hex: "#DCEAF8" },
+      { name: msg("Ice white"), hex: "#F4F8FC" }, { name: msg("Navy"), hex: "#12294A" },
+    ],
+    tokens: { canvas: "#ebf5ff", surface: "#fcfeff", text: "#12294a", accent: "#1a4683", accentText: "#1a4683", onAccent: "#ffffff", ring: "#3e7dc2" },
+  },
+  {
+    id: "ssu",
+    name: msg("Sokhumi State University"),
+    description: msg("Blue and heraldic gold."),
+    mode: "light",
+    group: "university",
+    swatches: [
+      { name: msg("Blue"), hex: "#1A6BAE" }, { name: msg("Heraldic gold"), hex: "#E8B94A" }, { name: msg("Cream"), hex: "#FAEBCB" },
+      { name: msg("Ivory"), hex: "#FDFAF3" }, { name: msg("Indigo"), hex: "#303A7A" },
+    ],
+    tokens: { canvas: "#fdf3dd", surface: "#fffdf9", text: "#262f68", accent: "#1165a8", accentText: "#1165a8", onAccent: "#ffffff", ring: "#af8400" },
+  },
+  {
+    id: "gsu",
+    name: msg("Gori State University"),
+    description: msg("Navy and antique gold."),
+    mode: "light",
+    group: "university",
+    swatches: [
+      { name: msg("Navy"), hex: "#172E68" }, { name: msg("Antique gold"), hex: "#CFB97B" }, { name: msg("Pale gold"), hex: "#F7E7B6" },
+      { name: msg("Ivory"), hex: "#FCF8F0" }, { name: msg("Midnight"), hex: "#0F1F45" },
+    ],
+    tokens: { canvas: "#fbf3dd", surface: "#fffdf8", text: "#0f1f45", accent: "#172e68", accentText: "#172e68", onAccent: "#ffffff", ring: "#9c874a" },
+  },
+  {
+    id: "tesau",
+    name: msg("Telavi State University"),
+    description: msg("Maroon and champagne."),
+    mode: "light",
+    group: "university",
+    swatches: [
+      { name: msg("Maroon"), hex: "#7A1023" }, { name: msg("Champagne"), hex: "#D4B577" }, { name: msg("Sand"), hex: "#F3E5C6" },
+      { name: msg("Ivory"), hex: "#FCF8F2" }, { name: msg("Dark wine"), hex: "#3A1A22" },
+    ],
+    tokens: { canvas: "#fcf3dd", surface: "#fffdf9", text: "#3a1a22", accent: "#7a1023", accentText: "#7a1023", onAccent: "#ffffff", ring: "#a48649" },
+  },
+  {
+    id: "sjsu",
+    name: msg("Samtskhe-Javakheti State University"),
+    description: msg("Mountain blue and gold."),
+    mode: "light",
+    group: "university",
+    swatches: [
+      { name: msg("Mountain blue"), hex: "#2E86B0" }, { name: msg("Gold"), hex: "#E6C67A" }, { name: msg("Glacier blue"), hex: "#B1DFEA" },
+      { name: msg("Snow white"), hex: "#F1FAFC" }, { name: msg("Deep blue"), hex: "#1A3F5C" },
+    ],
+    tokens: { canvas: "#dff9ff", surface: "#fafeff", text: "#1a3f5c", accent: "#00688f", accentText: "#00688f", onAccent: "#ffffff", ring: "#a6873b" },
   },
 ]
 

@@ -85,6 +85,7 @@
 /* Customization: colour theme cards (a radio group) */
 .settings-card-intro { margin-top: -4px; font-size: 13px; line-height: 20px; color: var(--muted-foreground); }
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.theme-group-heading { margin: 24px 0 12px; font-size: 1rem; font-weight: 600; color: var(--foreground); }
 .theme-option { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .theme-option:hover { border-color: var(--input); }
 .theme-option:has(input:checked) { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
@@ -93,9 +94,10 @@
 .theme-swatches > span { flex: 1; }
 /* A hairline between the strip and the text, so white or near-white swatches stay visible */
 .theme-option-body { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; border-top: 1px solid var(--border); }
-.theme-option-title { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 22px; font-weight: 500; }
-.theme-mode { padding: 0 8px; border-radius: 99px; background: var(--muted); font-size: 11px; line-height: 18px; font-weight: 500; color: var(--muted-foreground); }
-.theme-selected { width: 16px; height: 16px; margin-left: auto; color: var(--primary); flex-shrink: 0; }
+/* Long names (the university themes) wrap; the tag and the tick stay level with the first line */
+.theme-option-title { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 22px; font-weight: 500; }
+.theme-mode { flex-shrink: 0; margin-top: 2px; padding: 0 8px; border-radius: 99px; background: var(--muted); font-size: 11px; line-height: 18px; font-weight: 500; color: var(--muted-foreground); }
+.theme-selected { width: 16px; height: 16px; margin-top: 3px; margin-left: auto; color: var(--primary); flex-shrink: 0; }
 .theme-option small { font-size: 12px; line-height: 18px; color: var(--muted-foreground); }
 
 /* Link styled as an outline button (Sign-in & security) */

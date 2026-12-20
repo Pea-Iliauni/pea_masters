@@ -11,7 +11,7 @@ import { signOut, useSession } from "@/lib/auth"
 import { saveVisibility, useIdentity, useMyProfile, useProfile } from "@/lib/profile"
 import { ApiError } from "@/lib/api"
 import { applyDisplaySettings, loadPalettes, loadSettings, savePalettes, saveSettings, type Settings } from "@/lib/settings"
-import { applyPalette, customThemeId, themes } from "@/lib/themes"
+import { applyPalette, customThemeId, themes, type Theme } from "@/lib/themes"
 import type { CustomPalette, PaletteInput } from "@/lib/palette"
 import { PalettesSection } from "./PalettesSection"
 import { timeZones } from "./settingsMock"
@@ -367,32 +367,40 @@ function LanguageSection({ settings, onChange }: { settings: Settings; onChange:
 
 function CustomizationSection({ theme, onChange }: { theme: Settings["theme"]; onChange: (theme: Settings["theme"]) => void }) {
   const t = useT()
+  const option = (item: Theme) => <ThemeOption key={item.id} theme={item} selected={item.id === theme} onChange={onChange} />
   return (
     <section className="dashboard-card settings-card" aria-labelledby="theme-heading">
       <div className="card-heading"><h2 id="theme-heading">{t("Colour theme")}</h2></div>
       <p className="settings-card-intro" id="theme-hint">{t("Pick a theme to preview it across the app, then save changes to keep it.")}</p>
-      <div className="theme-grid" role="radiogroup" aria-labelledby="theme-heading" aria-describedby="theme-hint">
-        {themes.map(option => {
-          const selected = option.id === theme
-          return (
-            <label key={option.id} className="theme-option">
-              <input type="radio" name="theme" value={option.id} checked={selected} onChange={() => onChange(option.id)} className="sr-only" />
-              <span className="theme-swatches" aria-hidden="true">
-                {option.swatches.map(swatch => <span key={swatch.name} style={{ background: swatch.hex }} title={`${t(swatch.name)} ${swatch.hex}`} />)}
-              </span>
-              <span className="theme-option-body">
-                <span className="theme-option-title">
-                  <span>{t(option.name)}</span>
-                  <span className="theme-mode">{option.mode === "dark" ? t("Dark") : t("Light")}</span>
-                  {selected && <Check className="theme-selected" aria-hidden="true" />}
-                </span>
-                <small>{t(option.description)}</small>
-              </span>
-            </label>
-          )
-        })}
+      {/* One radio group: the university themes are a second set of the same choice */}
+      <div role="radiogroup" aria-labelledby="theme-heading" aria-describedby="theme-hint">
+        <div className="theme-grid">{themes.filter(item => !item.group).map(option)}</div>
+        <h3 className="theme-group-heading" id="university-themes-heading">{t("University colours")}</h3>
+        <div className="theme-grid" role="group" aria-labelledby="university-themes-heading">
+          {themes.filter(item => item.group === "university").map(option)}
+        </div>
       </div>
     </section>
+  )
+}
+
+function ThemeOption({ theme, selected, onChange }: { theme: Theme; selected: boolean; onChange: (theme: Settings["theme"]) => void }) {
+  const t = useT()
+  return (
+    <label className="theme-option">
+      <input type="radio" name="theme" value={theme.id} checked={selected} onChange={() => onChange(theme.id)} className="sr-only" />
+      <span className="theme-swatches" aria-hidden="true">
+        {theme.swatches.map(swatch => <span key={swatch.name} style={{ background: swatch.hex }} title={`${t(swatch.name)} ${swatch.hex}`} />)}
+      </span>
+      <span className="theme-option-body">
+        <span className="theme-option-title">
+          <span>{t(theme.name)}</span>
+          <span className="theme-mode">{theme.mode === "dark" ? t("Dark") : t("Light")}</span>
+          {selected && <Check className="theme-selected" aria-hidden="true" />}
+        </span>
+        <small>{t(theme.description)}</small>
+      </span>
+    </label>
   )
 }
 
