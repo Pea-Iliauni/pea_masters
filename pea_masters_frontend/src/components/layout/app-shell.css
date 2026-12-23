@@ -102,6 +102,9 @@
 .icon-button svg { width: 15px; height: 15px; }
 .icon-button.danger { color: var(--destructive); }
 .icon-button.danger:hover { background: var(--danger-soft); color: var(--destructive); }
+/* The backgrounds above aren't in a layer, so they beat the button's own hover colour (a Tailwind utility): restore it */
+.dashboard-button[data-variant="outline"]:hover:not(:disabled), .dashboard-button.bg-background:hover:not(:disabled),
+.icon-button:not(.danger):hover:not(:disabled) { background: var(--muted); color: var(--foreground); }
 .save-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; color: var(--success); }
 .save-status svg { width: 16px; height: 16px; }
 

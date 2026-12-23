@@ -1,7 +1,7 @@
 import { shortDate } from '@/lib/i18n/dates'
 import { localName } from '@/lib/people'
 import type { Language } from '@/lib/language-context'
-import type { EntryStatus, EvaluationEntry, FormStructure, Localized, SubmittedEntry } from '@/lib/evaluations'
+import type { EntryStatus, EvaluationEntry, FormItem, FormStructure, Localized, SubmittedEntry } from '@/lib/evaluations'
 
 /*
  * The evaluation page works on the form the coordinator sent (a copy of it, kept with the evaluation on the server)
@@ -31,7 +31,16 @@ export type RecordDef = {
   variablePoints?: string
   /** What to write in the entry */
   hint?: string
+  /** Details from the coordinator, in the language being read */
+  description?: string
+  /** What a new entry starts with, in the language being read */
+  defaultText?: string
+  /** On a sub-item: its heading's id */
+  parent?: string
 }
+
+/** An item with sub-items: a heading over them. Its maxPoints caps its sub-items together. */
+export type Heading = Pick<RecordDef, 'id' | 'code' | 'name' | 'english' | 'georgian' | 'description' | 'maxPoints'>
 
 export type Part = {
   id: string
@@ -43,7 +52,10 @@ export type Part = {
   min?: number
   /** Points above this don't count towards the total */
   cap?: number
+  /** The items entries go to, each heading's sub-items straight after where the heading stands */
   items: RecordDef[]
+  /** Items with sub-items, by id */
+  headings: Map<string, Heading>
 }
 
 export type Form = { parts: Part[]; totalMinimum?: number; items: Map<string, RecordDef> }
@@ -53,15 +65,25 @@ const optional = <T,>(value: T | null) => value ?? undefined
 /** The form in one language; an untranslated name stays in the other */
 export function toForm(structure: FormStructure, language: Language = 'EN'): Form {
   const names = (name: Localized) => ({ name: localName(name, language), english: name.en, georgian: language === 'KA' ? '' : name.ka })
-  const parts = structure.parts.map(part => ({
-    id: part.id, numeral: part.numeral, ...names(part.name), rule: part.rule,
-    min: optional(part.min), cap: optional(part.cap),
-    items: part.items.map(item => ({
+  const longText = (value?: Localized) => (value ? localName(value, language).trim() : '') || undefined
+  const parts = structure.parts.map(part => {
+    const parents = new Set(part.items.map(item => item.parent).filter(Boolean))
+    const headings = new Map<string, Heading>()
+    const items: RecordDef[] = []
+    const record = (item: FormItem): RecordDef => ({
       id: item.id, code: item.code || undefined, ...names(item.name), points: item.points,
       icon: item.icon, maxEntries: optional(item.max_entries), maxPoints: optional(item.max_points),
       variablePoints: optional(item.variable_points), hint: item.hint || undefined,
-    })),
-  }))
+      description: longText(item.description), defaultText: longText(item.default_text), parent: item.parent ?? undefined,
+    })
+    for (const item of part.items) {
+      if (item.parent) continue
+      if (!parents.has(item.id)) { items.push(record(item)); continue }
+      headings.set(item.id, { id: item.id, code: item.code || undefined, ...names(item.name), description: longText(item.description), maxPoints: optional(item.max_points) })
+      items.push(...part.items.filter(sub => sub.parent === item.id).map(record))
+    }
+    return { id: part.id, numeral: part.numeral, ...names(part.name), rule: part.rule, min: optional(part.min), cap: optional(part.cap), items, headings }
+  })
   return { parts, totalMinimum: optional(structure.total_minimum), items: new Map(parts.flatMap(part => part.items.map(item => [item.id, item]))) }
 }
 
@@ -89,9 +111,25 @@ export function recordScore(record: RecordDef, entries: ScoredEntry[] = []) {
   return record.maxPoints === undefined ? sum : Math.min(sum, record.maxPoints)
 }
 
+/** A heading's points: its sub-items' together, within its maximum */
+export function headingScore(part: Part, heading: Heading, entries: EvaluationEntries<ScoredEntry>) {
+  const sum = part.items.filter(record => record.parent === heading.id).reduce((total, record) => total + recordScore(record, entries[record.id]), 0)
+  return heading.maxPoints === undefined ? sum : Math.min(sum, heading.maxPoints)
+}
+
 /** A part's score as entered, and the amount that counts towards the total (some parts are capped) */
 export function partScore(part: Part, entries: EvaluationEntries<ScoredEntry>) {
-  const raw = part.items.reduce((total, record) => total + recordScore(record, entries[record.id]), 0)
+  let raw = 0
+  const under = new Map<string, number>()
+  for (const record of part.items) {
+    const score = recordScore(record, entries[record.id])
+    if (record.parent) under.set(record.parent, (under.get(record.parent) ?? 0) + score)
+    else raw += score
+  }
+  for (const [id, sum] of under) {
+    const max = part.headings.get(id)?.maxPoints
+    raw += max === undefined ? sum : Math.min(sum, max)
+  }
   return { raw, counted: part.cap === undefined ? raw : Math.min(raw, part.cap) }
 }
 

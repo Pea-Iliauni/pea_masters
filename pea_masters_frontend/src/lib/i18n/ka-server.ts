@@ -41,6 +41,8 @@ export const SERVER: Record<string, string> = {
   "The built-in form can't be changed. Make a copy of it and change the copy.": "ჩაშენებული ფორმის შეცვლა არ შეიძლება. შექმენით მისი ასლი და ასლი შეცვალეთ.",
   "You already have a form called “{1}”.": "ფორმა სახელით „{1}“ უკვე გაქვთ.",
   "Each part and each item needs its own id": "თითოეულ ნაწილსა და პუნქტს საკუთარი იდენტიფიკატორი სჭირდება",
+  "A sub-item must come after the item it belongs to, in the same part": "ქვეპუნქტი იმავე ნაწილში, თავისი პუნქტის შემდეგ უნდა იყოს",
+  "Sub-items can't have sub-items of their own": "ქვეპუნქტს საკუთარი ქვეპუნქტები ვერ ექნება",
 
   // Filling in a form
   "Evaluation not found.": "შეფასება ვერ მოიძებნა.",

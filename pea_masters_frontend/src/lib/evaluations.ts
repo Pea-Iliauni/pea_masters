@@ -49,6 +49,12 @@ export type FormItem = {
   /** What to write in an entry */
   hint: string
   icon: string
+  /** On a sub-item: the item it belongs to. An item with sub-items is a heading and takes no entries itself */
+  parent?: string | null
+  /** Details for researchers, in both languages */
+  description?: { en: string; ka: string }
+  /** What a new entry starts with; the researcher changes it */
+  default_text?: { en: string; ka: string }
 }
 
 export type FormPart = {

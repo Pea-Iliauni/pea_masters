@@ -67,7 +67,7 @@ def test_a_head_sends_the_form_to_their_researchers(as_admin, base, team, db):
     assert result == {"sent": 1, "replaced": 0, "unchanged": 0, "skipped": []}
     [row] = team["head"].get(sent_url(base, p["id"])).json()
     assert row["evaluation"]["state"] == "draft" and not row["evaluation"]["started"]
-    assert row["evaluation"]["form_name"]["en"] == "ISU academic staff self-assessment"
+    assert row["evaluation"]["form_name"]["en"] == "ISU School of Technology academic staff self-assessment form - 2023"
 
     [brief] = team["nino"].get("/api/v1/me/evaluations").json()
     assert brief["period"]["name"] == "Annual evaluation" and brief["period"]["status"] == "open"
@@ -246,3 +246,30 @@ def test_the_dashboard_summary_points_at_entries_that_need_attention(as_admin, b
     [brief] = team["nino"].get("/api/v1/me/evaluations").json()
     assert (brief["entries"], brief["missing_files"], brief["rejected"]) == (1, 1, 0)
     assert brief["first_missing_file"] == {"item_id": "isu-2-1", "entry_id": entry["id"]}
+
+
+def test_sub_items_take_the_entries_and_their_heading_caps_them(as_admin, base, team):
+    """1.1 is a heading with two sub-items: entries go to 1.1.1 and 1.1.2, and 1.1's most points caps them together"""
+    form = {"name": {"en": "Grouped form"}, "description": "", "structure": {"version": 1, "parts": [
+        {"id": "teach", "name": {"en": "Teaching"}, "items": [
+            {"id": "courses", "code": "1.1", "name": {"en": "Courses"}, "points": 0, "max_points": 12,
+             "description": {"en": "Courses taught this year", "ka": ""}},
+            {"id": "lectures", "code": "1.1.1", "name": {"en": "Lectures"}, "points": 5, "parent": "courses"},
+            {"id": "seminars", "code": "1.1.2", "name": {"en": "Seminars"}, "points": 4, "parent": "courses"},
+            {"id": "other", "code": "1.2", "name": {"en": "Other"}, "points": 1}]}]}}
+    custom = team["head"].post(f"{base}/evaluation-forms", json=form)
+    assert custom.status_code == 201, custom.text
+    p = period(as_admin, base)
+    assert send(team["head"], base, p["id"], [team["ids"]["nino"]], custom.json()["id"]).status_code == 200
+    evaluation = mine(team["nino"])
+    assert evaluation["structure"]["parts"][0]["items"][0]["description"]["en"] == "Courses taught this year"
+
+    # The heading takes no entries
+    refused = add(team["nino"], evaluation["id"], "courses")
+    assert refused.status_code == 422 and error_code(refused) == "unknown_item"
+    for item in ("lectures", "lectures", "seminars", "other"):
+        assert add(team["nino"], evaluation["id"], item).status_code == 201
+    # 5 + 5 + 4 = 14 under 1.1, capped at 12; plus 1 for 1.2
+    [brief] = team["nino"].get("/api/v1/me/evaluations").json()
+    assert brief["score"] == 13
+

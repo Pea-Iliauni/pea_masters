@@ -11,6 +11,7 @@ discard the changes; meanwhile the coordinator keeps seeing the last submission 
 Reviewing entries comes next."""
 
 import uuid
+from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
@@ -193,8 +194,15 @@ class MyEvaluation(BaseModel):
 
 # --- helpers --------------------------------------------------------------------------------------
 
+def headings_of(part: dict[str, Any]) -> set[str]:
+    """The items in this part that have sub-items: headings, which take no entries themselves"""
+    return {item["parent"] for item in part["items"] if item.get("parent")}
+
+
 def items_of(evaluation: Evaluation) -> dict[str, dict[str, Any]]:
-    return {item["id"]: item for part in evaluation.form_structure["parts"] for item in part["items"]}
+    """The items entries can be added to (not headings)"""
+    return {item["id"]: item for part in evaluation.form_structure["parts"]
+            for item in part["items"] if item["id"] not in headings_of(part)}
 
 
 def files_of(db: Session, entry_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[File]]:
@@ -339,12 +347,17 @@ def check_room(db: Session, evaluation: Evaluation, item: dict[str, Any], except
 def scores_of(structure: dict[str, Any], entries: list[dict[str, Any]],
               statuses: set[str]) -> tuple[Decimal, list[tuple[dict[str, Any], Decimal]]]:
     """Points from the entries with these statuses (hidden ones never count): each item counts at most its
-    max_points, each part at most its cap. The total and each part's points."""
+    max_points, a heading's sub-items together at most the heading's max_points, each part at most its cap. The
+    total and each part's points."""
     counted = [e for e in entries if e["status"] in statuses and not e["hidden"]]
     total, parts = Decimal(0), []
     for part in structure["parts"]:
+        headings = headings_of(part)
+        under: dict[str, Decimal] = defaultdict(Decimal)  # sub-items' points, by heading
         part_total = Decimal(0)
         for item in part["items"]:
+            if item["id"] in headings:
+                continue
             mine = [e for e in counted if e["item_id"] == item["id"]]
             if item.get("variable_points"):
                 points = sum((Decimal(str(e["points"] or 0)) for e in mine), Decimal(0))
@@ -352,7 +365,16 @@ def scores_of(structure: dict[str, Any], entries: list[dict[str, Any]],
                 points = Decimal(str(item["points"])) * len(mine)
             if item.get("max_points") is not None:
                 points = min(points, Decimal(str(item["max_points"])))
-            part_total += points
+            if item.get("parent"):
+                under[item["parent"]] += points
+            else:
+                part_total += points
+        for item in part["items"]:
+            if item["id"] in headings:
+                points = under[item["id"]]
+                if item.get("max_points") is not None:
+                    points = min(points, Decimal(str(item["max_points"])))
+                part_total += points
         if part.get("cap") is not None:
             part_total = min(part_total, Decimal(str(part["cap"])))
         parts.append((part, part_total))

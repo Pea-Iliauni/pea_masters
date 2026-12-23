@@ -28,9 +28,16 @@ def test_the_isu_form_is_built_in_and_valid():
     isu = BUILT_IN_FORMS["isu-self-assessment"]
     assert [part.id for part in isu.parts] == ["teaching", "research", "social"]
     assert sum(len(part.items) for part in isu.parts) == 60
-    assert isu.total_minimum == 200 and isu.parts[0].min == 80 and isu.parts[2].cap == 20
-    article = next(item for item in isu.parts[1].items if item.code == "2.1")
-    assert (article.points, article.max_points, article.max_entries) == (50, 300, 6)
+    # As in the 2023 Google Form: no minimum total, 80 in teaching, 60 in research, social impact up to 20
+    assert isu.total_minimum is None and isu.parts[0].min == 80 and isu.parts[1].min == 60 and isu.parts[2].cap == 20
+    assert isu.name.ka == ("ილიას სახელმწიფო უნივერსიტეტის ტექნოლოგიის სკოლის აკადემიური პერსონალის "
+                           "თვითშეფასების ფორმა- 2023 წელი")
+    items = {item.code: item for part in isu.parts for item in part.items}
+    assert (items["2.1"].points, items["2.1"].max_points, items["2.1"].max_entries) == (50, 300, 6)
+    assert items["2.1"].name.ka.startswith("სტატია საერთაშორისო ბაზებში შემავალ რეფერირებად ჟურნალში - 0.5-ზე მეტი")
+    # 2.2 offers 20, 40, 60 and 80: entries state their points, up to 80
+    assert (items["2.2"].points, items["2.2"].max_points, items["2.2"].variable_points is not None) == (40, 80, True)
+    assert items["2.35"].description.ka.startswith("შენიშვნა:")
 
 
 def test_coordinators_see_the_forms_they_can_send(as_admin, base, people):
@@ -48,10 +55,29 @@ def test_coordinators_see_the_forms_they_can_send(as_admin, base, people):
     {"parts": [{"id": "a", "name": {"en": "A"}, "items": [
         {"id": "x", "name": {"en": "X"}, "points": 1}, {"id": "x", "name": {"en": "Y"}, "points": 1}]}]},
     {"parts": [{"id": "Bad Id!", "name": {"en": "A"}, "items": [{"id": "x", "name": {"en": "X"}, "points": 1}]}]},
+    # A sub-item names an item earlier in its part, and goes one level down only
+    {"parts": [{"id": "a", "name": {"en": "A"}, "items": [{"id": "x", "name": {"en": "X"}, "points": 1, "parent": "y"},
+                                                       {"id": "y", "name": {"en": "Y"}, "points": 1}]}]},
+    {"parts": [{"id": "a", "name": {"en": "A"}, "items": [
+        {"id": "x", "name": {"en": "X"}, "points": 0}, {"id": "y", "name": {"en": "Y"}, "points": 1, "parent": "x"},
+        {"id": "z", "name": {"en": "Z"}, "points": 1, "parent": "y"}]}]},
+    {"parts": [{"id": "a", "name": {"en": "A"}, "items": [
+        {"id": "x", "name": {"en": "X"}, "points": 1, "description": {"en": "d" * 2001}}]}]},
 ])
 def test_form_structures_are_checked(change):
     with pytest.raises(ValueError):
         FormStructure.model_validate({"version": 1, **change})
+
+
+def test_items_can_have_sub_items_and_descriptions():
+    form = FormStructure.model_validate({"version": 1, "parts": [{"id": "a", "name": {"en": "A"}, "items": [
+        {"id": "x", "code": "1.1", "name": {"en": "X"}, "points": 0,
+         "description": {"en": "Details", "ka": "დეტალები"}, "default_text": {"en": "Course: "}},
+        {"id": "y", "code": "1.1.1", "name": {"en": "Y"}, "points": 1, "parent": "x"}]}]})
+    x, y = form.parts[0].items
+    assert (x.description.en, x.description.ka, y.parent) == ("Details", "დეტალები", "x")
+    assert (x.default_text.en, x.default_text.ka) == ("Course: ", "")
+    assert y.description.en == y.default_text.en == ""  # forms saved before descriptions existed still load
 
 
 # --- periods -------------------------------------------------------------------------------------

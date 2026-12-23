@@ -2,7 +2,7 @@ import { msg, useT, type T } from "@/lib/i18n"
 import { shortDateTime } from '@/lib/i18n/dates'
 import { useLanguage } from '@/lib/language-context'
 import { localName } from '@/lib/people'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Eye, EyeOff, Mail } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -20,8 +20,8 @@ import { FromProfile } from './FromProfile'
 import { outputInForm } from './output-in-form'
 import { outputCitation, useOutputs, type ResearchOutput } from '@/lib/research-outputs'
 import {
-  byItem, changesSince, dayLabel, daysUntil, formScore, isSent, recordScore, toForm,
-  type EvaluationEntry, type EvaluationLinkState, type RecordDef,
+  byItem, changesSince, dayLabel, daysUntil, formScore, headingScore, isSent, recordScore, toForm,
+  type EvaluationEntry, type EvaluationLinkState, type Heading, type RecordDef,
 } from './evaluation-model'
 import '@/components/forms/forms.css'
 import './EvaluationForm.css'
@@ -38,6 +38,20 @@ const points = (t: T, value: number) => t("{n} pts", { n: Number.isInteger(value
 const recordLabel = (record: RecordDef) => (record.code ? `${record.code} ${record.name}` : record.name)
 const message = (cause: unknown, fallback: string) => (cause instanceof ApiError ? cause.message : fallback)
 
+/** An item with sub-items: its name, details and the points its sub-items add together */
+function HeadingCard({ heading, score }: { heading: Heading; score: number }) {
+  const t = useT()
+  const pts = (value: number) => points(t, value)
+  return <div className="evaluation-heading" id={`heading-${heading.id}`}>
+    <div className="evaluation-heading-title">
+      <h3>{heading.code && <span className="evaluation-record-code">{heading.code}</span>}{heading.name}</h3>
+      {heading.georgian && <small lang="ka">{heading.georgian}</small>}
+      {heading.description && <p>{heading.description}</p>}
+    </div>
+    <div className="evaluation-subtotal"><p>{heading.maxPoints !== undefined ? t("Its sub-items together: max {max}", { max: pts(heading.maxPoints) }) : t("Its sub-items together")}</p><strong>{t("Subtotal: {points}", { points: pts(score) })}</strong></div>
+  </div>
+}
+
 function RecordCard({ record, entries, locked, onAdd, onEdit, onToggleHidden, onAsk }: {
   record: RecordDef; entries: EvaluationEntry[]
   /** Submitted and not being updated, or outside the period */
@@ -50,13 +64,16 @@ function RecordCard({ record, entries, locked, onAdd, onEdit, onToggleHidden, on
   const full = record.maxEntries !== undefined && sent.length >= record.maxEntries
   const rate = record.variablePoints ? t("Points per entry") : t("{points} per entry", { points: pts(record.points) })
   const limit = record.maxPoints !== undefined ? t("max {max}", { max: pts(record.maxPoints) }) : record.maxEntries !== undefined ? t("up to {n} entries", { n: record.maxEntries }) : ''
-  return <section className={`evaluation-record${!entries.length ? ' evaluation-record-empty' : ''}`} aria-labelledby={`record-${record.id}`}>
+  return <section className={`evaluation-record${!entries.length ? ' evaluation-record-empty' : ''}${record.parent ? ' evaluation-record-sub' : ''}`} aria-labelledby={`record-${record.id}`}>
     <div className="evaluation-record-header">
       <span className="evaluation-record-icon"><Icon name={record.icon} /></span>
       <div className="evaluation-record-title"><h2 id={`record-${record.id}`}>{record.code && <span className="evaluation-record-code">{record.code}</span>}{record.name}</h2>{record.georgian && <small lang="ka">{record.georgian}</small>}</div>
       <div className="evaluation-subtotal"><p>{[rate, limit].filter(Boolean).join(' · ')}</p><strong>{t("Subtotal: {points}", { points: pts(recordScore(record, entries)) })}</strong></div>
       {!locked && <Button variant="outline" className="evaluation-add" disabled={full} title={full ? t("This item counts at most {n} entries", { n: record.maxEntries ?? 0 }) : undefined} onClick={onAdd}><Icon name="imgIconPlus" />{t("Add entry")}</Button>}
     </div>
+    {record.description && <p className="evaluation-record-description">{record.description}</p>}
+    {/* As on the paper form: item 2.1's text box is "2.1.1 Performance indicator", with what to write in it */}
+    {record.code && record.hint && <p className="evaluation-record-indicator"><span className="evaluation-record-code">{record.code}.1</span><span><strong>{t("Performance indicator")}</strong> {t(record.hint)}</span></p>}
     {entries.map((entry, index) => {
       const hidden = !isSent(entry)
       return <div className={`evaluation-entry${hidden ? ' evaluation-entry-hidden' : ''}`} key={entry.id}>
@@ -309,9 +326,15 @@ export function EvaluationForm() {
           <div><h2>{activePart.numeral && `${activePart.numeral}. `}{activePart.name} {activePart.georgian && <small lang="ka">{activePart.georgian}</small>}</h2><p>{activePart.rule && `${t(activePart.rule)}. `}{t("Add one entry per unit (one article, one semester, one grant…) with its evidence.")}</p></div>
           <div className="evaluation-part-score"><strong>{pts(activeScore.raw)}</strong><span>{activePart.min !== undefined ? t("of at least {min}", { min: activePart.min }) : activePart.cap !== undefined ? t("{points} counted (max {cap})", { points: pts(activeScore.counted), cap: activePart.cap }) : t("entered")}</span></div>
         </div>
-        {activePart.items.map(record => <RecordCard key={record.id} record={record} entries={listOf(record.id)} locked={locked}
-          onAdd={() => setEditing({ record })} onEdit={entry => setEditing({ record, entry })}
-          onToggleHidden={entry => void toggleHidden(entry)} onAsk={entry => ask(record, entry)} />)}
+        {activePart.items.map((record, index) => {
+          const heading = record.parent && record.parent !== activePart.items[index - 1]?.parent ? activePart.headings.get(record.parent) : undefined
+          return <Fragment key={record.id}>
+            {heading && <HeadingCard heading={heading} score={headingScore(activePart, heading, grouped)} />}
+            <RecordCard record={record} entries={listOf(record.id)} locked={locked}
+              onAdd={() => setEditing({ record })} onEdit={entry => setEditing({ record, entry })}
+              onToggleHidden={entry => void toggleHidden(entry)} onAsk={entry => ask(record, entry)} />
+          </Fragment>
+        })}
       </div>
       <aside className="evaluation-summary" aria-label={t("Evaluation summary")}>
         <section className="dashboard-card"><h2>{approved ? t("Final score") : t("Your score")}</h2>

@@ -17,6 +17,18 @@
 .evaluation-record-title small { display: block; margin-top: 2px; color: var(--muted-foreground); font-size: 12px; line-height: 16px; }
 .evaluation-subtotal { flex-shrink: 0; text-align: right; font-size: 13px; line-height: 20px; color: var(--color-neutral-600); }
 .evaluation-subtotal strong { display: block; margin-top: 2px; color: var(--color-brand-700); font-weight: 500; }
+/* Details from the coordinator, and items with sub-items (a heading over cards indented beneath it) */
+.evaluation-record-description { margin: -8px 20px 16px 74px; font-size: 13px; line-height: 20px; color: var(--color-neutral-700); white-space: pre-line; }
+.evaluation-record-indicator { display: flex; align-items: flex-start; gap: 10px; margin: -6px 20px 16px 74px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); font-size: 13px; line-height: 20px; color: var(--color-neutral-700); }
+.evaluation-record-indicator .evaluation-record-code { flex-shrink: 0; margin-right: 0; }
+.evaluation-record-indicator > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.evaluation-record-indicator strong { font-weight: 500; color: var(--foreground); }
+.evaluation-heading { display: flex; align-items: flex-start; gap: 14px; padding: 4px 4px 0; }
+.evaluation-heading-title { flex: 1; min-width: 0; }
+.evaluation-heading h3 { font-size: 15px; line-height: 22px; font-weight: 600; }
+.evaluation-heading small { display: block; margin-top: 2px; color: var(--muted-foreground); font-size: 12px; line-height: 16px; }
+.evaluation-heading p { margin-top: 4px; font-size: 13px; line-height: 20px; color: var(--color-neutral-700); white-space: pre-line; }
+.evaluation-record-sub { margin-left: 24px; }
 .evaluation-add { height: 34px; padding: 6px 12px; gap: 8px; font-size: 13px; background: var(--card); border-color: var(--input); flex-shrink: 0; }
 .evaluation-entry { border-top: 1px solid var(--border); }
 .evaluation-entry-row { display: grid; grid-template-columns: 14px minmax(0, 1.2fr) minmax(0, 1fr) 116px 72px; gap: 14px; align-items: center; padding: 12px 20px; min-height: 62px; }
@@ -119,6 +131,8 @@
 }
 @media (max-width: 767.98px) {
   .evaluation-columns { grid-template-columns: minmax(0, 1fr); }
+  .evaluation-record-description, .evaluation-record-indicator { margin-left: 16px; margin-right: 16px; }
+  .evaluation-record-sub { margin-left: 12px; }
   .evaluation-record-header { padding: 16px; }
   .evaluation-entry-row { padding: 12px 16px; grid-template-columns: 10px minmax(0, 1fr) 72px; }
   .evaluation-status { grid-column: 2; grid-row: 3; }

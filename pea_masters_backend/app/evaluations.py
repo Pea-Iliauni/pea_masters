@@ -43,15 +43,25 @@ class Localized(BaseModel):
     ka: str = Field("", max_length=300)
 
 
+class LongText(BaseModel):
+    en: str = Field("", max_length=2000)
+    ka: str = Field("", max_length=2000)
+
+
 class FormItem(BaseModel):
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,39}$")
-    code: str = Field("", max_length=10)  # "2.1" on the ISU form
+    code: str = Field("", max_length=10)  # "2.1" on the ISU form; "1.1.1" for a sub-item
     name: Localized
-    points: float = Field(ge=0, le=1000)  # per entry
+    # Set on a sub-item: the id of the item it belongs to, earlier in the same part. An item with sub-items is a
+    # heading: entries go to its sub-items, and its max_points (if any) caps their points together.
+    parent: str | None = Field(None, max_length=40)
+    description: LongText = Field(default_factory=LongText)  # details for researchers, in both languages
+    points: float = Field(ge=0, le=1000)  # per entry; with variable_points, what a new entry starts with
     max_points: float | None = Field(None, ge=0, le=10000)  # most this item can add
     max_entries: int | None = Field(None, ge=1, le=100)
     variable_points: str | None = Field(None, max_length=1000)  # set when each entry states its own points: the rule
     hint: str = Field("", max_length=1000)  # what to write in the entry
+    default_text: LongText = Field(default_factory=LongText)  # what a new entry starts with; researchers change it
     icon: str = Field("imgIconFile1", max_length=40)
 
 
@@ -63,6 +73,19 @@ class FormPart(BaseModel):
     min: float | None = Field(None, ge=0)  # points needed in this part
     cap: float | None = Field(None, ge=0)  # points above this don't count
     items: list[FormItem] = Field(min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def _sub_items(self) -> "FormPart":
+        seen: dict[str, FormItem] = {}
+        for item in self.items:
+            if item.parent is not None:
+                parent = seen.get(item.parent)
+                if parent is None:
+                    raise ValueError("A sub-item must come after the item it belongs to, in the same part")
+                if parent.parent is not None:
+                    raise ValueError("Sub-items can't have sub-items of their own")
+            seen[item.id] = item
+        return self
 
 
 class FormStructure(BaseModel):

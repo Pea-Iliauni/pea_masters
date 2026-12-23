@@ -47,6 +47,7 @@ export const EVALUATION: Record<string, string> = {
   "Choose one of your research outputs…": "აირჩიეთ კვლევის შედეგი…",
   "From My profile → Research outputs. You can still change the text below.": "წყარო: ჩემი პროფილი → კვლევის შედეგები. ქვემოთ ტექსტის შეცვლა მაინც შეგიძლიათ.",
   "Performance indicator": "შესრულების ინდიკატორი",
+  "{code} Performance indicator": "{code} შესრულების ინდიკატორი",
   "Description": "აღწერა",
   "Describe the activity and include the relevant year and details.": "აღწერეთ აქტივობა, მიუთითეთ წელი და სხვა დეტალები.",
   "Points for this entry": "ჩანაწერის ქულა",

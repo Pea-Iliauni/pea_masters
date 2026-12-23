@@ -20,6 +20,10 @@ export type UsedDoi = { recordId: string; description: string }
 const ACCEPTED = ['application/pdf', 'image/jpeg', 'image/png']
 const MAX_BYTES = 10 * 1024 * 1024
 
+/** What a new entry starts with: the item's default text, and its usual points when entries state their own */
+const startingText = (record: RecordDef) => record.defaultText ?? ''
+const startingPoints = (record: RecordDef) => (record.variablePoints && record.points > 0 ? String(record.points) : '')
+
 const label = (record: RecordDef) => (record.code ? `${record.code} ${record.name}` : record.name)
 
 /**
@@ -41,8 +45,8 @@ export function EntryModal({ record: startRecord, entry, initial, itemChoices, p
 }) {
   const t = useT()
   const [record, setRecord] = useState(startRecord)
-  const [description, setDescription] = useState(entry?.description ?? initial?.description ?? '')
-  const [points, setPoints] = useState(entry?.points !== null && entry?.points !== undefined ? String(entry.points) : '')
+  const [description, setDescription] = useState(entry?.description ?? initial?.description ?? startingText(startRecord))
+  const [points, setPoints] = useState(entry?.points !== null && entry?.points !== undefined ? String(entry.points) : entry ? '' : startingPoints(startRecord))
   const [detail, setDetail] = useState(entry?.detail ?? initial?.detail ?? '')
   const [files, setFiles] = useState<ServerDocument[]>(entry?.files ?? [])
   const [uploading, setUploading] = useState(0)
@@ -55,6 +59,12 @@ export function EntryModal({ record: startRecord, entry, initial, itemChoices, p
   const wos = useDoiCheck(doi)
   const used = doi ? usedDois.get(doi) : undefined
   const sameItem = used?.recordId === record.id
+
+  /** Another item for a new entry: values still at the old item's defaults become the new one's */
+  function chooseItem(next: RecordDef) {
+    if (points === startingPoints(record)) setPoints(startingPoints(next))
+    setRecord(next)
+  }
 
   async function addFiles(selected: FileList | null) {
     if (!selected) return
@@ -106,7 +116,7 @@ export function EntryModal({ record: startRecord, entry, initial, itemChoices, p
         {itemChoices && itemChoices.length > 1 && (
           <div className="form-field">
             <label htmlFor="evaluation-item">{t("Form item")}</label>
-            <select id="evaluation-item" className="form-control" value={record.id} onChange={event => setRecord(itemChoices.find(item => item.id === event.target.value) ?? record)}>
+            <select id="evaluation-item" className="form-control" value={record.id} onChange={event => chooseItem(itemChoices.find(item => item.id === event.target.value) ?? record)}>
               {itemChoices.map(item => <option key={item.id} value={item.id}>{label(item)}</option>)}
             </select>
             <p className="field-hint">{t("Which item of the form this article counts for.")}</p>
@@ -125,11 +135,11 @@ export function EntryModal({ record: startRecord, entry, initial, itemChoices, p
             <p className="field-hint">{t("From My profile → Research outputs. You can still change the text below.")}</p>
           </div>
         )}
-        <FormField idPrefix="evaluation" field={{ name: 'description', label: record.code ? t("Performance indicator") : t("Description"), type: 'textarea', required: true, hint: record.hint || t("Describe the activity and include the relevant year and details.") }} value={description} onChange={setDescription} />
+        <FormField idPrefix="evaluation" field={{ name: 'description', label: record.code ? t("{code} Performance indicator", { code: `${record.code}.1` }) : t("Description"), type: 'textarea', required: true, hint: record.hint || t("Describe the activity and include the relevant year and details.") }} value={description} onChange={setDescription} />
         {record.variablePoints && <FormField idPrefix="evaluation" field={{ name: 'points', label: t("Points for this entry"), type: 'text', required: true, hint: record.variablePoints }} value={points} onChange={setPoints} />}
         <FormField idPrefix="evaluation" field={{ name: 'detail', label: t("DOI or other details"), type: 'text', hint: t("A DOI is checked in Web of Science as you type, e.g. 10.1038/nature14539.") }} value={detail} onChange={setDetail} />
         <WosPanel doi={doi} checking={wos.checking} check={wos.check} error={wos.error} familyName={familyName}
-          onUseCitation={description.trim() ? undefined : setDescription} />
+          onUseCitation={description.trim() && (entry || description !== startingText(record)) ? undefined : setDescription} />
         {used && <p className={sameItem ? 'field-error' : 'evaluation-duplicate'} role="status">
           {sameItem ? t("This DOI is already in this item: “{description}”. An article counts once.", { description: used.description }) : t("This DOI is also in “{item}”: “{description}”. That's fine only if both items count it.", { item: recordName(used.recordId), description: used.description })}
         </p>}
