@@ -201,7 +201,7 @@ export const EVALUATION: Record<string, string> = {
   "Looking for your {years} articles in Web of Science…": "თქვენი სტატიები ({years}) იძებნება Web of Science-ში…",
   "Couldn't look for your articles in Web of Science: {message}": "Web of Science-ში თქვენი სტატიების მოძებნა ვერ მოხერხდა: {message}",
   "Let PEA find your Web of Science articles: add your ResearcherID or ORCID iD in": "PEA თავად იპოვის თქვენს სტატიებს Web of Science-ში, თუ ResearcherID-ს ან ORCID iD-ს მიუთითებთ აქ:",
-  "My profile → Research identifiers": "ჩემი პროფილი → მკვლევრის იდენტიფიკატორები",
+  "My profile → Profiles and identifiers": "ჩემი პროფილი → პროფილები და იდენტიფიკატორები",
   "{n} Web of Science article from {years} isn't in your form": "Web of Science-ის {n} სტატია ({years}) ფორმაში არ არის",
   "{n} Web of Science articles from {years} aren't in your form": "Web of Science-ის {n} სტატია ({years}) ფორმაში არ არის",
   "Found by the identifiers on your profile. Add the ones that count for this evaluation (use “Update submission” first).": "მოიძებნა თქვენი პროფილის იდენტიფიკატორებით. დაამატეთ ის, რაც ამ შეფასებაში ითვლება (ჯერ გამოიყენეთ „ჩაბარებულის განახლება“).",

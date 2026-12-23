@@ -4,13 +4,20 @@ paging) from AUTHORS, and journals (GET /v1/journals?issn=) from JOURNALS. It in
 requests so tests can check that PEA caches. It also plays Crossref (GET /crossref/works/{doi}) from WORKS, and
 ORCID: /orcid/oauth/authorize approves
 at once and redirects back with a code, /orcid/oauth/token answers with ORCID_ID, and /orcid-pub/v3.0/{id}/works lists
-ORCID_WORKS."""
+ORCID_WORKS. It is also the faculty site (FACULTY_SITE_URL): a WordPress search, two made-up profile pages for a
+test researcher (FACULTY_PAGES) and their photo; and Crossref's citation match
+(GET /crossref/works?query.bibliographic=)."""
 
+import io
 import json
 import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlencode, urlparse
+
+from PIL import Image
+
+from tests.faculty_pages import profile_html
 
 KEY = "e2e-key"
 
@@ -71,6 +78,36 @@ ORCID_WORKS = {"group": [
                        "publication-date": {"year": {"value": "2020"}}, "external-ids": {"external-id": []}}]},
 ]}
 
+# The page of the browser test's researcher (Nino Faculty) on the faculty site, in Georgian and English (made up).
+# One publication names its DOI, the second is found by Crossref's citation match (MATCHES), the third by nothing.
+FACULTY = "http://127.0.0.1:8012"
+FACULTY_KA = "/sas_faculty/nino-faculty/"
+FACULTY_EN = "/en/sas_faculty/faculty-nino/"
+FACULTY_PUBLICATIONS = (
+    "Selected publications<br />[1] N. Faculty, Wheat landraces of Georgia, Crop Science 61 (2021), "
+    "doi:10.5555/pea.e2e.faculty-1<br />[2] N. Faculty, N. Beridze, Seed banks in the South Caucasus, "
+    "Genetic Resources 3 (2022)<br />[3] N. Faculty, Notes on mountain meadows, local newsletter, 2018.")
+FACULTY_PAGES = {
+    FACULTY_KA: profile_html(
+        FACULTY, "ka-GE", FACULTY + FACULTY_EN, "Nino.Faculty@iliauni.edu.ge", "ნინო ფაკულტეტი",
+        "ასოცირებული პროფესორი",
+        "დაიცვა სადოქტორო დისერტაცია ბოტანიკაში.", "სამეცნიერო ინტერესის სფეროები",
+        "ეთნობოტანიკა, მცენარეთა გენეტიკა", FACULTY_PUBLICATIONS,
+        "<h2>მიმდინარე სალექციო კურსები</h2><ul><li>ბოტანიკა</li><li>მცენარეთა გენეტიკა</li></ul>"),
+    FACULTY_EN: profile_html(
+        FACULTY, "en-US", FACULTY + FACULTY_KA, "nino.faculty@iliauni.edu.ge", "Nino Faculty", "Associate Professor",
+        "Defended a PhD in botany at Ilia State University.", "Research interests", "Ethnobotany, plant genetics",
+        FACULTY_PUBLICATIONS, "<h2>Current courses</h2><ul><li>Botany</li><li>Plant genetics</li></ul>"),
+}
+MATCHES = {"Seed banks": {"DOI": "10.5555/PEA.E2E.FACULTY-2", "title": ["Seed banks in the South Caucasus"]}}
+
+
+def png() -> bytes:
+    data = io.BytesIO()
+    Image.new("RGB", (300, 400), (30, 90, 60)).save(data, "PNG")
+    return data.getvalue()
+
+
 requests: list[str] = []  # DOIs and author queries asked for, in order
 
 
@@ -88,6 +125,21 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.startswith("/orcid-pub/v3.0/") and url.path.endswith("/works"):
             requests.append("orcid:works")
             return self.reply(200, ORCID_WORKS)
+        if url.path == "/wp-json/wp/v2/search":
+            term = params.get("search", [""])[0]
+            requests.append(f"faculty:search:{term}")
+            hits = [{"url": FACULTY + FACULTY_EN}] if term.lower() in ("faculty", "nino faculty") else []
+            return self.reply(200, hits)
+        if url.path in FACULTY_PAGES:
+            requests.append(f"faculty:{url.path}")
+            return self.send(200, "text/html; charset=utf-8", FACULTY_PAGES[url.path].encode())
+        if url.path.startswith("/wp-content/uploads/") and url.path.endswith(".png"):
+            return self.send(200, "image/png", png())
+        if url.path == "/crossref/works":
+            citation = params.get("query.bibliographic", [""])[0]
+            requests.append(f"crossref:match:{citation[:30]}")
+            items = [item for key, item in MATCHES.items() if key in citation]
+            return self.reply(200, {"message": {"items": items}})
         if url.path.startswith("/crossref/works/"):
             doi = unquote(url.path.removeprefix("/crossref/works/"))  # PEA sends the DOI encoded
             requests.append(f"crossref:{doi}")
@@ -128,10 +180,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"access_token": "e2e", "orcid": ORCID_ID, "name": "Test Admin"})
         return self.reply(200, {"access_token": "e2e-read-public", "scope": "/read-public"})
 
-    def reply(self, status: int, body: dict):
-        data = json.dumps(body).encode()
+    def reply(self, status: int, body: dict | list):
+        self.send(status, "application/json", json.dumps(body).encode())
+
+    def send(self, status: int, kind: str, data: bytes):
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)

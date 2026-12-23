@@ -324,6 +324,7 @@ class Research(BaseModel):
 
 class Teaching(BaseModel):
     interests: Keywords = Field(default_factory=list, max_length=30)
+    courses: list[str] = Field(default_factory=list, max_length=60)  # what the person teaches, until Argus says
 
 
 def keywords(items: list[str]) -> list[str]:
@@ -331,6 +332,14 @@ def keywords(items: list[str]) -> list[str]:
     if any(len(item) > 120 for item in cleaned):
         raise problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "keyword_too_long",
                       "Keywords can be at most 120 characters.")
+    return cleaned
+
+
+def courses(items: list[str]) -> list[str]:
+    cleaned = list(dict.fromkeys(" ".join(item.split()) for item in items if item.strip()))
+    if any(len(item) > 200 for item in cleaned):
+        raise problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "course_too_long",
+                      "Course names can be at most 200 characters.")
     return cleaned
 
 
@@ -360,8 +369,11 @@ def my_teaching(user: User = Depends(current_user), db: Session = Depends(get_db
 
 @router.put("/api/v1/me/profile/teaching", response_model=Teaching)
 def save_teaching(body: Teaching, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    body.interests = keywords(body.interests)
+    """Saves what's sent; a part left out (interests or courses) stays as it was"""
     profile = profile_of(db, user.id)
+    saved = Teaching.model_validate(profile.teaching or {})
+    body.interests = keywords(body.interests) if "interests" in body.model_fields_set else saved.interests
+    body.courses = courses(body.courses) if "courses" in body.model_fields_set else saved.courses
     profile.teaching = body.model_dump()
     audit.record(db, "profile.teaching_updated", entity_type="profile", entity_id=user.id, actor_user_id=user.id,
                  ip=client_ip(request))

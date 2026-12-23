@@ -124,7 +124,7 @@ export type PersonPage = {
   /** Section id -> entries, newest first, without supporting documents */
   entries: Record<string, { id: string; values: Record<string, string> }[]>
   research: import("./profile-entries").ResearchOverview
-  teaching: { interests: string[] }
+  teaching: { interests: string[]; courses?: string[] }
   outputs: import("./research-outputs").ResearchOutput[]
   /** The CV builder's CV, when its owner made it public (private contact details and metrics already removed) */
   cv: unknown | null

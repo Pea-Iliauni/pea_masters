@@ -21,13 +21,13 @@ const SOURCES: Record<ImportSource, { title: string; description: string; search
     title: msg("Import from Web of Science"),
     description: msg("Your documents in Web of Science, found by the ResearcherID and ORCID iD on your profile. Pick the ones to add."),
     searching: msg("Searching Web of Science…"), missingCode: "no_researcher_id",
-    missingText: msg("Add one under Research identifiers above"), failed: msg("Web of Science couldn't be reached. Try again later."),
+    missingText: msg("Add one under Profiles and identifiers above"), failed: msg("Web of Science couldn't be reached. Try again later."),
   },
   orcid: {
     title: msg("Import from ORCID"),
     description: msg("The public works on your ORCID record: publications, datasets and software. ORCID doesn't list co-authors here, so check the authors of each one after adding."),
     searching: msg("Reading your ORCID record…"), missingCode: "no_orcid",
-    missingText: msg("Connect your ORCID iD under Research identifiers above"), failed: msg("ORCID couldn't be reached. Try again later."),
+    missingText: msg("Connect your ORCID iD under Profiles and identifiers above"), failed: msg("ORCID couldn't be reached. Try again later."),
   },
 }
 

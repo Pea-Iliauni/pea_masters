@@ -22,7 +22,7 @@ export type PublicProfileData = {
   biography: { html: string; lang: "en" | "ka" } | null
   /** Only the entries visitors may see, section by section, in profile order */
   qualifications: { section: SectionDef; entries: Entry[] }[]
-  teaching: { interests: string[]; programmes: { id: string; name: string; level: string; year: string }[] }
+  teaching: { interests: string[]; courses: string[]; programmes: { id: string; name: string; level: string; year: string }[] }
   research: ResearchOverview
   /** Publications, datasets and software, already written as citations (a person's page; not in the preview) */
   outputs?: { id: string; kind: string; citation: string; link: string | null }[]
@@ -41,7 +41,7 @@ export function PublicProfile({ data, nameLevel = 2 }: { data: PublicProfileData
   const shown = { t, language }
   const Name = nameLevel === 1 ? "h1" : "h2"
   const { teaching, research } = data
-  const hasTeaching = teaching.interests.length > 0 || teaching.programmes.length > 0
+  const hasTeaching = teaching.interests.length > 0 || teaching.courses.length > 0 || teaching.programmes.length > 0
   const hasResearch = research.interests.length > 0 || research.projects.length > 0 || research.collaborations.length > 0 || research.organisations.length > 0
   const outputs = data.outputs ?? []
   const empty = !data.biography && data.qualifications.length === 0 && !hasTeaching && !hasResearch && outputs.length === 0
@@ -101,6 +101,14 @@ export function PublicProfile({ data, nameLevel = 2 }: { data: PublicProfileData
         <section className="public-profile-section" aria-labelledby="public-teaching">
           <h3 id="public-teaching">{t("Teaching")}</h3>
           {teaching.interests.length > 0 && <Chips label={t("Teaching interests")} items={teaching.interests} />}
+          {teaching.courses.length > 0 && (
+            <>
+              <h4>{t("Courses")}</h4>
+              <ul className="public-profile-list">
+                {teaching.courses.map(course => <li key={course}><span>{course}</span></li>)}
+              </ul>
+            </>
+          )}
           {teaching.programmes.length > 0 && (
             <>
               <h4>{t("Programmes & modules")}</h4>

@@ -12,6 +12,7 @@ export const EMPTY_RESEARCH: ResearchOverview = { interests: [], projects: [], c
 
 export const savedResearch = createStore<ResearchOverview>(EMPTY_RESEARCH)
 export const savedTeachingInterests = createStore<string[]>([])
+export const savedTeachingCourses = createStore<string[]>([])
 
 type Load = { userId: string | null; status: "idle" | "loading" | "ready" | "error" }
 const load = createStore<Load>({ userId: null, status: "idle" })
@@ -22,6 +23,7 @@ async function fetchFor(userId: string) {
     const [research, teaching] = await Promise.all([researchApi.get(), teachingApi.get()])
     savedResearch.set(research)
     savedTeachingInterests.set(teaching.interests)
+    savedTeachingCourses.set(teaching.courses ?? [])
     load.set({ userId, status: "ready" })
   } catch {
     load.set({ userId, status: "error" })
@@ -39,6 +41,7 @@ export function useProfileData() {
     if (!userId && current.userId) {
       savedResearch.set(EMPTY_RESEARCH)
       savedTeachingInterests.set([])
+      savedTeachingCourses.set([])
       load.set({ userId: null, status: "idle" })
     }
   }, [userId])
@@ -53,8 +56,9 @@ export async function saveResearch(research: ResearchOverview) {
   return saved
 }
 
-export async function saveTeachingInterests(interests: string[]) {
-  const saved = await teachingApi.save(interests)
+export async function saveTeaching(teaching: Partial<{ interests: string[]; courses: string[] }>) {
+  const saved = await teachingApi.save(teaching)
   savedTeachingInterests.set(saved.interests)
-  return saved.interests
+  savedTeachingCourses.set(saved.courses ?? [])
+  return saved
 }

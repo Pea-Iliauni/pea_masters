@@ -113,7 +113,7 @@ export function ProfileTab({ cv, change }: { cv: CvData; change: ChangeCv }) {
                 <div key={def.key} className="form-field span-2 cv-profile-id">
                   <span className="cv-profile-id-label">{t(def.label)}</span>
                   <p>{value ? <a href={def.toUrl(value)} target="_blank" rel="noopener noreferrer">{value}<ExternalLink aria-hidden="true" /></a> : <span className="cv-profile-id-empty">{t("Not added")}</span>}</p>
-                  <Link className="field-hint" to="/profile#identifiers">{value ? t("Change in My profile → Research identifiers") : t("Add in My profile → Research identifiers")}</Link>
+                  <Link className="field-hint" to="/profile#identifiers">{value ? t("Change in My profile → Profiles and identifiers") : t("Add in My profile → Profiles and identifiers")}</Link>
                 </div>
               )
             }

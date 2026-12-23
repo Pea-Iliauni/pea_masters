@@ -4,6 +4,7 @@ Scopus-only journals, very new articles). Crossref's public API needs no key; se
 address, never a person's) puts PEA in Crossref's faster "polite" pool."""
 
 import logging
+import re
 from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import quote
@@ -89,3 +90,49 @@ def lookup(doi: str = Query(max_length=300), user: User = Depends(current_user),
         raise problem(status.HTTP_503_SERVICE_UNAVAILABLE, "crossref_unavailable",
                       "Crossref couldn't be reached. Try again later.") from None
     return to_work(normalized, record, checked_at)
+
+
+# --- a publication written out as text, matched to its DOI ------------------------------------------
+
+class CitationMatch(BaseModel):
+    doi: str | None  # None: nothing in Crossref matches it closely enough
+    title: str | None = None
+    checked_at: datetime
+
+
+def words(text: str) -> list[str]:
+    return [word for word in re.findall(r"\w+", text.lower()) if len(word) >= 3]
+
+
+def close_enough(title: str, citation: str) -> bool:
+    """The work's title is (nearly) all there in the citation: Crossref's best guess is often a different paper"""
+    wanted, have = words(title), set(words(citation))
+    return len(wanted) >= 3 and sum(word in have for word in wanted) / len(wanted) >= 0.85
+
+
+def fetch_match(citation: str) -> dict[str, Any] | None:
+    response = httpx.get(f"{settings.crossref_url}/works", timeout=TIMEOUT,
+                         params={"query.bibliographic": citation, "rows": 3, "select": "DOI,title"},
+                         headers={"User-Agent": user_agent(), "Accept": "application/json"})
+    response.raise_for_status()
+    for item in (response.json().get("message") or {}).get("items") or []:
+        title = (item.get("title") or [""])[0]
+        if title and item.get("DOI") and close_enough(title, citation):
+            return {"doi": item["DOI"].lower(), "title": title}
+    return None
+
+
+@router.get("/api/v1/crossref/match", response_model=CitationMatch)
+def match(citation: str = Query(min_length=20, max_length=1500), user: User = Depends(current_user),
+          db: Session = Depends(get_db)):
+    """The DOI of a publication written out as a reference (as on a faculty page or in a CV), when Crossref has a
+    work whose title is in it. Any signed-in person may ask."""
+    key = " ".join(citation.split()).lower()
+    try:
+        record, checked_at = cached(db, "crossref.match", key[:1000], lambda: fetch_match(citation),
+                                    FOUND_FOR, MISSING_FOR)
+    except (httpx.HTTPError, ValueError):
+        log.warning("Crossref search failed", exc_info=True)
+        raise problem(status.HTTP_503_SERVICE_UNAVAILABLE, "crossref_unavailable",
+                      "Crossref couldn't be reached. Try again later.") from None
+    return CitationMatch(doi=(record or {}).get("doi"), title=(record or {}).get("title"), checked_at=checked_at)

@@ -1,6 +1,6 @@
 import { shortDateTime } from "@/lib/i18n/dates"
 import { msg, useT } from "@/lib/i18n"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Check, Info, Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/lib/api"
@@ -37,6 +37,23 @@ export function AboutSection({ profile }: { profile: MyProfile }) {
 
   const characterCount = useMemo(() => htmlTextLength(draft.biography[language]), [draft.biography, language])
   const overLimit = characterCount > BIOGRAPHY_MAX_LENGTH
+  // Saved from elsewhere (the faculty page import): show it in each language the person hasn't changed here
+  const shown = useRef(saved)
+  useEffect(() => {
+    const before = shown.current
+    shown.current = saved
+    const langs = (["EN", "KA"] as const).filter(lang => before.biography[lang] !== saved.biography[lang])
+    if (langs.length === 0) return
+    setDraft(current => {
+      const untouched = langs.filter(lang => current.biography[lang] === before.biography[lang])
+      if (untouched.length === 0) return current
+      const biography = { ...current.biography }
+      for (const lang of untouched) biography[lang] = saved.biography[lang]
+      return { biography }
+    })
+    setEditorVersion(version => version + 1)
+  }, [saved])
+
   const biographyChanged = (["EN", "KA"] as const).some(lang => draft.biography[lang] !== saved.biography[lang])
   const dirty = biographyChanged
 

@@ -13,7 +13,7 @@
 .profile-header-text small { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; color: var(--color-neutral-600); }
 .profile-header-text small svg { width: 14px; height: 14px; flex: none; }
 .profile-header-note { color: var(--muted-foreground) !important; }
-.profile-header .dashboard-button { flex: none; align-self: flex-start; }
+.profile-header-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; flex: none; align-self: flex-start; }
 
 /* The photo is a button: clicking it chooses a new one (ProfileHeader.tsx). A camera badge shows it can be changed
    on touch screens too; on hover or focus the whole photo says so. */

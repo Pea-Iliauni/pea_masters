@@ -152,3 +152,8 @@ export async function uploadPhoto(photo: Blob) {
 export async function removePhoto() {
   return saved(await api<MyProfile>("/me/profile/photo", { method: "DELETE" }))
 }
+
+/** The photo from the person's faculty page (app/faculty_page.py), checked and saved like an uploaded one */
+export async function importFacultyPhoto(url: string) {
+  return saved(await api<MyProfile>("/me/faculty-page/photo", { method: "POST", body: { url } }))
+}

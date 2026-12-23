@@ -43,7 +43,10 @@ export const researchApi = {
   save: (research: ResearchOverview) => api<ResearchOverview>("/me/profile/research", { method: "PUT", body: research }),
 }
 
+export type TeachingOverview = { interests: string[]; courses: string[] }
+
 export const teachingApi = {
-  get: () => api<{ interests: string[] }>("/me/profile/teaching"),
-  save: (interests: string[]) => api<{ interests: string[] }>("/me/profile/teaching", { method: "PUT", body: { interests } }),
+  get: () => api<TeachingOverview>("/me/profile/teaching"),
+  /** Saves what's sent; a part left out stays as it was */
+  save: (teaching: Partial<TeachingOverview>) => api<TeachingOverview>("/me/profile/teaching", { method: "PUT", body: teaching }),
 }

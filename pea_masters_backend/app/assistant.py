@@ -240,12 +240,15 @@ ROLE_NAMES = {"member": "a Researcher", "coordinator": "a Coordinator", "admin":
 GUIDE_WORKSPACE = """How PEA works (the menu on the left, "Researcher workspace"):
 - Dashboard: the current evaluation (status, entries, score so far, time left), what needs attention, notifications, \
 "EVA suggests" (fixed checks of what's missing), quick actions, and "Download CV".
-- My profile: general information (biography in Georgian and English, photo), research identifiers (ORCID iD, \
+- My profile: general information (biography in Georgian and English, photo), "Profiles and identifiers" (ORCID iD, \
 ResearcherID, Scopus ID; "Connect ORCID iD" proves the iD is yours), sections such as education, employment, \
 languages, awards, patents, memberships, committees, consultancy, creative work, video lectures and other, with \
-supporting documents; teaching and research interests, projects and collaborations; and research outputs \
+supporting documents; teaching and research interests, courses, projects and collaborations; and research outputs \
 (publications, datasets, software), which can be added by DOI, imported from ORCID or a .bib file \
-(Zotero, Mendeley, Google Scholar), or read from an uploaded CV. Who sees the profile is set under Settings → Privacy.
+(Zotero, Mendeley, Google Scholar), or read from an uploaded CV. "Import from faculty page" (top of My profile) \
+reads the person's page on faculty.iliauni.edu.ge (found by their email) and offers its photo, biography, research \
+interests, current courses and publications; only empty parts are filled, and they choose what to add. The position \
+isn't imported: the Admin sets it. Who sees the profile is set under Settings → Privacy.
 - Evaluation form: the form the coordinator sent for an evaluation period. Add one entry per unit (one article, one \
 semester, one grant...) with an evidence file (PDF or image); entries are saved as soon as they're saved, there's \
 nothing else to save. "Fill in from my profile" adds research outputs in one click; a DOI is checked in Web of \

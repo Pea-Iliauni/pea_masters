@@ -50,7 +50,7 @@
 
 .readonly-empty { color: var(--muted-foreground); font-weight: 400; }
 
-/* Research identifiers (IdentifiersCard.tsx) */
+/* Profiles and identifiers (IdentifiersCard.tsx) */
 .identifiers-card { scroll-margin-top: 24px; }
 .identifiers-card .card-heading { align-items: flex-start; gap: 16px; }
 .identifiers-card .card-subtitle { margin-top: 2px; font-size: 13px; line-height: 20px; color: var(--color-neutral-600); }

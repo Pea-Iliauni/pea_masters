@@ -17,6 +17,7 @@ import { QualificationSection } from "./sections/QualificationSection"
 import { entryTitle } from "./sections/entry-title"
 import { ResearchSection } from "./sections/ResearchSection"
 import { ResearchOutputsSection } from "./sections/ResearchOutputsSection"
+import { FacultyImportSheet } from "./sections/FacultyImportSheet"
 import { useOutputs } from "@/lib/research-outputs"
 import { TeachingSection } from "./sections/TeachingSection"
 import "./ProfilePage.css"
@@ -51,6 +52,7 @@ export function ProfilePage() {
   const [deleting, setDeleting] = useState<Editor | null>(null)
   const [active, setActive] = useState("general")
   const [previewing, setPreviewing] = useState(false)
+  const [importing, setImporting] = useState(false)
 
   // Research outputs: shown once there are some (or the person chose to add one), offered below until then
   const outputs = useOutputs()
@@ -127,7 +129,7 @@ export function ProfilePage() {
         <div className="dashboard-content profile-page">
           <div className="profile-layout">
             <div className="profile-main">
-              <ProfileHeader onPreview={() => setPreviewing(true)} />
+              <ProfileHeader onPreview={() => setPreviewing(true)} onImport={() => setImporting(true)} />
 
               <p className="section-notice profile-notice" role="status">{notice && <><Check aria-hidden="true" />{notice}</>}</p>
 
@@ -212,6 +214,8 @@ export function ProfilePage() {
               </ul>
             </nav>
           </div>
+
+          {importing && <FacultyImportSheet onClose={() => setImporting(false)} onDone={message => { setImporting(false); if (message) flash(message); if (message) setRevealed(current => new Set(current).add("outputs")) }} />}
 
           <PublicProfilePreview open={previewing} onClose={() => setPreviewing(false)} profile={profile} entries={entries} />
 

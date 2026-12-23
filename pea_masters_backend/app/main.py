@@ -12,6 +12,7 @@ from app import (
     evaluation_results,
     evaluation_reviews,
     evaluations,
+    faculty_page,
     notifications,
     orcid,
     people,
@@ -88,6 +89,7 @@ app.include_router(wos.router)
 app.include_router(crossref.router)
 app.include_router(research_output.router)
 app.include_router(orcid.router)
+app.include_router(faculty_page.router)
 app.include_router(assistant.router)
 
 

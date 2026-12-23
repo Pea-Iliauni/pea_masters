@@ -109,7 +109,7 @@ function Overview({ output, years, language }: { output: ResearchOutput; years: 
       <div><dt>{t("People counted")}</dt><dd>{t("{n} of {n2}", { n: counted.length, n2: output.people.length })}</dd></div>
     </dl>
     <p className="research-output-note">{t("Totals count an article by several colleagues once; each person's row counts it for them.")}</p>
-    {output.without_identifiers > 0 && <p className="research-output-warning"><AlertTriangle aria-hidden="true" />{t(output.without_identifiers === 1 ? "{n} person has no ResearcherID or ORCID iD on their profile, so their documents can't be counted. They can add one in My profile → Research identifiers." : "{n} people have no ResearcherID or ORCID iD on their profile, so their documents can't be counted. They can add one in My profile → Research identifiers.", { n: output.without_identifiers })}</p>}
+    {output.without_identifiers > 0 && <p className="research-output-warning"><AlertTriangle aria-hidden="true" />{t(output.without_identifiers === 1 ? "{n} person has no ResearcherID or ORCID iD on their profile, so their documents can't be counted. They can add one in My profile → Profiles and identifiers." : "{n} people have no ResearcherID or ORCID iD on their profile, so their documents can't be counted. They can add one in My profile → Profiles and identifiers.", { n: output.without_identifiers })}</p>}
     <div className="data-table-wrap">
       <table className="data-table research-output-table">
         <thead>

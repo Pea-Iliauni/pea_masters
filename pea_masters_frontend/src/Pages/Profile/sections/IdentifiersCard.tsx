@@ -106,7 +106,7 @@ export function IdentifiersCard({ profile }: { profile: MyProfile }) {
     <div id="identifiers" className="dashboard-card profile-card identifiers-card">
       <div className="card-heading">
         <div>
-          <h3>{t("Research identifiers")}</h3>
+          <h3>{t("Profiles and identifiers")}</h3>
           <p className="card-subtitle">{t("Used to find your publications in Web of Science and shown on your CV.")}</p>
         </div>
         <div className="page-actions">

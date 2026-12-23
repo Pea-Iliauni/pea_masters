@@ -3,9 +3,23 @@ answers a question. The AI is the stand-in (ASSISTANT_FAKE): nothing is sent to 
 
 import re
 
+import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.conftest import APP_URL
+
+
+@pytest.fixture(autouse=True)
+def eva_off_afterwards(admin_page: Page, organization):
+    """The organization is shared by all browser tests: afterwards EVA is off again and this file's period is gone"""
+    yield
+    org = organization["org_id"]
+    response = admin_page.request.put(f"{APP_URL}/api/v1/orgs/{org}/assistant/settings", data={
+        "roles": [], "daily_limit": 30, "monthly_limit": 3000, "model": "claude-sonnet-5-5"})
+    assert response.ok, response.text()
+    for period in admin_page.request.get(f"{APP_URL}/api/v1/orgs/{org}/evaluation-periods").json():
+        if period["name"] == "Spring check":
+            admin_page.request.delete(f"{APP_URL}/api/v1/orgs/{org}/evaluation-periods/{period['id']}")
 
 
 def test_admin_switches_eva_on_and_asks_a_question(admin_page: Page, shot):
@@ -63,13 +77,13 @@ def test_admin_switches_eva_on_and_asks_a_question(admin_page: Page, shot):
     page.get_by_role("group", name="Language").get_by_role("button", name="KA").click()
     expect(page.locator(".eva-card").get_by_role("heading", name="EVA გირჩევთ")).to_be_visible()
     shot(page, "eva-05-dashboard-ka")
-    page.get_by_role("button", name="ჰკითხეთ EVA-ს, თქვენს ასისტენტს").click()
+    page.get_by_role("button", name="EVA — ჰკითხეთ თქვენს ასისტენტს").click()
     expect(page.get_by_role("dialog").get_by_text("გამარჯობა, მე EVA ვარ")).to_be_visible()
     shot(page, "eva-06-panel-ka")
     page.keyboard.press("Escape")
     page.goto("/settings/assistant")
     expect(page.get_by_label("AI მოდელი")).to_be_visible()
-    expect(page.get_by_role("button", name="ჰკითხეთ EVA-ს, თქვენს ასისტენტს")).to_be_visible()
+    expect(page.get_by_role("button", name="EVA — ჰკითხეთ თქვენს ასისტენტს")).to_be_visible()
     shot(page, "eva-07-settings-ka")
 
 

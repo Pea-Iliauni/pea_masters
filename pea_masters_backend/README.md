@@ -56,7 +56,7 @@ Clarivate, and browser tests run a fake one (`tests/e2e/fake_clarivate.py`), so 
 
 Related endpoints:
 - `PUT /api/v1/me/profile/identifiers`: ORCID iD, ResearcherID and Scopus Author ID, checked and stored on the
-  profile (`app/identifiers.py`); My profile → Research identifiers.
+  profile (`app/identifiers.py`); My profile → Profiles and identifiers.
 - `GET /api/v1/wos/me/documents?from_year=&to_year=`: the person's Web of Science documents by those identifiers,
   with document count, citations and an h-index PEA calculates (cached a day in `wos_author_searches`). Used by the
   evaluation form ("Missing from your form") and the CV builder (import, metrics).
@@ -67,7 +67,7 @@ Related endpoints:
   output per person and year for Admins (whole organization, a faculty or a department) and heads of department
   (their department); People → Research output.
 
-ORCID (`app/orcid.py`, free Public API): **Connect ORCID iD** (My profile → Research identifiers) sends the person to
+ORCID (`app/orcid.py`, free Public API): **Connect ORCID iD** (My profile → Profiles and identifiers) sends the person to
 ORCID to sign in; ORCID returns to `/api/v1/orcid/callback`, PEA checks the one-time state and stores the iD as verified
 (`profiles.orcid_verified_at`; an iD can't be typed in; ones typed before this rule stay, marked "Not verified", until connected). `GET /api/v1/orcid/me/works` lists the record's public
 works for the CV builder's **Import from ORCID**. Settings: `ORCID_CLIENT_ID`, `ORCID_CLIENT_SECRET`, `ORCID_BASE_URL`

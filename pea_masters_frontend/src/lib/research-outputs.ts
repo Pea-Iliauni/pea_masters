@@ -9,7 +9,7 @@ import { shortAuthor, type OrcidWork, type WosArticle } from "./wos"
  */
 
 export type OutputKind = "publication" | "dataset" | "software"
-export type OutputSource = "manual" | "doi" | "wos" | "orcid" | "bibtex" | "cv"
+export type OutputSource = "manual" | "doi" | "wos" | "orcid" | "bibtex" | "cv" | "faculty"
 
 export type ResearchOutput = {
   id: string

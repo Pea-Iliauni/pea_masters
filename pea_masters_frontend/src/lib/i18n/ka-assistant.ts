@@ -1,7 +1,7 @@
 /** Georgian: EVA, the assistant (components/eva, Pages/Settings/AssistantSection.tsx) */
 export const ASSISTANT: Record<string, string> = {
   // Top bar and panel
-  "Ask EVA, your assistant": "ჰკითხეთ EVA-ს, თქვენს ასისტენტს",
+  "Ask EVA, your assistant": "EVA — ჰკითხეთ თქვენს ასისტენტს",
   "1 suggestion": "1 რჩევა",
   "{n} suggestions": "{n} რჩევა",
   "Your PEA assistant · {n} question left today": "თქვენი PEA ასისტენტი · დღეს დაგრჩათ {n} კითხვა",

@@ -23,7 +23,7 @@ from app.models import ResearchOutput, User
 router = APIRouter(prefix="/api/v1/me/research-outputs", tags=["research outputs"])
 
 Kind = Literal["publication", "dataset", "software"]
-Source = Literal["manual", "doi", "wos", "orcid", "bibtex", "cv"]
+Source = Literal["manual", "doi", "wos", "orcid", "bibtex", "cv", "faculty"]
 
 SUBTYPES: dict[str, tuple[str, ...]] = {
     "publication": ("Journal article", "Conference paper", "Book", "Book chapter", "Preprint", "Thesis", "Report"),

@@ -41,6 +41,7 @@ os.environ["ORCID_CLIENT_SECRET"] = "e2e-orcid-secret"
 os.environ["ORCID_BASE_URL"] = f"http://127.0.0.1:{CLARIVATE_PORT}/orcid"
 os.environ["ORCID_API_URL"] = f"http://127.0.0.1:{CLARIVATE_PORT}/orcid-pub/v3.0"
 os.environ["ORCID_REDIRECT_URI"] = f"{APP_URL}/api/v1/orcid/callback"
+os.environ["FACULTY_SITE_URL"] = f"http://127.0.0.1:{CLARIVATE_PORT}"  # and the faculty site (made-up pages)
 os.environ["ANTHROPIC_API_KEY"] = ""  # EVA answers with its stand-in: browser tests never call Anthropic
 os.environ["ASSISTANT_FAKE"] = "true"
 

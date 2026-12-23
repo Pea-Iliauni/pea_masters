@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     # Optional project contact address for Crossref's "polite" pool (app/crossref.py). Never a person's own address.
     crossref_mailto: str = ""
     crossref_url: str = "https://api.crossref.org"
+    # The university's public staff pages, read when someone imports their own (app/faculty_page.py)
+    faculty_site_url: str = "https://faculty.iliauni.edu.ge"
     # ORCID Public API (app/orcid.py). Empty client: "Connect ORCID" and the works import are switched off.
     orcid_client_id: str = ""
     orcid_client_secret: str = ""

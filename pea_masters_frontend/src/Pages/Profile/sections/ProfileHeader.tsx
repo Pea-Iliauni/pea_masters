@@ -1,6 +1,6 @@
 import { useT } from "@/lib/i18n"
 import { useEffect, useRef, useState } from "react"
-import { Camera, Eye, Lock, Mail } from "lucide-react"
+import { Camera, Download, Eye, Lock, Mail } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/lib/api"
 import { removePhoto, uploadPhoto, useIdentity, useProfile } from "@/lib/profile"
@@ -13,7 +13,7 @@ import { PhotoError, photoFromFile } from "../photo-file"
  * When the header scrolls out of view, a slim bar with the photo, name and preview button stays at the top of the
  * page instead. It overlays the content (it takes no room), so nothing jumps when it appears.
  */
-export function ProfileHeader({ onPreview }: { onPreview: () => void }) {
+export function ProfileHeader({ onPreview, onImport }: { onPreview: () => void; onImport: () => void }) {
   const t = useT()
   const identity = useIdentity()
   const { photo } = useProfile()
@@ -51,7 +51,10 @@ export function ProfileHeader({ onPreview }: { onPreview: () => void }) {
           <small><Mail aria-hidden="true" />{identity.email}</small>
           <small className="profile-header-note"><Lock aria-hidden="true" />{t("Name, department and position are set by your organization's Admin.")}</small>
         </div>
-        <Button variant="outline" className="dashboard-button" onClick={onPreview}><Eye />{t("Preview public profile")}</Button>
+        <div className="profile-header-actions">
+          <Button variant="outline" className="dashboard-button" onClick={onImport}><Download />{t("Import from faculty page")}</Button>
+          <Button variant="outline" className="dashboard-button" onClick={onPreview}><Eye />{t("Preview public profile")}</Button>
+        </div>
       </section>
     </>
   )

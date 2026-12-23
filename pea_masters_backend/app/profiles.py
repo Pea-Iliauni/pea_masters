@@ -295,11 +295,16 @@ async def upload_my_photo(photo: UploadFile, request: Request, user: User = Depe
         raise problem(status.HTTP_413_CONTENT_TOO_LARGE, "photo_too_large", "The photo must be 5 MB or smaller.")
     if not data:
         raise problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_an_image", "The file is empty.")
-    jpeg = normalized_photo(data)
+    return store_photo(db, user, normalized_photo(data), photo.filename or "photo", request)
+
+
+def store_photo(db: Session, user: User, jpeg: bytes, name: str, request: Request,
+                source: str = "upload") -> ProfileOut:
+    """Saves a photo already made by normalized_photo() as the person's profile photo, replacing the old one"""
     key, digest = storage.save(jpeg, f"photos/{user.id}", "jpg")
     file = File(organization_id=first_organization(db, user.id), owner_user_id=user.id, storage_key=key,
-                original_name=(photo.filename or "photo")[:200], mime_type="image/jpeg", size_bytes=len(jpeg),
-                sha256=digest)  # re-encoded by us above, so it holds nothing but pixels
+                original_name=name[:200], mime_type="image/jpeg", size_bytes=len(jpeg),
+                sha256=digest)  # re-encoded by normalized_photo(), so it holds nothing but pixels
     db.add(file)
     db.flush()
     profile = profile_of(db, user.id)
@@ -307,7 +312,7 @@ async def upload_my_photo(photo: UploadFile, request: Request, user: User = Depe
     profile.photo_file_id = file.id
     profile.updated_at = func.now()
     audit.record(db, "profile.photo_changed", entity_type="profile", entity_id=user.id, actor_user_id=user.id,
-                 after={"file_id": str(file.id)}, ip=client_ip(request))
+                 after={"file_id": str(file.id), "source": source}, ip=client_ip(request))
     db.commit()
     return build_profile(db, user)
 

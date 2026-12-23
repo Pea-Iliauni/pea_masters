@@ -52,3 +52,10 @@ p.outputs-import-status { flex-direction: row; align-items: center; }
 .outputs-section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 24px; }
 /* The "Loading…" placeholder (SectionLoading.tsx) uses .profile-section, defined on My profile; same layout here */
 .profile-section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 24px; }
+
+/* Import from faculty page (FacultyImportSheet.tsx) */
+.faculty-import-photo { width: 56px; height: 56px; flex-shrink: 0; border-radius: var(--radius-lg); object-fit: cover; }
+.faculty-import-preview { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.faculty-import-unmatched { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 20px; }
+.outputs-import-status .inline-icon { display: inline; width: 12px; height: 12px; margin-left: 3px; vertical-align: -1px; }
+.outputs-import-status summary { cursor: pointer; }

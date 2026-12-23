@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/lib/language-context"
 import { useIdentity, type MyProfile } from "@/lib/profile"
 import { useStore } from "@/lib/store"
-import { savedResearch, savedTeachingInterests } from "../profile-data"
+import { savedResearch, savedTeachingCourses, savedTeachingInterests } from "../profile-data"
 import { profileSections, type Entry } from "../qualifications/sections"
 import { programmes } from "../teaching/argus"
 import { PublicProfile, type PublicProfileData } from "./PublicProfile"
@@ -21,6 +21,7 @@ export function PublicProfilePreview({ open, onClose, profile, entries }: Props)
   const identity = useIdentity()
   const { language } = useLanguage()
   const interests = useStore(savedTeachingInterests)
+  const courses = useStore(savedTeachingCourses)
   const research = useStore(savedResearch)
 
   const data = useMemo<PublicProfileData>(() => {
@@ -40,10 +41,10 @@ export function PublicProfilePreview({ open, onClose, profile, entries }: Props)
       qualifications: profileSections
         .map(section => ({ section, entries: entries[section.id] ?? [] }))
         .filter(group => group.entries.length > 0),
-      teaching: { interests, programmes },
+      teaching: { interests, courses, programmes },
       research,
     }
-  }, [identity, language, profile, entries, interests, research])
+  }, [identity, language, profile, entries, interests, courses, research])
 
   return (
     <Dialog.Root open={open} onOpenChange={value => { if (!value) onClose() }}>

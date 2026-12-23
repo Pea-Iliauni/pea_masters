@@ -167,7 +167,7 @@ def test_research_and_teaching_are_saved(researcher):
     assert researcher.get("/api/v1/me/profile/research").json()["projects"] == [PROJECT]
 
     assert researcher.put("/api/v1/me/profile/teaching", json={"interests": ["Bioinformatics"]}).status_code == 200
-    assert researcher.get("/api/v1/me/profile/teaching").json() == {"interests": ["Bioinformatics"]}
+    assert researcher.get("/api/v1/me/profile/teaching").json() == {"interests": ["Bioinformatics"], "courses": []}
 
 
 @pytest.mark.parametrize("change", [

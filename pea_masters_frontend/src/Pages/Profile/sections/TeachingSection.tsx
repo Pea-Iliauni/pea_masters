@@ -8,12 +8,12 @@ import { KeywordInput } from "@/components/forms/KeywordInput"
 import "@/components/forms/forms.css"
 import { ApiError } from "@/lib/api"
 import { useStore } from "@/lib/store"
-import { retryProfileData, saveTeachingInterests, savedTeachingInterests, useProfileData } from "../profile-data"
+import { retryProfileData, saveTeaching, savedTeachingCourses, savedTeachingInterests, useProfileData } from "../profile-data"
 import { ARGUS_CONNECTED, lastSynced, programmes, students } from "../teaching/argus"
 import { SectionLoading } from "./SectionLoading"
 import "../teaching/TeachingPage.css"
 
-/** Teaching: interests the person enters; programmes and supervised students imported from Argus. */
+/** Teaching: interests and courses the person enters; programmes and supervised students imported from Argus. */
 export function TeachingSection() {
   const t = useT()
   const status = useProfileData()
@@ -25,13 +25,25 @@ function TeachingEditor() {
   const t = useT()
   const { language } = useLanguage()
   const savedInterests = useStore(savedTeachingInterests)
+  const savedCourses = useStore(savedTeachingCourses)
   const [interests, setInterests] = useState(savedInterests)
+  const [courses, setCourses] = useState(savedCourses)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const timer = useRef<number | undefined>(undefined)
 
-  const dirty = interests.join("\n") !== savedInterests.join("\n")
+  const same = (a: string[], b: string[]) => a.join("\n") === b.join("\n")
+  const dirty = !same(interests, savedInterests) || !same(courses, savedCourses)
+
+  // Saved from elsewhere (the faculty page import): show it, unless the person has unsaved changes here
+  const shown = useRef({ interests: savedInterests, courses: savedCourses })
+  useEffect(() => {
+    const before = shown.current
+    shown.current = { interests: savedInterests, courses: savedCourses }
+    setInterests(current => (same(current, before.interests) ? savedInterests : current))
+    setCourses(current => (same(current, before.courses) ? savedCourses : current))
+  }, [savedInterests, savedCourses])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
@@ -47,12 +59,14 @@ function TeachingEditor() {
     setSaving(true)
     setError(null)
     try {
-      setInterests(await saveTeachingInterests(interests))
+      const saved = await saveTeaching({ interests, courses })
+      setInterests(saved.interests)
+      setCourses(saved.courses)
       setNotice(true)
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(() => setNotice(false), 4000)
     } catch (cause) {
-      setError(cause instanceof ApiError ? t(cause.message) : t("Your teaching interests couldn't be saved. Try again."))
+      setError(cause instanceof ApiError ? t(cause.message) : t("Your teaching details couldn't be saved. Try again."))
     } finally {
       setSaving(false)
     }
@@ -63,7 +77,7 @@ function TeachingEditor() {
       <div className="section-heading">
         <div>
           <h2 id="teaching-heading">{t("Teaching")}</h2>
-          <p>{t("Interests are entered by you; programmes and supervised students come from Argus.")}</p>
+          <p>{t("Interests and courses are entered by you; programmes and supervised students come from Argus.")}</p>
         </div>
         <div className="page-actions">
           <span className="save-status" role="status">{notice && !dirty && <><Check aria-hidden="true" />{t("Changes saved")}</>}</span>
@@ -78,6 +92,14 @@ function TeachingEditor() {
           <span className="card-meta">{t("Free text keywords")}</span>
         </div>
         <KeywordInput id="teaching-interests" keywords={interests} onChange={next => { setInterests(next); setNotice(false) }} label={t("Teaching interests")} inputLabel={t("New teaching interest")} emptyText={t("No keywords yet. Add the subjects you teach or would like to teach.")} />
+      </div>
+
+      <div className="dashboard-card teaching-card">
+        <div className="card-heading">
+          <h3 id="teaching-courses-heading">{t("Courses")}</h3>
+          <span className="card-meta">{t("The courses you teach now")}</span>
+        </div>
+        <KeywordInput id="teaching-courses" maxItems={60} maxLength={200} keywords={courses} onChange={next => { setCourses(next); setNotice(false) }} label={t("Courses")} inputLabel={t("New course")} emptyText={t("No courses yet. Add the courses you teach, or import them from your faculty page.")} />
       </div>
 
       <div className="dashboard-card teaching-card">

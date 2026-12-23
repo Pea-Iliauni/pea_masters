@@ -67,7 +67,7 @@ export function PersonPage() {
       qualifications: profileSections
         .map(section => ({ section, entries: (page.entries[section.id] ?? []).map(entry => ({ ...entry, documents: [] })) }))
         .filter(group => group.entries.length > 0),
-      teaching: { interests: page.teaching.interests, programmes: [] },
+      teaching: { interests: page.teaching.interests, courses: page.teaching.courses ?? [], programmes: [] },
       research: page.research,
       outputs: page.outputs.map(output => ({
         id: output.id,

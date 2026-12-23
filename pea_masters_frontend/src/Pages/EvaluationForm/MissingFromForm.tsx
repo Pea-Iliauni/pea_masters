@@ -68,7 +68,7 @@ export function MissingFromForm({ entries, onProfile, years: { from, to }, locke
   if (state.status === 'off') return null
   if (state.status === 'loading') return <p className="missing-card missing-quiet" role="status"><LoaderCircle className="wos-spin" aria-hidden="true" />{t("Looking for your {years} articles in Web of Science…", { years })}</p>
   if (state.status === 'error') return <p className="missing-card missing-quiet" role="status"><Search aria-hidden="true" />{t("Couldn't look for your articles in Web of Science: {message}", { message: t(state.message) })}</p>
-  if (state.status === 'no-identifier') return <p className="missing-card missing-quiet"><Search aria-hidden="true" /><span>{t("Let PEA find your Web of Science articles: add your ResearcherID or ORCID iD in")} <Link to="/profile#identifiers" className="text-action">{t("My profile → Research identifiers")}</Link></span></p>
+  if (state.status === 'no-identifier') return <p className="missing-card missing-quiet"><Search aria-hidden="true" /><span>{t("Let PEA find your Web of Science articles: add your ResearcherID or ORCID iD in")} <Link to="/profile#identifiers" className="text-action">{t("My profile → Profiles and identifiers")}</Link></span></p>
 
   const missing = state.documents.filter(article => !dismissed.has(articleKey(article)) && !inForm(article, entries)
     && !(article.doi && onProfile.has(article.doi.toLowerCase())))
