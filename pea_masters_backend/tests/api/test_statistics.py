@@ -94,8 +94,8 @@ def test_the_dataset_has_one_row_per_submitted_form(as_admin, base, team, db):  
                                                                "Waiting for review")
     assert (row["score"], row["entries"], row["approved"], row["rejected"], row["rejection_rate"]) == (
         50, 3, 1, 1, 50)
-    assert row["part:research"] == 50 and row["meets:research"] == "No" and row["meets_minimum"] == "No"
-    assert data["overview"]["rows"] == 1 and data["total_minimum"] == 200
+    assert row["part:research"] == 50 and row["meets:research"] == "No" and row["meets_minimum"] is None
+    assert data["overview"]["rows"] == 1 and data["total_minimum"] is None
     assert {v["key"] for v in data["variables"]} >= {"score", "part:teaching", "department", "meets_minimum"}
 
     # Approved only: none yet
@@ -153,13 +153,13 @@ def test_analyses_and_dashboards_through_the_api(as_admin, base, team):  # noqa:
     assert bad.status_code == 422
 
     board = head.post(f"{base}/statistics/dashboard", json={**set_body(period_id), "level": "department"}).json()
-    assert board["names_ka"]["ISU academic staff self-assessment"]
+    assert board["names_ka"]["ISU School of Technology academic staff self-assessment form - 2023"]
     assert board["kpis"]["people"] == 1 and board["kpis"]["submitted"] == 1
     assert [i["label"] for i in board["items"]][0].startswith("2.1")
     person = head.post(f"{base}/statistics/dashboard", json={
         **set_body(period_id), "level": "person", "person_id": team["ids"]["nino"]}).json()["person"]
     score = next(c for c in person["compare"] if c["key"] == "score")
-    assert (score["value"], score["department_percentile"], score["minimum"]) == (50, 100, 200)
+    assert (score["value"], score["department_percentile"], score["minimum"]) == (50, 100, None)
 
 
 def test_report_downloads_are_audited_and_need_the_same_access(as_admin, base, team, db):  # noqa: F811

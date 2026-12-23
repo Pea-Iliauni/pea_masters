@@ -2,11 +2,11 @@
   "version": 1,
   "key": "isu-self-assessment",
   "name": {
-    "en": "ISU academic staff self-assessment",
-    "ka": "ილიაუნის აკადემიური პერსონალის თვითშეფასება"
+    "en": "ISU School of Technology academic staff self-assessment form - 2023",
+    "ka": "ილიას სახელმწიფო უნივერსიტეტის ტექნოლოგიის სკოლის აკადემიური პერსონალის თვითშეფასების ფორმა- 2023 წელი"
   },
-  "description": "ISU School of Technology self-assessment form (based on the 2023 form). Two academic years: at least 200 points in total, with at least 80 in teaching and 60 in research; social impact counts up to 20.",
-  "total_minimum": 200,
+  "description": "The Ilia State University School of Technology's self-assessment form for academic staff, as in the 2023 Google Form. Teaching needs at least 80 points and research at least 60; social impact is optional and counts up to 20.",
+  "total_minimum": null,
   "parts": [
     {
       "id": "teaching",
@@ -23,98 +23,98 @@
           "id": "isu-1-1",
           "code": "1.1",
           "name": {
-            "en": "Teaching a course at ISU with the minimum contract hours",
-            "ka": "სასწავლო კურსის წაკითხვა შრომითი ხელშეკრულებით გათვალისწინებული მინიმალური საათობრივი დატვირთვით"
+            "en": "Teaching a course at Ilia State University with the minimum hours set in the employment contract (one semester: 20 points)",
+            "ka": "ილიას სახელმწიფო უნივერსიტეტში სასწავლო კურსის წაკითხვა შრომითი ხელშეკრულებით გათვალისწინებული მინიმალური საათობრივი დატვირთვით (ერთი სემესტრი- 20 ქულა)"
           },
           "points": 20,
           "max_points": null,
           "max_entries": null,
-          "variable_points": "20 points per semester at the contract minimum. Below the minimum: −2 points per missing hour; above it: +4 points per extra hour (per semester). Add one entry per semester.",
-          "hint": "Course name(s) and number of groups for the semester. You can check past semesters in Argus.",
+          "variable_points": "At the minimum hours in the employment contract: 20 points per semester. Note: a) for fewer hours than the contract minimum, −2 points per hour, per semester; b) for more hours than the contract minimum, 4 points per extra hour, per semester. Add one entry per semester.",
+          "hint": "Please give the name(s) of the course(s) taught and the number of groups, by semester. You can check this in Argus by switching to previous semesters.",
           "icon": "imgIconBook1"
         },
         {
           "id": "isu-1-2",
           "code": "1.2",
           "name": {
-            "en": "Lecture at a partner university (San Diego State University - Georgia)",
-            "ka": "პარტნიორ უნივერსიტეტებში (სან-დიეგოს სახელმწიფო უნივერსიტეტი- საქართველო) ჩატარებული ლექცია"
+            "en": "Lecture given at partner universities (San Diego State University - Georgia) (each course taught: 2.5 points per semester)",
+            "ka": "პარტნიორ უნივერსიტეტებში (სან-დიეგოს სახელმწიფო უნივერსიტეტი- საქართველო) ჩატარებული ლექცია (თითო წაკითხული კურსი, სემესტრულად 2.5 ქულა)"
           },
           "points": 2.5,
           "max_points": null,
           "max_entries": null,
           "variable_points": null,
-          "hint": "Lecture name(s) for the semester.",
+          "hint": "Please give the name(s) of the lecture(s) given, by semester.",
           "icon": "imgIconUsers"
         },
         {
           "id": "isu-1-3",
           "code": "1.3",
           "name": {
-            "en": "Leading an academic programme (per academic year)",
-            "ka": "ერთი აკადემიური პროგრამის ხელმძღვანელობა"
+            "en": "Leading one academic programme (one academic year: 15 points)",
+            "ka": "ერთი აკადემიური პროგრამის ხელმძღვანელობა (ერთი აკადემიური წელი 15 ქულა)"
           },
           "points": 15,
           "max_points": 60,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Programme name(s).",
+          "hint": "Please give the name(s) of the programme(s).",
           "icon": "imgIconGrad"
         },
         {
           "id": "isu-1-4",
           "code": "1.4",
           "name": {
-            "en": "Supervising a bachelor’s thesis (per semester)",
-            "ka": "ერთი საბაკალავრო ნაშრომის ხელმძღვანელობა"
+            "en": "Supervising one bachelor's thesis (one semester: 10 points)",
+            "ka": "ერთი საბაკალავრო ნაშრომის ხელმძღვანელობა (ერთი სემესტრი 10 ქულა)"
           },
           "points": 10,
           "max_points": null,
           "max_entries": null,
           "variable_points": null,
-          "hint": "Student name(s) by semester.",
+          "hint": "Please give the student(s)' first and family names, by semester.",
           "icon": "imgIconGrad"
         },
         {
           "id": "isu-1-5",
           "code": "1.5",
           "name": {
-            "en": "Developing the core documents of a new study programme (not a new course)",
-            "ka": "ახალი სასწავლო პროგრამის ძირითადი დოკუმენტების შემუშავებაში მონაწილეობა (გარდა ახალი სასწავლო კურსის შემუშავებისა)"
+            "en": "Taking part in developing the core documents of a new study programme (other than developing a new course) (one programme: 5 points)",
+            "ka": "ახალი სასწავლო პროგრამის ძირითადი დოკუმენტების შემუშავებაში მონაწილეობა (გარდა ახალი სასწავლო კურსის შემუშავებისა) (ერთი პროგრამა 5 ქულა)"
           },
           "points": 5,
           "max_points": 30,
           "max_entries": 6,
           "variable_points": null,
-          "hint": "Programme name.",
+          "hint": "Please give the name of the study programme.",
           "icon": "imgIconEdit"
         },
         {
           "id": "isu-1-6",
           "code": "1.6",
           "name": {
-            "en": "Developing a new course",
-            "ka": "ახალი სასწავლო კურსის შემუშავება"
+            "en": "Developing a new course (one course: 5 points)",
+            "ka": "ახალი სასწავლო კურსის შემუშავება (ერთი კურსი 5 ქულა)"
           },
           "points": 5,
           "max_points": 40,
           "max_entries": 8,
           "variable_points": null,
-          "hint": "Course name(s) and year.",
+          "hint": "Please give the name(s) of the course(s) and the year.",
           "icon": "imgIconEdit"
         },
         {
           "id": "isu-1-7",
           "code": "1.7",
           "name": {
-            "en": "Initiating or creating an international / joint study programme",
-            "ka": "საერთაშორისო/ერთობლივი საგანმანათლებლო პროგრამის ინიციატორობა/შექმნა"
+            "en": "Initiating/creating an international/joint educational programme (unit points: 10)",
+            "ka": "საერთაშორისო/ერთობლივი საგანმანათლებლო პროგრამის ინიციატორობა/შექმნა (ერთ. ქულა 10)"
           },
           "points": 10,
           "max_points": 40,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Programme name and year.",
+          "hint": "Please give the name of the programme and the year.",
           "icon": "imgIconBuilding"
         }
       ]
@@ -134,630 +134,638 @@
           "id": "isu-2-1",
           "code": "2.1",
           "name": {
-            "en": "Article in an indexed journal - impact factor above 0.5 (Clarivate WoS) or CiteScore above 0.5 (Scopus)",
-            "ka": "სტატია საერთაშორისო ბაზებში შემავალ რეფერირებად ჟურნალში - 0.5-ზე მეტი იმპაქტ ფაქტორით ან ციტირების ქულით"
+            "en": "Article in a peer-reviewed journal in international databases - impact factor above 0.5, Clarivate Analytics (formerly Thomson Reuters Web of Science), or citation score above 0.5, Scopus (one article: 50 points)",
+            "ka": "სტატია საერთაშორისო ბაზებში შემავალ რეფერირებად ჟურნალში - 0.5-ზე მეტი იმპაქტ ფაქტორით, Clarivate Analytics (ყოფილი Thomson Reuters Web of Science) ან 0.5-ზე მეტი ციტირების ქულით Scopus. (ერთი სტატიის ქულა 50)"
           },
           "points": 50,
           "max_points": 300,
           "max_entries": 6,
           "variable_points": null,
-          "hint": "Article title, journal, year and link.",
+          "hint": "Please give the title(s) of the article(s), the journal, the year and a link.",
           "icon": "imgIconFile1"
         },
         {
           "id": "isu-2-2",
           "code": "2.2",
           "name": {
-            "en": "Article in an indexed journal - impact factor or CiteScore of 0.5 or less",
-            "ka": "სტატია საერთაშორისო ბაზებში შემავალ რეფერირებად ჟურნალში - არა უმეტეს 0.5 იმპაქტ ფაქტორით ან ციტირების ქულით"
+            "en": "Article in a peer-reviewed journal in international databases - impact factor of 0.5 or less, Clarivate Analytics (formerly Thomson Reuters Web of Science), or citation score of 0.5 or less, Scopus (one article: 40 points)",
+            "ka": "სტატია საერთაშორისო ბაზებში შემავალ რეფერირებად ჟურნალში - არა უმეტეს 0.5-ზე იმპაქტ ფაქტორით, Clarivate Analytics (ყოფილი Thomson Reuters Web of Science) ან არა უმეტეს 0.5-ის ციტირების ქულით Scopus. (ერთი სტატიის ქულა 40)"
           },
           "points": 40,
           "max_points": 80,
-          "max_entries": 2,
-          "variable_points": null,
-          "hint": "Article title, journal, year and link.",
+          "max_entries": null,
+          "variable_points": "One article: 40 points. The form's options go in steps of 20 (20, 40, 60, 80), so an entry can also be worth 20.",
+          "hint": "Please give the title of the article, the journal, the year and a link.",
           "icon": "imgIconFile1"
         },
         {
           "id": "isu-2-3",
           "code": "2.3",
           "name": {
-            "en": "Article in an international scientific collection",
-            "ka": "სტატია საერთაშორისო სამეცნიერო კრებულში"
+            "en": "Article in an international scientific collection (one article: 30 points)",
+            "ka": "სტატია საერთაშორისო სამეცნიერო კრებულში (ერთი სტატია 30 ქულა)"
           },
           "points": 30,
           "max_points": 120,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Article title, journal, year and link.",
+          "hint": "Please give the title of the article, the journal, the year and a link.",
           "icon": "imgIconFile1"
         },
         {
           "id": "isu-2-4",
           "code": "2.4",
           "name": {
-            "en": "Article in a local peer-reviewed journal or collection",
-            "ka": "სტატია ადგილობრივ რეფერირებად სამეცნიერო ჟურნალში და/ან კრებულში"
+            "en": "Article in a local peer-reviewed scientific journal and/or collection (one article: 10 points)",
+            "ka": "სტატია ადგილობრივ რეფერირებად სამეცნიერო ჟურნალში და /ან კრებულში (ერთი სტატია - 10 ქულა)"
           },
           "points": 10,
           "max_points": 60,
           "max_entries": 6,
           "variable_points": null,
-          "hint": "Article title, journal, year and link.",
+          "hint": "Please give the title of the article, the journal, the year and a link.",
           "icon": "imgIconFile1"
         },
         {
           "id": "isu-2-5",
           "code": "2.5",
           "name": {
-            "en": "Monograph published abroad (recognised Western publisher)",
-            "ka": "უცხოეთში გამოცემული სამეცნიერო მონოგრაფია"
+            "en": "Scientific monograph published abroad (Western publishers recognised in the field) (unit points: 70)",
+            "ka": "უცხოეთში გამოცემული სამეცნიერო მონოგრაფია (დარგში აღიარებული დასავლური გამომცემლობები) (ერთეულის ქულა 70)"
           },
           "points": 70,
           "max_points": 210,
           "max_entries": 3,
           "variable_points": null,
-          "hint": "Title, year, publisher and link.",
+          "hint": "Please give the title, year, publisher and a link.",
           "icon": "imgIconBook1"
         },
         {
           "id": "isu-2-6",
           "code": "2.6",
           "name": {
-            "en": "Chapter in a monograph published abroad",
-            "ka": "უცხოეთში გამოცემული სამეცნიერო მონოგრაფიის თავის ავტორობა"
+            "en": "Author of a chapter in a scientific monograph published abroad (Western publishers recognised in the field) (unit points: 30)",
+            "ka": "უცხოეთში გამოცემული სამეცნიერო მონოგრაფიის თავის ავტორობა (დარგში აღიარებული დასავლური გამომცემლობები) (ერთეულის ქულა 30)"
           },
           "points": 30,
           "max_points": 90,
           "max_entries": 3,
           "variable_points": null,
-          "hint": "Title, year, publisher, chapter and link.",
+          "hint": "Please give the title, year, publisher, chapter and a link.",
           "icon": "imgIconBook1"
         },
         {
           "id": "isu-2-7",
           "code": "2.7",
           "name": {
-            "en": "Monograph published by ISU with international peer review",
-            "ka": "ილიას სახელმწიფო უნივერსიტეტის საერთაშორისო რეფერირებით გამოცემული სამეცნიერო მონოგრაფია"
+            "en": "Scientific monograph published by Ilia State University with international peer review (unit points: 50)",
+            "ka": "ილიას სახელმწიფო უნივერსიტეტის საერთაშორისო რეფერირებით გამოცემული სამეცნიერო მონოგრაფია (ერთეულის ქულა - 50)"
           },
           "points": 50,
           "max_points": 150,
           "max_entries": 3,
           "variable_points": null,
-          "hint": "Title, year, publisher and link.",
+          "hint": "Please give the title, year, publisher and a link.",
           "icon": "imgIconBook1"
         },
         {
           "id": "isu-2-8",
           "code": "2.8",
           "name": {
-            "en": "Chapter in an ISU monograph with international peer review",
-            "ka": "ილიას სახელმწიფო უნივერსიტეტის საერთაშორისო რეფერირებით გამოცემულ სამეცნიერო მონოგრაფიაში თავის ავტორობა"
+            "en": "Author of a chapter in a scientific monograph published by Ilia State University with international peer review (unit points: 20)",
+            "ka": "ილიას სახელმწიფო უნივერსიტეტის საერთაშორისო რეფერირებით გამოცემულ სამეცნიერო მონოგრაფიაში თავის ავტორობა (ერთეულის ქულა - 20)"
           },
           "points": 20,
           "max_points": 100,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Title, year, publisher, chapter and link.",
+          "hint": "Please give the title, year, publisher, chapter and a link.",
           "icon": "imgIconBook1"
         },
         {
           "id": "isu-2-9",
           "code": "2.9",
           "name": {
-            "en": "Scientific translation from the original with the ISU logo (scientific book)",
-            "ka": "სამეცნიერო თარგმანი ორიგინალიდან ილიას სახელმწიფო უნივერსიტეტის ლოგოთი (სამეცნიერო წიგნი)"
+            "en": "Scientific translation from the original with the Ilia State University logo (scientific book) (unit points: 20)",
+            "ka": "სამეცნიერო თარგმანი ორიგინალიდან ილიას სახელმწიფო უნივერსიტეტის ლოგოთი (სამეცნიერო წიგნი) (ერთეულის ქულა - 20)"
           },
           "points": 20,
           "max_points": 80,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Title, year, publisher, chapter and link.",
+          "hint": "Please give the title, year, publisher, chapter and a link.",
           "icon": "imgIconBook"
         },
         {
           "id": "isu-2-10",
           "code": "2.10",
           "name": {
-            "en": "Paper in international conference proceedings",
-            "ka": "სტატია საერთაშორისო კონფერენციის მასალების კრებულში"
+            "en": "Article in the proceedings of an international conference (unit points: 15)",
+            "ka": "სტატია საერთაშორისო კონფერენციის მასალების კრებულში (ერთეულის ქულა 15)"
           },
           "points": 15,
           "max_points": 60,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Paper title, proceedings title, year and link.",
+          "hint": "Please give the title of the article, the title of the proceedings, the year and a link.",
           "icon": "imgIconFile1"
         },
         {
           "id": "isu-2-11",
           "code": "2.11",
           "name": {
-            "en": "Paper in local conference proceedings",
-            "ka": "სტატია ადგილობრივი კონფერენციის მასალების კრებულში"
+            "en": "Article in the proceedings of a local conference (unit points: 5)",
+            "ka": "სტატია ადგილობრივი კონფერენციის მასალების კრებულში (ერთეულის ქულა 5)"
           },
           "points": 5,
           "max_points": 30,
           "max_entries": 6,
           "variable_points": null,
-          "hint": "Paper title, proceedings title, year and link.",
+          "hint": "Please give the title of the article, the title of the proceedings, the year and a link.",
           "icon": "imgIconFile1"
         },
         {
           "id": "isu-2-12",
           "code": "2.12",
           "name": {
-            "en": "Textbook published under the ISU name and logo",
-            "ka": "ილიას სახელმწიფო უნივერსიტეტის სახელითა და ლოგოთი გამოსული დარგობრივი სახელმძღვანელო"
+            "en": "Subject textbook published under the Ilia State University name and logo (unit points: 30)",
+            "ka": "ილიას სახელმწიფო უნივერსიტეტის სახელითა და ლოგოთი გამოსული დარგობრივი სახელმძღვანელო (ერთ. ქულა - 30)"
           },
           "points": 30,
           "max_points": 90,
           "max_entries": 3,
           "variable_points": null,
-          "hint": "Textbook title, year and link.",
+          "hint": "Please give the title of the textbook, the year and a link.",
           "icon": "imgIconBook"
         },
         {
           "id": "isu-2-13",
           "code": "2.13",
           "name": {
-            "en": "Chapter in a textbook published under the ISU name and logo",
-            "ka": "ილიას სახელმწიფო უნივერსიტეტის სახელითა და ლოგოთი გამოსული დარგობრივი სახელმძღვანელოს თავის ავტორობა"
+            "en": "Author of a chapter in a subject textbook published under the Ilia State University name and logo (unit points: 15)",
+            "ka": "ილიას სახელმწიფო უნივერსიტეტის სახელითა და ლოგოთი გამოსული დარგობრივი სახელმძღვანელოს თავის ავტორობა (ერთეული ქულა - 15)"
           },
           "points": 15,
           "max_points": 60,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Textbook title, chapter title, year and link.",
+          "hint": "Please give the title of the textbook, the title of the chapter, the year and a link.",
           "icon": "imgIconBook"
         },
         {
           "id": "isu-2-14",
           "code": "2.14",
           "name": {
-            "en": "Textbook or guide published in Georgia (author credited as an ISU professor)",
-            "ka": "საქართველოში გამოცემული დარგობრივი სახელმძღვანელო/გზამკვლევი"
+            "en": "Subject textbook/guide published in Georgia (the author must be credited as an Ilia State University professor) (unit points: 15)",
+            "ka": "საქართველოში გამოცემული დარგობრივი სახელმძღვანელო/გზამკვლევი (ავტორი მოხსენებული უნდა იყოს, როგორც ილიას სახელმწიფო უნივერსიტეტის პროფესორი)(ერთეული ქულა -15)"
           },
           "points": 15,
           "max_points": 60,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Textbook title, year and link.",
+          "hint": "Please give the title of the textbook, the year and a link.",
           "icon": "imgIconBook"
         },
         {
           "id": "isu-2-15",
           "code": "2.15",
           "name": {
-            "en": "Chapter in a textbook or guide published in Georgia (author credited as an ISU professor)",
-            "ka": "საქართველოში გამოცემული დარგობრივი სახელმძღვანელოს/გზამკვლევის თავის ავტორობა"
+            "en": "Author of a chapter in a subject textbook/guide published in Georgia (the author must be credited as an Ilia State University professor) (unit points: 7)",
+            "ka": "საქართველოში გამოცემული დარგობრივი სახელმძღვანელოს/გზამკვლევის თავის ავტორობა (ავტორი მოხსენებული უნდა იყოს, როგორც ილიას სახელმწიფო უნივერსიტეტის პროფესორი)(ერთეული ქულა -7)"
           },
           "points": 7,
           "max_points": 28,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Textbook title, chapter title, year and link.",
+          "hint": "Please give the title of the textbook, the title of the chapter, the year and a link.",
           "icon": "imgIconBook"
         },
         {
           "id": "isu-2-16",
           "code": "2.16",
           "name": {
-            "en": "Professional publication (not peer-reviewed: a research report or a database you created)",
-            "ka": "პროფესიული პუბლიკაცია"
+            "en": "Professional publication (a publication that is not peer-reviewed, is meant for a professional audience and is a report of research carried out by the author or a database they created) (unit points: 5)",
+            "ka": "პროფესიული პუბლიკაცია (პუბლიკაცია, რომელიც არ ითვალისწინებს რეცენზირებას, განკუთვნილია პროფესიული აუდიტორიისათვის და წარმოადგენს ავტორის მიერ ჩატარებული კვლევის ანგარიშს ან მის მიერ შექმნილ მონაცემთა ბაზას) (ერთეულის ქულა -5)"
           },
           "points": 5,
           "max_points": 30,
           "max_entries": 6,
           "variable_points": null,
-          "hint": "Publication title, year and link.",
+          "hint": "Please give the title of the publication, the year and a link.",
           "icon": "imgIconFile2"
         },
         {
           "id": "isu-2-17",
           "code": "2.17",
           "name": {
-            "en": "Leading an international research grant",
-            "ka": "საერთაშორისო კვლევითი გრანტის ხელმძღვანელობა"
+            "en": "Leading an international research grant (unit points: 40)",
+            "ka": "საერთაშორისო კვლევითი გრანტის ხელმძღვანელობა (ერთეულის ქულა 40 ქულა)"
           },
           "points": 40,
           "max_points": 160,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Grant name, year and number.",
+          "hint": "Please give the name, year and number.",
           "icon": "imgIconFlask"
         },
         {
           "id": "isu-2-18",
           "code": "2.18",
           "name": {
-            "en": "Taking part in an international research grant",
-            "ka": "საერთაშორისო კვლევით გრანტში მონაწილეობა"
+            "en": "Taking part in an international research grant (unit points: 20)",
+            "ka": "საერთაშორისო კვლევითი გრანტში მონაწილეობა (ერთეულის ქულა 20)"
           },
           "points": 20,
           "max_points": 80,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Grant name, year and number.",
+          "hint": "Please give the name of the grant, the year and the number.",
           "icon": "imgIconFlask"
         },
         {
           "id": "isu-2-19",
           "code": "2.19",
           "name": {
-            "en": "Leading a national research grant or project",
-            "ka": "ეროვნული კვლევითი გრანტის/პროექტის ხელმძღვანელობა"
+            "en": "Leading a national research grant/project (unit points: 20)",
+            "ka": "ეროვნული კვლევითი გრანტის/პროექტის ხელმძღვანელობა (ერთ. ქულა -20)"
           },
           "points": 20,
           "max_points": 60,
           "max_entries": 3,
           "variable_points": null,
-          "hint": "Grant name, year and number.",
+          "hint": "Please give the name of the grant, the year and the number.",
           "icon": "imgIconFlask"
         },
         {
           "id": "isu-2-20",
           "code": "2.20",
           "name": {
-            "en": "Taking part in a national research grant or project",
-            "ka": "ეროვნულ კვლევით გრანტში/პროექტში ჩართულობა"
+            "en": "Taking part in a national research grant/project (unit points: 15)",
+            "ka": "ეროვნულ კვლევით გრანტში/პროექტში ჩართულობა (ერთ. ქულა -15)"
           },
           "points": 15,
           "max_points": 45,
           "max_entries": 3,
           "variable_points": null,
-          "hint": "Grant name, year and number.",
+          "hint": "Please give the name of the grant, the year and the number.",
           "icon": "imgIconFlask"
         },
         {
           "id": "isu-2-21",
           "code": "2.21",
           "name": {
-            "en": "Leading an ISU research grant",
-            "ka": "ილიას სახელმწიფო უნივერსიტეტის მიერ გაცემული კვლევითი გრანტის ხელმძღვანელობა"
+            "en": "Leading a research grant awarded by Ilia State University (unit points: 10)",
+            "ka": "ილიას სახელმწიფო უნივერსიტეტის მიერ გაცემული კვლევითი გრანტის ხელმძღვანელობა (ერთ. ქულა - 10)"
           },
           "points": 10,
           "max_points": 50,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Name and year.",
+          "hint": "Please give the name and the year.",
           "icon": "imgIconFlask"
         },
         {
           "id": "isu-2-22",
           "code": "2.22",
           "name": {
-            "en": "Taking part in an ISU research grant",
-            "ka": "ილიას სახელმწიფო უნივერსიტეტის მიერ გაცემულ კვლევით გრანტში მონაწილეობა"
+            "en": "Taking part in a research grant awarded by Ilia State University (unit points: 5)",
+            "ka": "ილიას სახელმწიფო უნივერსიტეტის მიერ გაცემულ კვლევით გრანტში მონაწილეობა (ერთ. ქულა - 5)"
           },
           "points": 5,
           "max_points": 25,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Name and year.",
+          "hint": "Please give the name and the year.",
           "icon": "imgIconFlask"
         },
         {
           "id": "isu-2-23",
           "code": "2.23",
           "name": {
-            "en": "Leading any other grant or project that funds at least one student (total salary 1,500 GEL or more)",
-            "ka": "ნებისმიერი სხვა სახის გრანტის/პროექტის ხელმძღვანელობა, რომლის ბიუჯეტში გათვალისწინებულია მინიმუმ 1 სტუდენტის ჩართულობა"
+            "en": "Leading any other kind of grant/project whose budget includes at least 1 student (with a total salary of 1,500 GEL or more) (unit points: 5)",
+            "ka": "ნებისმიერი სხვა სახის გრანტის/პროექტის ხელმძღვანელობა, რომლის ბიუჯეტში გათვალისწინებულია მინიმუმ 1 სტუდენტის ჩართულობა (ჯამური ხელფასით 1500 ლარი ან მეტი) (ერთ. ქულა 5)"
           },
           "points": 5,
           "max_points": 30,
           "max_entries": 6,
           "variable_points": null,
-          "hint": "Name and year.",
+          "hint": "Please give the name and the year.",
           "icon": "imgIconFlask"
         },
         {
           "id": "isu-2-24",
           "code": "2.24",
           "name": {
-            "en": "Member of an international collaboration",
-            "ka": "საერთაშორისო კოლაბორაციის წევრობა"
+            "en": "Membership of an international collaboration (unit points: 5)",
+            "ka": "საერთაშორისო კოლაბორაციის წევრობა (ერთ. ქულა 5)"
           },
           "points": 5,
           "max_points": 25,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Name and year.",
+          "hint": "Please give the name and the year.",
           "icon": "imgIconUsers"
         },
         {
           "id": "isu-2-25",
           "code": "2.25",
           "name": {
-            "en": "Award or scholarship",
-            "ka": "ჯილდო/სტიპენდიები"
+            "en": "Awards/scholarships (unit points: 5)",
+            "ka": "ჯილდო/სტიპენდიები (ერთ. ქულა - 5)"
           },
           "points": 5,
           "max_points": 30,
           "max_entries": 6,
           "variable_points": null,
-          "hint": "Name and year.",
+          "hint": "Please give the name and year.",
           "icon": "imgIconAward"
         },
         {
           "id": "isu-2-26",
           "code": "2.26",
           "name": {
-            "en": "International patent",
-            "ka": "საერთაშორისო პატენტი"
+            "en": "International patent (unit points: 40)",
+            "ka": "საერთაშორისო პატენტი (ერთ. ქულა - 40)"
           },
           "points": 40,
           "max_points": 120,
           "max_entries": 3,
           "variable_points": null,
-          "hint": "Name, year and number.",
+          "hint": "Please give the name, year and number.",
           "icon": "imgIconAward"
         },
         {
           "id": "isu-2-27",
           "code": "2.27",
           "name": {
-            "en": "National patent",
-            "ka": "ეროვნული პატენტი"
+            "en": "National patent (unit points: 15)",
+            "ka": "ეროვნული პატენტი (ერთ. ქულა 15)"
           },
           "points": 15,
           "max_points": 45,
           "max_entries": 3,
           "variable_points": null,
-          "hint": "Name, year and number.",
+          "hint": "Please give the name, year and number.",
           "icon": "imgIconAward"
         },
         {
           "id": "isu-2-28",
           "code": "2.28",
           "name": {
-            "en": "Plenary talk at an international seminar, symposium, conference or congress",
-            "ka": "საერთაშორისო სამეცნიერო სემინარზე/სიმპოზიუმზე/კონფერენციაზე/კონგრესზე პლენარული მოხსენების გაკეთება"
+            "en": "Giving a plenary talk at an international scientific seminar/symposium/conference/congress (unit points: 20)",
+            "ka": "საერთაშორისო სამეცნიერო სემინარზე/სიმპოზიუმზე/კონფერენციაზე/კონგრესზე პლენარული მოხსენების გაკეთება (ერთ. ქულა - 20)"
           },
           "points": 20,
           "max_points": 100,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Event name, year and link.",
+          "hint": "Please give the name of the event, the year and a link.",
           "icon": "imgIconUsers"
         },
         {
           "id": "isu-2-29",
           "code": "2.29",
           "name": {
-            "en": "Talk at an international seminar, symposium, conference or congress",
-            "ka": "საერთაშორისო სამეცნიერო სემინარზე/სიმპოზიუმზე/კონფერენციაზე/კონგრესზე მოხსენების გაკეთება"
+            "en": "Giving a talk at an international scientific seminar/symposium/conference/congress (unit points: 15)",
+            "ka": "საერთაშორისო სამეცნიერო სემინარზე/სიმპოზიუმზე/კონფერენციაზე/კონგრესზე მოხსენების გაკეთება (ერთ. ქულა - 15)"
           },
           "points": 15,
           "max_points": 60,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Event name, year and link.",
+          "hint": "Please give the name of the event, the year and a link.",
           "icon": "imgIconUsers"
         },
         {
           "id": "isu-2-30",
           "code": "2.30",
           "name": {
-            "en": "Poster at an international seminar, symposium, conference or congress",
-            "ka": "საერთაშორისო სამეცნიერო სემინარზე/სიმპოზიუმზე/კონფერენციაზე/კონგრესზე სასტენდო პრეზენტაციის გაკეთება"
+            "en": "Giving a poster presentation at an international scientific seminar/symposium/conference/congress (unit points: 5)",
+            "ka": "საერთაშორისო სამეცნიერო სემინარზე/სიმპოზიუმზე/კონფერენციაზე/კონგრესზე სასტენდო პრეზენტაციის გაკეთება (ერთ. ქულა - 5)"
           },
           "points": 5,
           "max_points": 25,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Event name, year and link.",
+          "hint": "Please give the name of the event, the year and a link.",
           "icon": "imgIconUsers"
         },
         {
           "id": "isu-2-31",
           "code": "2.31",
           "name": {
-            "en": "Talk at a local seminar, symposium, conference or congress",
-            "ka": "ადგილობრივ სემინარზე/სიმპოზიუმზე/კონფერენციაზე/კონგრესზე მოხსენების გაკეთება"
+            "en": "Giving a talk at a local seminar/symposium/conference/congress (unit points: 5)",
+            "ka": "ადგილობრივ სემინარზე/სიმპოზიუმზე/კონფერენციაზე/კონგრესზე მოხსენების გაკეთება (ერთ. ქულა - 5)"
           },
           "points": 5,
           "max_points": 25,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Event name, year and link.",
+          "hint": "Please give the name of the event, the year and a link.",
           "icon": "imgIconUsers"
         },
         {
           "id": "isu-2-32",
           "code": "2.32",
           "name": {
-            "en": "Poster at a local seminar, symposium, conference or congress",
-            "ka": "ადგილობრივ სემინარზე/სიმპოზიუმზე/კონფერენციაზე/კონგრესზე სასტენდო პრეზენტაციის გაკეთება"
+            "en": "Giving a poster presentation at a local seminar/symposium/conference/congress (unit points: 2)",
+            "ka": "ადგილობრივ სემინარზე/სიმპოზიუმზე/კონფერენციაზე/კონგრესზე სასტენდო პრეზენტაციის გაკეთება (ერთ. ქულა - 2)"
           },
           "points": 2,
           "max_points": 10,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Event name, year and link.",
+          "hint": "Please give the name of the event, the year and a link.",
           "icon": "imgIconUsers"
         },
         {
           "id": "isu-2-33",
           "code": "2.33",
           "name": {
-            "en": "Scientific computing software published on GitHub under the university’s name",
-            "ka": "პროგრამული უზრუნველყოფის შემუშავება, რომელიც ეძღვნება სამეცნიერო გამოთვლებს და განთავსებულია github-ზე უნივერსიტეტის სახელით"
+            "en": "Developing software for scientific computing, published on GitHub under the university's name (unit points: 15)",
+            "ka": "პროგრამული უზრუნველყოფის შემუშავება, რომელიც ეძღვნება სამეცნიერო გამოთვლებს და განთავსებულია github-ზე უნივერსიტეტის სახელით (ერთ. ქულა 15)"
           },
           "points": 15,
           "max_points": 45,
           "max_entries": null,
-          "variable_points": "Only one program gets 15 points; each further program gets 5. A co-authored program gets 10.",
-          "hint": "Name, year and link.",
+          "variable_points": "Note: if you developed several programs, only one is worth 15 points; each of the others is worth 5 points. A co-authored program is worth 10 points.",
+          "hint": "Please give the name, year and a link.",
           "icon": "imgIconSettings"
         },
         {
           "id": "isu-2-34",
           "code": "2.34",
           "name": {
-            "en": "Taking part in an architectural project",
-            "ka": "არქიტექტურულ პროექტში მონაწილეობა"
+            "en": "Taking part in an architectural project (unit points: 15)",
+            "ka": "არქ. პროექტში მონაწილეობა (ერთ. ქულა - 15)"
           },
           "points": 15,
           "max_points": 60,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Name, year and link.",
+          "hint": "Please give the name, year and a link.",
           "icon": "imgIconBuilding"
         },
         {
           "id": "isu-2-35",
           "code": "2.35",
           "name": {
-            "en": "Supervising a doctoral dissertation (up to 5 doctoral students)",
-            "ka": "ერთი სადისერტაციო ნაშრომის ხელმძღვანელობა (არაუმეტეს 5 დოქტორანტისა)"
+            "en": "Supervising one doctoral dissertation (no more than 5 doctoral students) (unit points: 20)",
+            "ka": "ერთი სადისერტაციო ნაშრომის ხელმძღვანელობა (არაუმეტეს 5 დოქტორანტისა) (ერთ. ქულა - 20)"
           },
           "points": 20,
           "max_points": 80,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Student’s full name, by academic year. Each dissertation counts only once.",
-          "icon": "imgIconGrad"
+          "hint": "Please give the student's family and first name, by academic year.",
+          "icon": "imgIconGrad",
+          "description": {
+            "en": "Note: points for supervising each dissertation can be given only once.",
+            "ka": "შენიშვნა: ქულები თითოეული სადისერტაციო ნაშრომის ხელმძღვანელობისთვის შეიძლება მხოლოდ ერთხელ იყოს მინიჭებული."
+          }
         },
         {
           "id": "isu-2-36",
           "code": "2.36",
           "name": {
-            "en": "Supervising a master’s thesis (up to 5 theses per academic year)",
-            "ka": "ერთი სამაგისტრო ნაშრომის ხელმძღვანელობა (არაუმეტეს 5 ნაშრომისა ერთ სასწავლო წელს)"
+            "en": "Supervising one master's thesis (no more than 5 theses in one academic year) (unit points: 15)",
+            "ka": "ერთი სამაგისტრო ნაშრომის ხელმძღვანელობა (არაუმეტეს 5 ნაშრომისა ერთ სასწავლო წელს) (ერთეული ქულა - 15)"
           },
           "points": 15,
           "max_points": 150,
           "max_entries": 10,
           "variable_points": null,
-          "hint": "Students’ full names, by year. Each thesis counts only once.",
-          "icon": "imgIconGrad"
+          "hint": "Please give the students' family and first names, by year.",
+          "icon": "imgIconGrad",
+          "description": {
+            "en": "Note: points for supervising each master's thesis can be given only once.",
+            "ka": "შენიშვნა: ქულები თითოეული სამაგისტრო ნაშრომის ხელმძღვანელობისთვის შეიძლება მხოლოდ ერთხელ იყოს მინიჭებული."
+          }
         },
         {
           "id": "isu-2-37",
           "code": "2.37",
           "name": {
-            "en": "Reviewing a doctoral dissertation",
-            "ka": "ერთი სადისერტაციო ნაშრომის რეცენზირება"
+            "en": "Reviewing one doctoral dissertation (unit points: 5)",
+            "ka": "ერთი სადისერტაციო ნაშრომის რეცენზირება (ერთეული ქულა 5)"
           },
           "points": 5,
           "max_points": 20,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Student’s full name and year.",
+          "hint": "Please give the student's family and first name and the year.",
           "icon": "imgIconCheck"
         },
         {
           "id": "isu-2-38",
           "code": "2.38",
           "name": {
-            "en": "Reviewing a master’s thesis",
-            "ka": "ერთი სამაგისტრო ნაშრომის რეცენზირება"
+            "en": "Reviewing one master's thesis (unit points: 5)",
+            "ka": "ერთი სამაგისტრო ნაშრომის რეცენზირება (ერთეული ქულა 5)"
           },
           "points": 5,
           "max_points": 30,
           "max_entries": 6,
           "variable_points": null,
-          "hint": "Student’s full name and year.",
+          "hint": "Please give the student's family and first name and the year.",
           "icon": "imgIconCheck"
         },
         {
           "id": "isu-2-39",
           "code": "2.39",
           "name": {
-            "en": "Mentoring a student group in practice research (per semester)",
-            "ka": "სტუდენტთა ჯგუფის მენტორობა პრაქტიკის კვლევის საქმიანობაში"
+            "en": "Mentoring a group of students in practice research (unit points: 2 (over one semester))",
+            "ka": "სტუდენტთა ჯგუფის მენტორობა პრაქტიკის კვლევის საქმიანობაში (ერთ. ქულა - 2 ქულა (ერთი სემესტრის განმავლობაში)"
           },
           "points": 2,
           "max_points": 20,
           "max_entries": 10,
           "variable_points": null,
-          "hint": "Students’ full names and semesters.",
+          "hint": "Please give the students' family and first names and the semesters.",
           "icon": "imgIconUsers"
         },
         {
           "id": "isu-2-40",
           "code": "2.40",
           "name": {
-            "en": "Editor or associate editor of an international peer-reviewed journal",
-            "ka": "საერთაშორისო სამეცნიერო რეფერირებადი ჟურნალის რედაქტორობა ან ასოცირებული რედაქტორობა"
+            "en": "Editor or associate editor of an international peer-reviewed scientific journal (unit points: 10)",
+            "ka": "საერთაშორისო სამეცნიერო რეფერირებადი ჟურნალის რედაქტორობა ან ასოცირებული რედაქტორობა (ერთეულის ქულა 10)"
           },
           "points": 10,
           "max_points": 30,
           "max_entries": 3,
           "variable_points": null,
-          "hint": "Journal name and link.",
+          "hint": "Please give the name of the journal and a link.",
           "icon": "imgIconEdit"
         },
         {
           "id": "isu-2-41",
           "code": "2.41",
           "name": {
-            "en": "Editor of a local peer-reviewed journal",
-            "ka": "ადგილობრივი სამეცნიერო რეფერირებადი ჟურნალის რედაქტორობა"
+            "en": "Editor of a local peer-reviewed scientific journal (unit points: 5)",
+            "ka": "ადგილობრივი სამეცნიერო რეფერირებადი ჟურნალის რედაქტორობა (ერთეული ქულა 5)"
           },
           "points": 5,
           "max_points": 20,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Journal name and link.",
+          "hint": "Please give the name of the journal and a link.",
           "icon": "imgIconEdit"
         },
         {
           "id": "isu-2-42",
           "code": "2.42",
           "name": {
-            "en": "Editorial board member of an international peer-reviewed journal",
-            "ka": "საერთაშორისო სამეცნიერო რეფერირებადი ჟურნალის რედკოლეგიის წევრობა"
+            "en": "Member of the editorial board of an international peer-reviewed scientific journal (unit points: 3)",
+            "ka": "საერთაშორისო სამეცნიერო რეფერირებადი ჟურნალის რედკოლეგიის წევრობა (ერთეული ქულა 3)"
           },
           "points": 3,
           "max_points": 15,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Journal name and link.",
+          "hint": "Please give the name of the journal and a link.",
           "icon": "imgIconEdit"
         },
         {
           "id": "isu-2-43",
           "code": "2.43",
           "name": {
-            "en": "Editorial board member of a local peer-reviewed journal",
-            "ka": "ადგილობრივი სამეცნიერო რეფერირებადი ჟურნალის რედკოლეგიის წევრობა"
+            "en": "Member of the editorial board of a local peer-reviewed scientific journal (unit points: 2)",
+            "ka": "ადგილობრივი სამეცნიერო რეფერირებადი ჟურნალის რედკოლეგიის წევრობა (ერთეული ქულა 2)"
           },
           "points": 2,
           "max_points": 10,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Journal name and link.",
+          "hint": "Please give the name of the journal and a link.",
           "icon": "imgIconEdit"
         },
         {
           "id": "isu-2-44",
           "code": "2.44",
           "name": {
-            "en": "Peer review of international conference proceedings",
-            "ka": "საერთაშორისო კონფერენციის მასალების სამეცნიერო რეფერირება"
+            "en": "Peer review of international conference proceedings (unit points: 5)",
+            "ka": "საერთაშორისო კონფერენციის მასალების სამეცნიერო რეფერირება (ერთ. ქულა 5)"
           },
           "points": 5,
           "max_points": 20,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Conference name, year and link.",
+          "hint": "Please give the name of the conference, the year and a link.",
           "icon": "imgIconCheck"
         },
         {
           "id": "isu-2-45",
           "code": "2.45",
           "name": {
-            "en": "Peer review of local conference proceedings",
-            "ka": "ადგილობრივი კონფერენციის მასალების სამეცნიერო რეფერირება"
+            "en": "Peer review of local conference proceedings (unit points: 2)",
+            "ka": "ადგილობრივი კონფერენციის მასალების სამეცნიერო რეფერირება (ერთ. ქულა 2)"
           },
           "points": 2,
           "max_points": 10,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Conference name, year and link.",
+          "hint": "Please give the name of the conference, the year and a link.",
           "icon": "imgIconCheck"
         }
       ]
@@ -777,112 +785,112 @@
           "id": "isu-3-1",
           "code": "3.1",
           "name": {
-            "en": "Organising an international conference",
-            "ka": "საერთაშორისო კონფერენციების ორგანიზება"
+            "en": "Organising international conferences (unit points: 20)",
+            "ka": "საერთაშორისო კონფერენციების ორგანიზება (ერთ. ქულა 20)"
           },
           "points": 20,
           "max_points": 60,
           "max_entries": 3,
           "variable_points": null,
-          "hint": "Conference name, year and link.",
+          "hint": "Please give the name of the conference, the year and a link.",
           "icon": "imgIconUsers"
         },
         {
           "id": "isu-3-2",
           "code": "3.2",
           "name": {
-            "en": "Organising a seasonal school",
-            "ka": "სეზონური სკოლების ორგანიზება"
+            "en": "Organising seasonal schools (unit points: 10)",
+            "ka": "სეზონური სკოლების ორგანიზება (ერთ. ქულა 10)"
           },
           "points": 10,
           "max_points": 50,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Name and year.",
+          "hint": "Please give the name and the year.",
           "icon": "imgIconGrad"
         },
         {
           "id": "isu-3-3",
           "code": "3.3",
           "name": {
-            "en": "Creating or running a certificate programme or training course (LLL)",
-            "ka": "სასერტიფიკატო პროგრამების/ტრენინგ კურსების შექმნა, განხორციელება (LLL)"
+            "en": "Creating and running certificate programmes/training courses (LLL) (unit points: 5)",
+            "ka": "სასერტიფიკატო პროგრამების/ტრენინგ კურსების შექმნა, განხორციელება (LLL) (ერთ. ქულა 5)"
           },
           "points": 5,
           "max_points": 20,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Name and year.",
+          "hint": "Please give the name and the year.",
           "icon": "imgIconGrad"
         },
         {
           "id": "isu-3-4",
           "code": "3.4",
           "name": {
-            "en": "Organising an international or local workshop (externally funded)",
-            "ka": "საერთაშორისო ან ადგილობრივი ვორქშოფის ორგანიზება (გრანტი გარე რესურსებით მიღებული)"
+            "en": "Organising an international or local workshop (grant obtained from external resources) (unit points: 10)",
+            "ka": "საერთაშორისო ან ადგილობრივი ვორქშოფის ორგანიზება (გრანტი გარე რესურსებით მიღებული) (ერთ. ქულა 10)"
           },
           "points": 10,
           "max_points": 40,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Name and year.",
+          "hint": "Please give the name and the year.",
           "icon": "imgIconUsers"
         },
         {
           "id": "isu-3-5",
           "code": "3.5",
           "name": {
-            "en": "Serving on international, government, expert or other commissions and organisations",
-            "ka": "საერთაშორისო, სამთავრობო, საექსპერტო და სხვა კომისიებსა და ორგანიზაციებში მონაწილეობა"
+            "en": "Taking part in international, government, expert and other commissions and organisations (unit points: 5)",
+            "ka": "საერთაშორისო, სამთავრობო, საექსპერტო და სხვა კომისიებსა და ორგანიზაციებში მონაწილეობა (ერთ. ქულა 5)"
           },
           "points": 5,
           "max_points": 25,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Name and year.",
+          "hint": "Please give the name and the year.",
           "icon": "imgIconBuilding"
         },
         {
           "id": "isu-3-6",
           "code": "3.6",
           "name": {
-            "en": "Organising professional development trainings or workshops",
-            "ka": "პროფესიული განვითარების ტრენინგების, ვორქშოფების ორგანიზება"
+            "en": "Organising professional development trainings and workshops (unit points: 10)",
+            "ka": "პროფესიული განვითარების ტრენინგების, ვორქშოფების ორგანიზება (ერთ. ქულა 10)"
           },
           "points": 10,
           "max_points": 40,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Name and year.",
+          "hint": "Please give the name and the year.",
           "icon": "imgIconUsers"
         },
         {
           "id": "isu-3-7",
           "code": "3.7",
           "name": {
-            "en": "Attending professional development trainings or workshops",
-            "ka": "პროფესიული განვითარების ტრენინგებზე, ვორქშოფებზე დასწრება"
+            "en": "Attending professional development trainings and workshops (unit points: 2)",
+            "ka": "პროფესიული განვითარების ტრენინგებზე, ვორქშოფებზე დასწრება (ერთ. ქულა 2)"
           },
           "points": 2,
           "max_points": 10,
           "max_entries": 5,
           "variable_points": null,
-          "hint": "Name and year.",
+          "hint": "Please give the name and the year.",
           "icon": "imgIconUser"
         },
         {
           "id": "isu-3-8",
           "code": "3.8",
           "name": {
-            "en": "Public lecture",
-            "ka": "საჯარო ლექცია"
+            "en": "Public lecture (unit points: 2)",
+            "ka": "საჯარო ლექცია (ერთ.ქულა 2)"
           },
           "points": 2,
           "max_points": 8,
           "max_entries": 4,
           "variable_points": null,
-          "hint": "Name and year.",
+          "hint": "Please give the name and the year.",
           "icon": "imgIconUsers"
         }
       ]

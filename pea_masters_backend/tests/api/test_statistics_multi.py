@@ -251,6 +251,6 @@ def test_through_the_api_with_the_same_access(as_admin, base, team):  # noqa: F8
     assert logged["x_label"] == "log(1 + Entries sent)"
     data = team["head"].post(f"{base}/statistics/dataset", json={
         "period_id": period_id, "form_ref": "isu-self-assessment"}).json()
-    assert data["names_ka"]["ISU academic staff self-assessment"]
+    assert data["names_ka"]["ISU School of Technology academic staff self-assessment form - 2023"]
     assert data["overview"]["duplicates"] == {"dois": [], "names": []}
     assert next(v for v in data["variables"] if v["key"] == "citations")["source"].startswith("Web of Science")

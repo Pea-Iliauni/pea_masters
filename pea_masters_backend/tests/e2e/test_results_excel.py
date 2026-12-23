@@ -24,7 +24,7 @@ KATE = ("kate.coordinator@iliauni.edu.ge", "Kate Coordinator")
 LASHA = ("lasha.submitted@iliauni.edu.ge", "Lasha Submitted")
 MARI = ("mari.draft@iliauni.edu.ge", "Mari Draft")
 NIKA = ("nika.noform@iliauni.edu.ge", "Nika Noform")
-ARTICLE = "isu-2-1"  # 2.1 Article in an indexed journal: 50 points
+ARTICLE = "isu-2-1"  # 2.1 Article in a journal with an impact factor above 0.5: 50 points
 
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
@@ -136,7 +136,7 @@ def test_a_coordinator_downloads_results_and_one_evaluation(admin_page: Page, or
         "Waiting for review", "50", "100")
     counts = (lasha_row["Entries"], lasha_row["Approved"], lasha_row["Rejected"], lasha_row["Waiting"])
     assert counts == ("2", "1", "1", "0")
-    assert lasha_row["II Research (approved)"] == "50" and lasha_row["Meets the total minimum"] == "No"
+    assert lasha_row["II Research (approved)"] == "50" and lasha_row["Meets the total minimum"] == ""  # no minimum
     assert lasha_row["Department"] == "Exports" and lasha_row["Faculty"] == FACULTY
     assert (rows_by_name[MARI[1]]["Status"], rows_by_name[MARI[1]]["Score (approved)"]) == ("Not submitted yet", "")
     assert rows_by_name[NIKA[1]]["Status"] == "No form sent"
@@ -154,7 +154,7 @@ def test_a_coordinator_downloads_results_and_one_evaluation(admin_page: Page, or
     assert set(book) == {"Summary", "Entries", "About"}
     summary = {row[0]: row[1] if len(row) > 1 else "" for row in book["Summary"] if row}
     assert (summary["Person"], summary["Email"], summary["Status"]) == (LASHA[1], LASHA[0], "Waiting for review")
-    assert (summary["Score from approved entries"], summary["Total minimum"]) == ("50", "200")
+    assert (summary["Score from approved entries"], summary["Total minimum"]) == ("50", "")
     entries = {row[3]: dict(zip(book["Entries"][0], row, strict=False)) for row in book["Entries"][1:]}
     article = entries["Barley roots, Plant Cell 2024"]
     assert (article["Item"], article["Points"], article["Decision"]) == ("2.1", "50", "Rejected")

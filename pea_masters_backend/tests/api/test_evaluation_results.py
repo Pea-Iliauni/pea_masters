@@ -28,7 +28,7 @@ def test_scores_count_submitted_entries_part_by_part(as_admin, base, team):  # n
     assert (nino["entries"], nino["approved"], nino["rejected"], nino["waiting"]) == (3, 1, 1, 1)
     assert nino["score"] == 50  # the approved article (2.1 counts 50)
     assert nino["claimed"] >= nino["score"]  # every article sent, within the form's limits
-    assert nino["total_minimum"] == 200
+    assert nino["total_minimum"] is None  # the ISU form has none, only minimums per part
     parts = {part["id"]: part for part in nino["parts"]}
     assert sum(part["score"] for part in nino["parts"]) == nino["score"]
     assert parts["research"]["score"] == 50 and parts["research"]["min"] == 60
@@ -37,7 +37,7 @@ def test_scores_count_submitted_entries_part_by_part(as_admin, base, team):  # n
     # The review page shows the same, part by part
     review = head.get(f"{base}/evaluations/{evaluation_id}").json()
     assert [p["score"] for p in review["parts"]] == [p["score"] for p in nino["parts"]]
-    assert review["total_minimum"] == 200
+    assert review["total_minimum"] is None
 
 
 def test_a_form_not_submitted_yet_has_its_state_but_no_scores(as_admin, base, team):  # noqa: F811

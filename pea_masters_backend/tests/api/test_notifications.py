@@ -24,7 +24,7 @@ def test_evaluation_events_notify_the_right_people(as_admin, base, team):  # noq
     sent = inbox(nino)["items"][0]
     assert (sent["kind"], sent["title"], sent["link"], sent["read"]) == (
         "form_sent", "Your evaluation form is here", "/evaluation-form", False)
-    assert "Annual evaluation: ISU academic staff self-assessment" in sent["detail"]
+    assert "Annual evaluation: ISU School of Technology academic staff self-assessment form - 2023" in sent["detail"]
     assert kinds(head) == []  # nobody hears about their own actions
 
     evaluation_id = mine(nino)["id"]

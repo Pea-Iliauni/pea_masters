@@ -97,7 +97,7 @@ def test_the_same_people_are_compared_earlier_period_first(as_admin, base, two_y
     assert (result["rose"], result["fell"], result["same"]) == (1, 1, 0)
     score = next(m for m in result["measures"] if m["key"] == "score")
     assert (score["before"], score["now"], score["change"], score["n"]) == (100, 125, 25, 2)
-    assert result["meets"] == {"n": 2, "before": 0, "now": 0, "gained": 0, "lost": 0, "p": None}
+    assert result["meets"] is None  # the ISU form has no total minimum to meet
     assert any("“This year” hasn't closed yet" in w for w in result["warnings"])
     assert any("Only 2 people" in w for w in result["warnings"])
     assert not any("form changed" in w for w in result["warnings"])

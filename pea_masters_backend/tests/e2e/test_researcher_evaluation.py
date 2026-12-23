@@ -28,7 +28,8 @@ DEPARTMENT = "Plant Genetics"
 HEAD = ("Nino Head", "nino.head.e2e@iliauni.edu.ge")
 RESEARCHER = ("Eka Researcher", "eka.researcher.e2e@iliauni.edu.ge")
 PERIOD = "Annual evaluation (browser tests)"
-ARTICLE = "isu-2-1"  # 2.1 Article in an indexed journal
+ARTICLE = "isu-2-1"  # 2.1 Article in a journal with an impact factor above 0.5
+INDICATOR = re.compile(r"^\d+\.\d+\.1 Performance indicator")  # "2.1.1 Performance indicator", as on the Google Form
 PDF = b"%PDF-1.7\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n"
 
 
@@ -109,11 +110,12 @@ def test_send_fill_in_submit_and_resubmit(admin_page: Page, organization, google
     # 3. The researcher fills it in: an article with its evidence, and one saved without
     page.reload()
     expect(page.get_by_role("heading", name="Evaluation form", level=1)).to_be_visible()
-    expect(page.get_by_text(f"{PERIOD} · ISU academic staff self-assessment")).to_be_visible()
+    expect(page.get_by_text(f"{PERIOD} · ISU School of Technology academic staff self-assessment form - "
+                            "2023")).to_be_visible()
     page.get_by_role("tab", name=re.compile("II · Research")).click()
     record_card(page, ARTICLE).get_by_role("button", name="Add entry").click()
     dialog = page.get_by_role("dialog")
-    dialog.get_by_label(re.compile("^Performance indicator")).fill("Allelic diversity of Caucasian landraces")
+    dialog.get_by_label(INDICATOR).fill("Allelic diversity of Caucasian landraces")
     dialog.locator("#evaluation-evidence").set_input_files(
         files=[{"name": "landraces.pdf", "mimeType": "application/pdf", "buffer": PDF}])
     expect(dialog.get_by_role("link", name="landraces.pdf")).to_be_visible()
@@ -123,7 +125,7 @@ def test_send_fill_in_submit_and_resubmit(admin_page: Page, organization, google
 
     record_card(page, ARTICLE).get_by_role("button", name="Add entry").click()
     dialog = page.get_by_role("dialog")
-    dialog.get_by_label(re.compile("^Performance indicator")).fill("Transcriptomics of heat stress response")
+    dialog.get_by_label(INDICATOR).fill("Transcriptomics of heat stress response")
     dialog.get_by_role("button", name="Save entry").click()
     expect(dialog.get_by_role("alert")).to_contain_text("Attach an evidence file, or save this entry as a draft.")
     dialog.get_by_role("button", name="Save as draft").click()
@@ -185,7 +187,7 @@ def test_send_fill_in_submit_and_resubmit(admin_page: Page, organization, google
     dialog = page.get_by_role("dialog")
     expect(dialog).to_contain_text(HEAD[0])
     expect(dialog).to_contain_text(HEAD[1])
-    expect(dialog.get_by_label("Subject")).to_have_value(re.compile("2.1 Article in an indexed journal"))
+    expect(dialog.get_by_label("Subject")).to_have_value(re.compile("2.1 Article in a peer-reviewed journal"))
     expect(dialog.get_by_label("Message")).to_have_value(re.compile("Allelic diversity of Caucasian landraces"))
     gmail = parse_qs(urlparse(dialog.get_by_role("link", name="Open in Gmail").get_attribute("href")).query)
     assert gmail["to"] == [HEAD[1]] and gmail["authuser"] == [RESEARCHER[1]]
@@ -201,7 +203,7 @@ def test_send_fill_in_submit_and_resubmit(admin_page: Page, organization, google
     # ...then a new article is added and the form resubmitted
     record_card(page, ARTICLE).get_by_role("button", name="Add entry").click()
     dialog = page.get_by_role("dialog")
-    dialog.get_by_label(re.compile("^Performance indicator")).fill("Heat-shock proteins in Caucasian wheat (2026)")
+    dialog.get_by_label(INDICATOR).fill("Heat-shock proteins in Caucasian wheat (2026)")
     dialog.get_by_role("button", name="Save as draft").click()
     expect(page.get_by_text("Changes so far: 1 new or changed entry")).to_be_visible()
     page.get_by_role("button", name="Review & resubmit").click()
@@ -351,7 +353,7 @@ def test_articles_are_checked_in_web_of_science(admin_page: Page, organization, 
     expect(dialog).to_contain_text("PLANTA, 2025 · cited 14 times")
     expect(dialog).not_to_contain_text("among the")
     dialog.get_by_role("button", name="Use this citation").click()
-    expect(dialog.get_by_label(re.compile("^Performance indicator"))).to_have_value(
+    expect(dialog.get_by_label(INDICATOR)).to_have_value(
         "Schulz, Karin; Admin, Test (2025). Heat-shock proteins in Caucasian wheat. PLANTA, 261(2), 12-25.")
     shot(page, "evaluation-04-wos-indexed")
     dialog.get_by_role("button", name="Save as draft").click()
@@ -382,7 +384,7 @@ def test_articles_are_checked_in_web_of_science(admin_page: Page, organization, 
     expect(dialog).to_contain_text("The journal Planta is in Web of Science's journal list")
     expect(dialog.get_by_role("link", name="Journal in JCR")).to_have_attribute("href", "https://www.webofscience.com/jcr/planta")
     dialog.get_by_role("button", name="Use this citation").click()
-    expect(dialog.get_by_label(re.compile("^Performance indicator"))).to_have_value(
+    expect(dialog.get_by_label(INDICATOR)).to_have_value(
         "Admin, Test (2026). Cold tolerance of Svanetian barley. Planta.")
     shot(page, "evaluation-05-not-yet-indexed")
     dialog.get_by_role("button", name="Save as draft").click()
@@ -440,7 +442,7 @@ def test_publications_are_found_by_researcher_id(admin_page: Page, organization,
     missing.locator("li", has_text="Root architecture").get_by_role("button", name="Add").click()
     dialog = page.get_by_role("dialog")
     expect(dialog.get_by_label(re.compile("^DOI"))).to_have_value(fake_clarivate.SECOND)
-    expect(dialog.get_by_label(re.compile("^Performance indicator"))).to_have_value(
+    expect(dialog.get_by_label(INDICATOR)).to_have_value(
         re.compile("Root architecture of drought-tolerant wheat"))
     expect(dialog.get_by_label("Form item")).to_have_value(ARTICLE)
     dialog.get_by_role("button", name="Save as draft").click()
@@ -452,7 +454,7 @@ def test_publications_are_found_by_researcher_id(admin_page: Page, organization,
     dialog = page.get_by_role("dialog")
     dialog.get_by_label(re.compile("^DOI")).fill(fake_clarivate.INDEXED)
     expect(dialog).to_contain_text("This DOI is already in this item")
-    dialog.get_by_label(re.compile("^Performance indicator")).fill("Same article again")
+    dialog.get_by_label(INDICATOR).fill("Same article again")
     dialog.get_by_role("button", name="Save as draft").click()
     expect(dialog.get_by_role("alert")).to_contain_text("An article counts once")
     dialog.get_by_role("button", name="Cancel").click()
@@ -661,7 +663,7 @@ def test_the_evaluation_form_offers_outputs_from_the_profile(admin_page: Page, s
     # Adding it opens a filled-in entry: a citation, and its DOI
     card.get_by_role("button", name="Add Caucasian wheat landraces: genotype data").click()
     dialog = page.get_by_role("dialog")
-    expect(dialog.get_by_label(re.compile("^Performance indicator"))).to_have_value(
+    expect(dialog.get_by_label(INDICATOR)).to_have_value(
         "Admin T (2025). Caucasian wheat landraces: genotype data (version 2.1) [Dataset]. Zenodo.")
     expect(dialog.get_by_label(re.compile("^DOI"))).to_have_value(DATACITE_DOI)
     dialog.get_by_role("button", name="Save as draft").click()
@@ -672,7 +674,7 @@ def test_the_evaluation_form_offers_outputs_from_the_profile(admin_page: Page, s
     record_card(page, ARTICLE).get_by_role("button", name="Add entry").click()
     dialog = page.get_by_role("dialog")
     dialog.get_by_label("Fill in from my profile").select_option(label="Barley in the Caucasus (2022)")
-    expect(dialog.get_by_label(re.compile("^Performance indicator"))).to_have_value(
+    expect(dialog.get_by_label(INDICATOR)).to_have_value(
         "Admin T (2022). Barley in the Caucasus. Genetic Resources.")
     expect(dialog.get_by_label(re.compile("^DOI"))).to_have_value("10.5555/pea.e2e.orcid-1")
     dialog.get_by_role("button", name="Cancel").click()
