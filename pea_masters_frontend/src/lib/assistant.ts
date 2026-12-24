@@ -1,11 +1,11 @@
 import { useEffect, useSyncExternalStore } from "react"
 import { api, ApiError, toError, type Detail } from "./api"
-import { useSession } from "./auth"
+import { getSession, useSession } from "./auth"
 import type { Language } from "./language-context"
 
 /**
- * EVA, the assistant (app/assistant.py). The conversation lives only here, in memory, while the panel is open:
- * closing the panel or reloading the page forgets it, and the server never stores it.
+ * EVA, the assistant (app/assistant.py). The conversation lives only here, in memory: closing the chat window keeps
+ * it, while "New chat", signing out or reloading the page forgets it. The server never stores it.
  */
 
 export type AssistantRole = "admin" | "coordinator" | "member"
@@ -67,10 +67,15 @@ const getSnapshot = () => state
 
 /** Whether EVA is on for this person, the button's attention state and the suggestions */
 export async function refreshAssistant(userId: string | null) {
-  if (!userId) { set({ me: null, forUser: null, open: false, messages: [], suggestions: null }); return }
-  set({ forUser: userId })
+  // Someone else (or nobody): the previous person's conversation goes, also an answer still being written
+  if (userId !== state.forUser) {
+    newChat()
+    set({ me: null, open: false, suggestions: null, forUser: userId })
+  }
+  if (!userId) return
   try {
     const me = await api<AssistantMe>("/me/assistant")
+    if (state.forUser !== userId) return // signed out meanwhile
     set({ me })
     if (me.enabled) await refreshSuggestions()
   } catch {
@@ -97,16 +102,21 @@ export function useAssistant(): State {
   return current
 }
 
+/** When the signed-in pages close: forgets the conversation if that was because of signing out */
+export function forgetAfterSignOut() {
+  if (!getSession()) void refreshAssistant(null)
+}
+
 export function openAssistant() {
   set({ open: true })
 }
 
-/** Closing forgets the conversation: chats aren't saved */
+/** Closing only hides the chat window: the conversation stays, and an answer being written carries on */
 export function closeAssistant() {
-  controller?.abort()
-  set({ open: false, messages: [], busy: false, tool: null, error: null })
+  set({ open: false })
 }
 
+/** Forgets the conversation */
 export function newChat() {
   controller?.abort()
   set({ messages: [], busy: false, tool: null, error: null })

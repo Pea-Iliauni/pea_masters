@@ -1,7 +1,7 @@
-"""EVA, PEA's AI assistant: answers questions about a person's own PEA data in a side panel, and suggests what to do.
+"""EVA, PEA's AI assistant: answers questions about a person's own PEA data in a chat window, and suggests what to do.
 
     Read-only     EVA's tools only read (app/assistant_tools.py), with the person's own permissions. It changes nothing.
-    Not saved     the conversation lives in the browser while the panel is open. The server keeps only how many
+    Not saved     the conversation lives in the browser until the page reloads. The server keeps only how many
                   questions and tokens each person used per day (assistant_usage), for the limits.
     Off by        an organization's Admins switch EVA on per role (Researchers, Coordinators, Admins), set a daily
     default       limit per person and a monthly total for the organization, and choose the model.

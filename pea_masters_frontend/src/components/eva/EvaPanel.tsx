@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type Ref } from "react"
+import { createPortal } from "react-dom"
 import { useLocation } from "react-router"
-import { SendHorizontal } from "lucide-react"
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
-import { askEva, closeAssistant, newChat, openAssistant, useAssistant, type AssistantRole } from "@/lib/assistant"
+import { Maximize2, Minimize2, SendHorizontal, X } from "lucide-react"
+import { askEva, closeAssistant, forgetAfterSignOut, newChat, openAssistant, useAssistant, type AssistantRole } from "@/lib/assistant"
 import { msg, useT } from "@/lib/i18n"
 import { useLanguage } from "@/lib/language-context"
 import { EvaFace, type EvaMood } from "./EvaFace"
@@ -46,39 +46,69 @@ function Answer({ text }: { text: string }) {
   return <>{blocks}</>
 }
 
-/** The EVA button in the top bar; shows only when EVA is on for this person */
-export function EvaButton() {
-  const t = useT()
-  const { me, suggestions } = useAssistant()
+// Phones: the chat always fills the screen. Keep in sync with eva.css.
+const PHONE = "(max-width: 639.98px)"
+const subscribePhone = (onChange: () => void) => {
+  const query = window.matchMedia(PHONE)
+  query.addEventListener("change", onChange)
+  return () => query.removeEventListener("change", onChange)
+}
+const isPhone = () => window.matchMedia(PHONE).matches
+
+/**
+ * EVA on every signed-in page: a round face in the bottom-right corner that opens into a chat window. The page stays
+ * usable next to the window; expanded, the window fills the screen. Shows only when EVA is on for this person.
+ * Rendered in <body>, next to the app, so the app can be switched off (inert) behind the full-screen window.
+ */
+export function EvaWidget() {
+  const { me, open } = useAssistant()
+  const [draft, setDraft] = useState("") // here, so closing the window keeps an unsent question
+  const launcherRef = useRef<HTMLButtonElement>(null)
+  const wasOpen = useRef(false)
+
+  useEffect(() => forgetAfterSignOut, [])
+
+  // Closing the window hands the keyboard back to the face
+  useEffect(() => {
+    if (wasOpen.current && !open) launcherRef.current?.focus()
+    wasOpen.current = open
+  }, [open])
+
   if (!me?.available) return null
+  return createPortal(open ? <EvaPanel draft={draft} setDraft={setDraft} /> : <EvaLauncher ref={launcherRef} />, document.body)
+}
+
+function EvaLauncher({ ref }: { ref: Ref<HTMLButtonElement> }) {
+  const t = useT()
+  const { me, suggestions, busy } = useAssistant()
   const count = suggestions?.length ?? 0
   // The attention face for a returned form or a near deadline; otherwise a badge with the number of suggestions
   const notes = [
-    me.attention === "returned" ? t("Your form was returned")
-      : me.attention === "deadline" ? (me.days_left === 0 ? t("Today is the last day") : t(me.days_left === 1 ? "{n} day left" : "{n} days left", { n: me.days_left ?? 0 }))
+    me?.attention === "returned" ? t("Your form was returned")
+      : me?.attention === "deadline" ? (me.days_left === 0 ? t("Today is the last day") : t(me.days_left === 1 ? "{n} day left" : "{n} days left", { n: me.days_left ?? 0 }))
         : "",
     count ? t(count === 1 ? "1 suggestion" : "{n} suggestions", { n: count }) : "",
   ].filter(Boolean)
-  const mood: EvaMood = me.attention ? "attention" : count ? "notification" : "idle"
+  const mood: EvaMood = busy ? "thinking" : me?.attention ? "attention" : "idle"
   return (
-    <>
-      <button type="button" className={`eva-button${me.attention ? " needs-attention" : ""}`} onClick={openAssistant}
-        aria-label={[t("Ask EVA, your assistant"), ...notes].join(" · ")} title={notes.join(" · ") || undefined}>
-        <EvaFace variant="dot" size={28} mood={mood} />
-        <span>EVA</span>
-        {count > 0 && <b className="eva-button-badge" aria-hidden="true">{count > 9 ? "9+" : count}</b>}
-      </button>
-      <EvaPanel />
-    </>
+    <button ref={ref} type="button" className={`eva-launcher${me?.attention ? " needs-attention" : ""}`} onClick={openAssistant}
+      aria-haspopup="dialog" aria-label={[t("Ask EVA, your assistant"), ...notes].join(" · ")} title={["EVA", ...notes].join(" · ")}>
+      <EvaFace variant="dot" size={46} mood={mood} />
+      {count > 0 && <b className="eva-launcher-badge" aria-hidden="true">{count > 9 ? "9+" : count}</b>}
+    </button>
   )
 }
 
-function EvaPanel() {
+function EvaPanel({ draft, setDraft }: { draft: string; setDraft: (draft: string) => void }) {
   const t = useT()
   const { language } = useLanguage()
   const { pathname } = useLocation()
-  const { me, open, messages, busy, tool, error } = useAssistant()
-  const [draft, setDraft] = useState("")
+  const { me, messages, busy, tool, error } = useAssistant()
+  const [expanded, setExpanded] = useState(false)
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false)
+  const full = expanded || phone
+  const panelRef = useRef<HTMLElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
   const left = me ? Math.max(0, me.daily_limit - me.used_today) : 0
@@ -92,6 +122,30 @@ function EvaPanel() {
     const list = listRef.current
     if (list) list.scrollTop = list.scrollHeight
   }, [messages, tool, error])
+
+  // Ready to type. On phones only the window gets the focus, so the keyboard doesn't cover the welcome.
+  useEffect(() => { (isPhone() ? panelRef.current : inputRef.current)?.focus() }, [])
+
+  // Full screen covers the app, so the keyboard and screen readers mustn't wander into it
+  useEffect(() => {
+    const app = document.getElementById("root")
+    if (!full || !app) return
+    app.inert = true
+    return () => { app.inert = false }
+  }, [full])
+
+  // Escape: full screen back to the window, then closed. Next to the page, only while the chat has the focus:
+  // the page's own dialogs and menus use Escape too.
+  useEffect(() => {
+    const onEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return
+      if (!full && !panelRef.current?.contains(document.activeElement)) return
+      if (expanded && !phone) setExpanded(false)
+      else closeAssistant()
+    }
+    document.addEventListener("keydown", onEscape)
+    return () => document.removeEventListener("keydown", onEscape)
+  }, [full, expanded, phone])
 
   const send = (text: string) => {
     if (!text.trim() || busy || outOfQuestions) return
@@ -107,50 +161,55 @@ function EvaPanel() {
   }
 
   return (
-    <Sheet open={open} onOpenChange={next => { if (!next) { closeAssistant(); setDraft("") } }}>
-      <SheetContent className="eva-panel">
-        <header className="eva-panel-header">
-          <EvaFace variant="classic" mood={mood} size={52} />
-          <div>
-            <SheetTitle>EVA</SheetTitle>
-            <SheetDescription>{t(left === 1 ? "Your PEA assistant · {n} question left today" : "Your PEA assistant · {n} questions left today", { n: left })}</SheetDescription>
-          </div>
-        </header>
-
-        <div className="eva-messages" ref={listRef} aria-live="polite" aria-busy={busy}>
-          {messages.length === 0 && (
-            <div className="eva-welcome">
-              <EvaFace variant="companion" mood={outOfQuestions ? "sleeping" : "welcoming"} size={100} className="eva-float" />
-              <h3>{t("Hi, I'm EVA")}</h3>
-              <p>{t("I can answer questions about your PEA data: your profile, research outputs and evaluation. I can only read; I don't change anything.")}</p>
-              {!outOfQuestions && me?.role && (
-                <div className="eva-starters">
-                  {starters[me.role].map(question => <button key={question} type="button" onClick={() => send(t(question))}>{t(question)}</button>)}
-                </div>
-              )}
-            </div>
-          )}
-          {messages.map(message => message.role === "user"
-            ? <div key={message.id} className="eva-message from-user"><div className="eva-bubble">{message.text}</div></div>
-            : message.text && <div key={message.id} className="eva-message from-eva"><EvaFace variant="dot" size={36} /><div className="eva-bubble"><Answer text={message.text} /></div></div>)}
-          {busy && (tool || waiting) && <p className="eva-status" role="status">{tool ? t(toolLabels[tool] ?? msg("Looking it up…")) : t("Thinking…")}</p>}
-          {error && <div className="eva-error" role="alert"><EvaFace variant="dot" mood="confused" size={30} />{t(error.message)}</div>}
+    <section ref={panelRef} className={`eva-panel${full ? " is-full" : ""}`} role="dialog" aria-modal={full || undefined} aria-labelledby="eva-title" aria-describedby="eva-subtitle" tabIndex={-1}>
+      <header className="eva-panel-header">
+        <EvaFace variant="classic" mood={mood} size={44} />
+        <div className="eva-panel-title">
+          <h2 id="eva-title">EVA</h2>
+          <p id="eva-subtitle">{t(left === 1 ? "Your PEA assistant · {n} question left today" : "Your PEA assistant · {n} questions left today", { n: left })}</p>
         </div>
+        {!phone && (
+          <button type="button" className="eva-panel-button" onClick={() => setExpanded(!expanded)}
+            aria-label={expanded ? t("Exit full screen") : t("Expand to full screen")} title={expanded ? t("Exit full screen") : t("Expand to full screen")}>
+            {expanded ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+          </button>
+        )}
+        <button type="button" className="eva-panel-button" onClick={closeAssistant} aria-label={t("Close")} title={t("Close")}><X aria-hidden="true" /></button>
+      </header>
 
-        <div className="eva-composer">
-          <div className="eva-input">
-            <label htmlFor="eva-question" className="sr-only">{t("Ask EVA")}</label>
-            <textarea id="eva-question" rows={1} value={draft} maxLength={4000} disabled={outOfQuestions}
-              placeholder={outOfQuestions ? t("No questions left today. Ask again tomorrow.") : t("Ask about your PEA data…")}
-              onChange={event => setDraft(event.target.value)} onKeyDown={onKeyDown} />
-            <button type="button" aria-label={t("Send")} disabled={!draft.trim() || busy || outOfQuestions} onClick={() => send(draft)}><SendHorizontal size={18} aria-hidden="true" /></button>
+      <div className="eva-messages" ref={listRef} aria-live="polite" aria-busy={busy}>
+        {messages.length === 0 && (
+          <div className="eva-welcome">
+            <EvaFace variant="companion" mood={outOfQuestions ? "sleeping" : "welcoming"} size={100} className="eva-float" />
+            <h3>{t("Hi, I'm EVA")}</h3>
+            <p>{t("I can answer questions about your PEA data: your profile, research outputs and evaluation. I can only read; I don't change anything.")}</p>
+            {!outOfQuestions && me?.role && (
+              <div className="eva-starters">
+                {starters[me.role].map(question => <button key={question} type="button" onClick={() => send(t(question))}>{t(question)}</button>)}
+              </div>
+            )}
           </div>
-          <div className="eva-composer-foot">
-            <span>{t("EVA can make mistakes. Chats aren't saved.")}</span>
-            {messages.length > 0 && <button type="button" onClick={() => { newChat(); setDraft("") }}>{t("New chat")}</button>}
-          </div>
+        )}
+        {messages.map(message => message.role === "user"
+          ? <div key={message.id} className="eva-message from-user"><div className="eva-bubble">{message.text}</div></div>
+          : message.text && <div key={message.id} className="eva-message from-eva"><EvaFace variant="dot" size={36} /><div className="eva-bubble"><Answer text={message.text} /></div></div>)}
+        {busy && (tool || waiting) && <p className="eva-status" role="status">{tool ? t(toolLabels[tool] ?? msg("Looking it up…")) : t("Thinking…")}</p>}
+        {error && <div className="eva-error" role="alert"><EvaFace variant="dot" mood="confused" size={30} />{t(error.message)}</div>}
+      </div>
+
+      <div className="eva-composer">
+        <div className="eva-input">
+          <label htmlFor="eva-question" className="sr-only">{t("Ask EVA")}</label>
+          <textarea ref={inputRef} id="eva-question" rows={1} value={draft} maxLength={4000} disabled={outOfQuestions}
+            placeholder={outOfQuestions ? t("No questions left today. Ask again tomorrow.") : t("Ask about your PEA data…")}
+            onChange={event => setDraft(event.target.value)} onKeyDown={onKeyDown} />
+          <button type="button" aria-label={t("Send")} disabled={!draft.trim() || busy || outOfQuestions} onClick={() => send(draft)}><SendHorizontal size={18} aria-hidden="true" /></button>
         </div>
-      </SheetContent>
-    </Sheet>
+        <div className="eva-composer-foot">
+          <span>{t("EVA can make mistakes. Chats aren't saved.")}</span>
+          {messages.length > 0 && <button type="button" onClick={() => { newChat(); setDraft("") }}>{t("New chat")}</button>}
+        </div>
+      </div>
+    </section>
   )
 }

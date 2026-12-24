@@ -1,6 +1,6 @@
 /** Georgian: EVA, the assistant (components/eva, Pages/Settings/AssistantSection.tsx) */
 export const ASSISTANT: Record<string, string> = {
-  // Top bar and panel
+  // Corner button and chat window
   "Ask EVA, your assistant": "ჰკითხეთ EVA-ს, თქვენს ასისტენტს",
   "1 suggestion": "1 რჩევა",
   "{n} suggestions": "{n} რჩევა",
@@ -10,9 +10,11 @@ export const ASSISTANT: Record<string, string> = {
   "I can answer questions about your PEA data: your profile, research outputs and evaluation. I can only read; I don't change anything.": "შემიძლია გიპასუხოთ კითხვებზე თქვენი PEA-ს მონაცემების შესახებ: პროფილზე, კვლევის შედეგებსა და შეფასებაზე. მხოლოდ ვკითხულობ, არაფერს ვცვლი.",
   "Ask EVA": "ჰკითხეთ EVA-ს",
   "No questions left today. Ask again tomorrow.": "დღევანდელი კითხვები ამოიწურა. სცადეთ ხვალ.",
-  "Ask about your PEA data…": "იკითხეთ თქვენი PEA-ს მონაცემების შესახებ…",
+  "Ask about your PEA data…": "იკითხეთ თქვენს მონაცემებზე…",
   "Send": "გაგზავნა",
   "EVA can make mistakes. Chats aren't saved.": "EVA შეიძლება შეცდეს. საუბრები არ ინახება.",
+  "Expand to full screen": "მთელ ეკრანზე გაშლა",
+  "Exit full screen": "სრული ეკრანიდან გამოსვლა",
   "New chat": "ახალი საუბარი",
   "Thinking…": "ვფიქრობ…",
   "Looking it up…": "ვეძებ…",
@@ -69,7 +71,7 @@ export const ASSISTANT: Record<string, string> = {
   "Claude Sonnet 5.5 (recommended)": "Claude Sonnet 5.5 (რეკომენდებული)",
   "Claude Haiku 5.5 (cheapest)": "Claude Haiku 5.5 (ყველაზე იაფი)",
   "Claude Opus 5.5 (most capable, most expensive)": "Claude Opus 5.5 (ყველაზე ძლიერი, ყველაზე ძვირი)",
-  "EVA answers questions about people's own PEA data in a side panel. It can only read, chats aren't saved, and file contents are never sent. Questions go to Anthropic's Claude.": "EVA გვერდით პანელში პასუხობს კითხვებს თანამშრომლების საკუთარი PEA-ს მონაცემების შესახებ. მას მხოლოდ კითხვა შეუძლია, საუბრები არ ინახება და ფაილების შიგთავსი არასდროს იგზავნება. კითხვები მიდის Anthropic-ის Claude-თან.",
+  "EVA answers questions about people's own PEA data in a chat window. It can only read, chats aren't saved, and file contents are never sent. Questions go to Anthropic's Claude.": "EVA ჩატის ფანჯარაში პასუხობს კითხვებს თანამშრომლების საკუთარი PEA-ს მონაცემების შესახებ. მას მხოლოდ კითხვა შეუძლია, საუბრები არ ინახება და ფაილების შიგთავსი არასდროს იგზავნება. კითხვები მიდის Anthropic-ის Claude-თან.",
   "Connected to the AI service.": "AI სერვისთან დაკავშირებულია.",
   "Not connected yet: the server has no API key. EVA stays hidden until it has one.": "ჯერ არ არის დაკავშირებული: სერვერს API გასაღები არ აქვს. მანამდე EVA დამალული იქნება.",
   "Who can use EVA": "ვის შეუძლია EVA-ს გამოყენება",

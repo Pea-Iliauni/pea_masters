@@ -76,7 +76,7 @@ export function AssistantSection() {
         <h2 id="assistant-heading">{t("EVA assistant")}</h2>
         <EvaFace variant="classic" mood={draft?.roles.length ? "welcoming" : "sleeping"} size={40} />
       </div>
-      <p className="dashboard-muted">{t("EVA answers questions about people's own PEA data in a side panel. It can only read, chats aren't saved, and file contents are never sent. Questions go to Anthropic's Claude.")}</p>
+      <p className="dashboard-muted">{t("EVA answers questions about people's own PEA data in a chat window. It can only read, chats aren't saved, and file contents are never sent. Questions go to Anthropic's Claude.")}</p>
 
       {orgs.length > 1 && (
         <div className="eva-settings-numbers">

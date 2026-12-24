@@ -3,8 +3,8 @@ import "./eva.css"
 /**
  * EVA's face, drawn in SVG so it follows the colour theme (the ring, ears and sparkle use the brand colour).
  *
- *   classic    the main identity, with a sparkle: the panel's header
- *   dot        small dot eyes: the top-bar button
+ *   classic    the main identity, with a sparkle: the chat window's header
+ *   dot        small dot eyes: the corner button
  *   companion  rosy cheeks: the dashboard's welcome
  *
  * Moods show what EVA is doing; each face has its own resting mood.
