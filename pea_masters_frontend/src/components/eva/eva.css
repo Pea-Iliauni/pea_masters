@@ -39,14 +39,17 @@
 @media print { .eva-launcher, .eva-panel { display: none !important; } }
 
 /* Chat window: next to the page, or over all of it (.is-full) */
-.eva-panel { position: fixed; right: 24px; bottom: 24px; z-index: 40; width: 420px; height: min(620px, calc(100dvh - 112px)); display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); box-shadow: 0 16px 48px rgb(0 0 0 / .22); transform-origin: bottom right; }
+.eva-panel { position: fixed; right: 24px; bottom: 24px; z-index: 40; width: 420px; height: min(620px, calc(100% - 112px)); display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); box-shadow: 0 16px 48px rgb(0 0 0 / .22); transform-origin: bottom right; }
 .eva-panel:focus { outline: none; }
-.eva-panel.is-full { inset: 0; width: auto; height: auto; border: 0; border-radius: 0; box-shadow: none; }
-@media (prefers-reduced-motion: no-preference) { .eva-panel { animation: eva-open .18s ease-out; } }
+.eva-panel.is-full { right: 0; bottom: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Expanding and shrinking change the window's real size (not a scale), so the text never looks stretched */
+  .eva-panel { animation: eva-open .18s ease-out; transition: right .3s, bottom .3s, width .3s, height .3s, border-radius .3s; transition-timing-function: cubic-bezier(.4, 0, .2, 1); }
+}
 @media (prefers-reduced-motion: reduce) { .eva-launcher { transition: none; } }
 @keyframes eva-open { from { opacity: 0; transform: scale(.85); } }
-/* Full screen keeps lines readable: everything sits in a centred column */
-.eva-panel.is-full :is(.eva-panel-header, .eva-messages, .eva-composer) { padding-inline: max(16px, calc((100% - 760px) / 2)); }
+/* Wide windows keep lines readable: everything sits in a centred column */
+.eva-panel :is(.eva-panel-header, .eva-messages, .eva-composer) { padding-inline: max(16px, calc((100% - 760px) / 2)); }
 .eva-panel-header { flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--border); }
 .eva-panel-title { flex: 1; min-width: 0; }
 .eva-panel-header h2 { font-size: 16px; line-height: 22px; font-weight: 700; color: var(--foreground); }

@@ -123,6 +123,18 @@ function EvaPanel({ draft, setDraft }: { draft: string; setDraft: (draft: string
     if (list) list.scrollTop = list.scrollHeight
   }, [messages, tool, error])
 
+  // Expanding and shrinking rewrap the text: stay at the newest message, unless the person scrolled up
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    let atEnd = true
+    const onScroll = () => { atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40 }
+    const resize = new ResizeObserver(() => { if (atEnd) list.scrollTop = list.scrollHeight })
+    list.addEventListener("scroll", onScroll, { passive: true })
+    resize.observe(list)
+    return () => { list.removeEventListener("scroll", onScroll); resize.disconnect() }
+  }, [])
+
   // Ready to type. On phones only the window gets the focus, so the keyboard doesn't cover the welcome.
   useEffect(() => { (isPhone() ? panelRef.current : inputRef.current)?.focus() }, [])
 

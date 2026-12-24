@@ -11,7 +11,7 @@ from tests.e2e.conftest import APP_URL, session_cookie
 
 
 def opened(panel):
-    """Waits until the chat window has finished growing out of the corner"""
+    """Waits until the chat window has finished opening, expanding or shrinking"""
     panel.evaluate("panel => Promise.all(panel.getAnimations().map(a => a.finished)).then(() => null)")
 
 
@@ -63,6 +63,9 @@ def test_admin_switches_eva_on_and_asks_a_question(admin_page: Page, shot):
     # 5. Full screen and back; Escape leaves full screen first, then closes
     panel.get_by_label("Ask EVA").fill("Not sent yet")
     panel.get_by_role("button", name="Expand to full screen").click()
+    # It grows over several frames instead of jumping
+    assert panel.evaluate("panel => panel.getAnimations().some(a => a.transitionProperty === 'width')")
+    opened(panel)
     assert panel.bounding_box() == {"x": 0, "y": 0, **page.viewport_size}
     expect(page.locator("#root")).to_have_attribute("inert", "")
     shot(page, "eva-04-full-screen")
@@ -157,7 +160,10 @@ def test_signing_out_forgets_the_chat(admin_page: Page, organization):
     panel.get_by_label("Ask EVA").press("Enter")
     expect(panel.get_by_text("You asked: “Something private”", exact=False)).to_be_visible()
 
-    page.get_by_role("button", name="Sign out").first.click()
+    # Its answer removes the login cookie: wait for it, or it could remove the new one added below
+    with page.expect_response("**/api/v1/auth/logout") as signed_out:
+        page.get_by_role("button", name="Sign out").first.click()
+    signed_out.value.finished()
     expect(page).to_have_url(re.compile("/login"))
     expect(page.get_by_role("dialog")).to_have_count(0)
 
